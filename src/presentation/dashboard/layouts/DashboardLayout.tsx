@@ -17,10 +17,10 @@ export function DashboardLayout({ children, userName, userEmail, resellerName, r
     <SidebarProvider>
       <DashboardSidebar resellerName={resellerName} roleLabel={roleLabel} userName={userName} userEmail={userEmail} />
 
-      <SidebarInset>
-        <SidebarTrigger className="lg:hidden fixed top-4 left-4 z-50 bg-background shadow-sm border rounded-md" />
+      <SidebarInset className="bg-background">
+        <SidebarTrigger className="fixed left-4 top-4 z-50 rounded-md border bg-card shadow-sm lg:hidden" />
         {trialEndsAt && <TrialBanner endsAt={trialEndsAt} />}
-        <div className="flex flex-1 flex-col gap-4 p-4 lg:p-8 pt-16 lg:pt-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-10 pt-16 lg:px-10 lg:pt-8">
           {children}
         </div>
       </SidebarInset>

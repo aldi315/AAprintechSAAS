@@ -1,15 +1,16 @@
 import Link from 'next/link'
-import { Check } from 'lucide-react'
+import { Check, Heart, Users, ClipboardCheck, PartyPopper } from 'lucide-react'
 import { requireReseller } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { getDashboardStats, getRecentRsvps } from '@/application/queries/dashboard.queries'
 import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
+import { PageHeader, StatTile, Panel, QuickActions, EmptyRow } from '@/presentation/backoffice/ui'
 
 export default async function DashboardHomePage() {
   const ctx = await requireReseller()
   const [stats, recentRsvps, tenant] = await Promise.all([
     getDashboardStats(ctx.resellerId),
-    getRecentRsvps(ctx.resellerId, 5),
+    getRecentRsvps(ctx.resellerId, 6),
     (prisma as any).reseller.findFirst({
       where: { id: ctx.resellerId },
       select: { businessName: true, customDomain: true },
@@ -26,26 +27,26 @@ export default async function DashboardHomePage() {
   const doneCount = steps.filter((s) => s.done).length
   const nextStep = steps.findIndex((s) => !s.done)
 
-  const statItems = [
-    { label: 'Undangan', value: stats.totalWeddings, note: `${stats.publishedWeddings} terbit` },
-    { label: 'Tamu', value: stats.totalGuests },
-    { label: 'RSVP masuk', value: stats.totalRsvp },
-    { label: 'Akan hadir', value: `${stats.attendancePercentage}%`, note: `${stats.attendingCount} orang` },
-  ]
-
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{tenant?.businessName ?? 'Ringkasan'}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Ringkasan undangan dan jawaban tamu Anda.</p>
-        </div>
-        <Link
-          href="/dashboard/weddings/new"
-          className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-105"
-        >
-          Buat undangan
-        </Link>
+    <>
+      <PageHeader
+        title="Ringkasan"
+        description={`Ringkasan undangan dan jawaban tamu ${tenant?.businessName ?? 'Anda'}.`}
+        action={
+          <Link
+            href="/dashboard/weddings/new"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-105"
+          >
+            Buat undangan
+          </Link>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="Undangan" value={stats.totalWeddings} icon={Heart} note={`${stats.publishedWeddings} sudah terbit`} />
+        <StatTile label="Tamu" value={stats.totalGuests} icon={Users} />
+        <StatTile label="RSVP masuk" value={stats.totalRsvp} icon={ClipboardCheck} />
+        <StatTile label="Akan hadir" value={`${stats.attendancePercentage}%`} icon={PartyPopper} note={`${stats.attendingCount} orang`} />
       </div>
 
       {nextStep !== -1 && (
@@ -60,7 +61,7 @@ export default async function DashboardHomePage() {
                 <Link
                   href={step.href}
                   className={`flex h-full gap-3 rounded-lg border p-4 transition-colors ${
-                    idx === nextStep ? 'border-primary bg-primary/5 hover:bg-primary/10' : 'border-border hover:bg-muted/50'
+                    idx === nextStep ? 'border-primary bg-accent hover:bg-accent/70' : 'border-border hover:bg-muted/60'
                   }`}
                 >
                   <span
@@ -83,49 +84,39 @@ export default async function DashboardHomePage() {
         </section>
       )}
 
-      <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4">
-        {statItems.map((s, idx) => (
-          <div
-            key={s.label}
-            className={`p-5 ${idx % 2 === 1 ? 'border-l border-border' : ''} ${idx >= 2 ? 'border-t border-border lg:border-t-0' : ''} ${idx === 2 ? 'lg:border-l' : ''}`}
-          >
-            <dt className="text-sm text-muted-foreground">{s.label}</dt>
-            <dd className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-foreground">{s.value}</dd>
-            {s.note && <dd className="mt-0.5 text-xs text-muted-foreground">{s.note}</dd>}
-          </div>
-        ))}
-      </dl>
+      <div className="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
+        <Panel title="RSVP terbaru" href="/dashboard/rsvp">
+          {recentRsvps.length === 0 ? (
+            <EmptyRow>Belum ada RSVP. Jawaban tamu akan muncul di sini setelah undangan dibagikan.</EmptyRow>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recentRsvps.map((rsvp) => (
+                <li key={rsvp.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">{rsvp.guestName}</p>
+                    <p className="truncate text-xs text-muted-foreground">{rsvp.weddingTitle}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <StatusBadge status={rsvp.attendance} />
+                    <span className="text-xs text-muted-foreground">
+                      {new Date(rsvp.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
 
-      <section className="rounded-xl border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <h2 className="font-semibold text-foreground">RSVP terbaru</h2>
-          <Link href="/dashboard/rsvp" className="text-sm font-medium text-foreground underline decoration-primary decoration-2 underline-offset-4">
-            Lihat semua
-          </Link>
-        </div>
-        {recentRsvps.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-            Belum ada RSVP. Jawaban tamu akan muncul di sini setelah undangan dibagikan.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {recentRsvps.map((rsvp) => (
-              <li key={rsvp.id} className="flex items-center justify-between gap-4 px-5 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">{rsvp.guestName}</p>
-                  <p className="truncate text-xs text-muted-foreground">{rsvp.weddingTitle}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <StatusBadge status={rsvp.attendance} />
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(rsvp.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+        <QuickActions
+          actions={[
+            { href: '/dashboard/weddings/new', label: 'Buat undangan' },
+            { href: '/dashboard/guests/new', label: 'Tambah tamu' },
+            { href: '/dashboard/media', label: 'Unggah foto' },
+            { href: '/dashboard/domain', label: 'Atur domain' },
+          ]}
+        />
+      </div>
+    </>
   )
 }

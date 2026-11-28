@@ -1,12 +1,15 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createUser, updateUser } from '@/application/actions/user.actions'
+import { createUser, createUserAccount, updateUser } from '@/application/actions/user.actions'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
+import { slugify } from '@/presentation/components/landing/InvitationPreview'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+
+type Role = 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
 
 interface UserModalProps {
   isOpen: boolean
@@ -14,44 +17,64 @@ interface UserModalProps {
   user?: any
 }
 
+const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
+
+const ROLE_ITEMS = { MEMBER: 'User', RESELLER: 'Reseller', SUPER_ADMIN: 'Super Admin' }
+const STATUS_ITEMS = { TRIAL: 'Trial 1 hari', ACTIVE: 'Langsung aktif' }
+
+const emptyForm = {
+  name: '',
+  email: '',
+  role: 'MEMBER' as Role,
+  password: '',
+  businessName: '',
+  slug: '',
+  initialStatus: 'TRIAL' as 'TRIAL' | 'ACTIVE',
+}
+
 export function UserModal({ isOpen, onClose, user }: UserModalProps) {
   const { showAlert } = useAlert()
   const [isLoading, setIsLoading] = useState(false)
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    role: 'RESELLER' as 'SUPER_ADMIN' | 'RESELLER'
-  })
+  const [formData, setFormData] = useState(emptyForm)
+  const [slugEdited, setSlugEdited] = useState(false)
 
   useEffect(() => {
     if (user) {
-      setFormData({
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      })
+      setFormData({ ...emptyForm, name: user.name, email: user.email, role: user.role })
     } else {
-      setFormData({
-        name: '',
-        email: '',
-        role: 'RESELLER'
-      })
+      setFormData(emptyForm)
     }
+    setSlugEdited(false)
   }, [user, isOpen])
 
   if (!isOpen) return null
+
+  // Akun User baru butuh password & tenant supaya bisa langsung login
+  const isNewUserAccount = !user && formData.role === 'MEMBER'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
     try {
+      const { name, email, role } = formData
       if (user) {
-        const res = await updateUser(user.id, formData)
+        const res = await updateUser(user.id, { name, email, role })
         if (!res.success) throw new Error(res.error)
         showAlert('Berhasil', 'Pengguna berhasil diperbarui', 'success')
+      } else if (isNewUserAccount) {
+        const res = await createUserAccount({
+          name,
+          email,
+          password: formData.password,
+          businessName: formData.businessName,
+          slug: formData.slug,
+          initialStatus: formData.initialStatus,
+        })
+        if (!res.success) throw new Error(res.error)
+        showAlert('Berhasil', 'Akun user berhasil dibuat dan bisa langsung login', 'success')
       } else {
-        const res = await createUser(formData)
+        const res = await createUser({ name, email, role })
         if (!res.success) throw new Error(res.error)
         showAlert('Berhasil', 'Pengguna berhasil dibuat', 'success')
       }
@@ -72,18 +95,38 @@ export function UserModal({ isOpen, onClose, user }: UserModalProps) {
 
         <form id="user-form" onSubmit={handleSubmit} className="space-y-4 py-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Nama Lengkap</label>
+            <label htmlFor="user-role" className="text-sm font-medium">Peran (Role)</label>
+            <Select
+              items={ROLE_ITEMS}
+              value={formData.role}
+              onValueChange={(value: any) => setFormData({ ...formData, role: value })}
+            >
+              <SelectTrigger id="user-role">
+                <SelectValue placeholder="Pilih Peran" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="MEMBER">User</SelectItem>
+                <SelectItem value="RESELLER">Reseller</SelectItem>
+                <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor="user-name" className="text-sm font-medium">Nama Lengkap</label>
             <Input
+              id="user-name"
               type="text"
               required
               value={formData.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
             />
           </div>
-          
+
           <div className="space-y-2">
-            <label className="text-sm font-medium">Email</label>
+            <label htmlFor="user-email" className="text-sm font-medium">Email</label>
             <Input
+              id="user-email"
               type="email"
               required
               value={formData.email}
@@ -91,21 +134,72 @@ export function UserModal({ isOpen, onClose, user }: UserModalProps) {
             />
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Peran (Role)</label>
-            <Select 
-              value={formData.role} 
-              onValueChange={(value: any) => setFormData({ ...formData, role: value })}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Pilih Peran" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="RESELLER">Reseller</SelectItem>
-                <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {isNewUserAccount && (
+            <>
+              <div className="space-y-2">
+                <label htmlFor="user-password" className="text-sm font-medium">Password</label>
+                <Input
+                  id="user-password"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  value={formData.password}
+                  onChange={e => setFormData({ ...formData, password: e.target.value })}
+                  aria-describedby="user-password-hint"
+                />
+                <p id="user-password-hint" className="text-xs text-muted-foreground">
+                  Minimal 8 karakter, dengan 1 huruf kapital dan 1 angka.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="user-business" className="text-sm font-medium">Nama Bisnis / Undangan</label>
+                <Input
+                  id="user-business"
+                  required
+                  value={formData.businessName}
+                  onChange={e => {
+                    const businessName = e.target.value
+                    setFormData({ ...formData, businessName, slug: slugEdited ? formData.slug : slugify(businessName) })
+                  }}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="user-slug" className="text-sm font-medium">Alamat Undangan</label>
+                <div className="flex items-center rounded-md border border-input focus-within:ring-2 focus-within:ring-ring/30">
+                  <input
+                    id="user-slug"
+                    required
+                    value={formData.slug}
+                    onChange={e => {
+                      setSlugEdited(true)
+                      setFormData({ ...formData, slug: e.target.value.toLowerCase() })
+                    }}
+                    className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"
+                  />
+                  <span className="shrink-0 pr-3 text-xs text-muted-foreground">.{ROOT_DOMAIN}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="user-status" className="text-sm font-medium">Status Awal</label>
+                <Select
+                  items={STATUS_ITEMS}
+                  value={formData.initialStatus}
+                  onValueChange={(value: any) => setFormData({ ...formData, initialStatus: value })}
+                >
+                  <SelectTrigger id="user-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="TRIAL">Trial 1 hari</SelectItem>
+                    <SelectItem value="ACTIVE">Langsung aktif</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
+          )}
         </form>
 
         <DialogFooter>

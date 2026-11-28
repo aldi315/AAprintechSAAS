@@ -10,6 +10,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: 'Super Admin',
+  RESELLER: 'Reseller',
+  MEMBER: 'User',
+}
+
 export function UsersView({ users }: { users: any[] }) {
   const { showAlert } = useAlert()
   const [search, setSearch] = useState('')
@@ -101,7 +107,7 @@ export function UsersView({ users }: { users: any[] }) {
                   <TableCell>
                     <Badge variant={user.role === 'SUPER_ADMIN' ? 'default' : 'secondary'} className="gap-1.5">
                       {user.role === 'SUPER_ADMIN' ? <Shield className="w-3 h-3" /> : <UserIcon className="w-3 h-3" />}
-                      {user.role}
+                      {ROLE_LABELS[user.role] ?? user.role}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground">

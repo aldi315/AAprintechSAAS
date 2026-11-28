@@ -6,17 +6,17 @@ const columns = [
   {
     title: 'Produk',
     links: [
-      { href: '#cara-kerja', label: 'Cara kerja' },
-      { href: '#fitur', label: 'Fitur' },
-      { href: '#template', label: 'Template' },
-      { href: '#harga', label: 'Harga' },
+      { href: '/#cara-kerja', label: 'Cara kerja' },
+      { href: '/#fitur', label: 'Fitur' },
+      { href: '/#template', label: 'Template' },
+      { href: '/#harga', label: 'Harga' },
     ],
   },
   {
-    title: 'Bisnis',
+    title: 'Akun',
     links: [
-      { href: '#reseller', label: 'Program reseller' },
-      { href: '/login', label: 'Masuk dashboard' },
+      { href: '/register', label: 'Daftar' },
+      { href: '/login', label: 'Masuk' },
     ],
   },
   {
@@ -39,7 +39,7 @@ export function Footer() {
             Siapkan undangan pertama Anda hari ini.
           </p>
           <Link
-            href="/login"
+            href="/register"
             className="rounded-full bg-[#E2B21C] px-7 py-3.5 font-medium text-[#24170A] hover:bg-[#EEC63A] transition-colors"
           >
             Buat undangan gratis

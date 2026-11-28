@@ -91,7 +91,7 @@ export default async function AdminResellersPage({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Pelanggan</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Member yang daftar mandiri dan reseller, beserta status trial dan langganannya.
+            User yang daftar mandiri dan reseller, beserta status trial dan langganannya.
           </p>
         </div>
         <form className="relative w-full sm:w-72" action="/admin/resellers">
@@ -162,7 +162,7 @@ export default async function AdminResellersPage({
                     <p className="text-xs text-muted-foreground">{t.owner?.name} ({t.owner?.email})</p>
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm">{t.owner?.role === 'MEMBER' ? 'Member' : 'Reseller'}</span>
+                    <span className="text-sm">{t.owner?.role === 'MEMBER' ? 'User' : 'Reseller'}</span>
                   </TableCell>
                   <TableCell>
                     <p className="font-mono text-xs text-foreground">{t.slug}.{ROOT_DOMAIN}</p>

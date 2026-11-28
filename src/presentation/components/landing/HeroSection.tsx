@@ -45,7 +45,7 @@ export function HeroSection() {
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
             <Link
-              href="/login"
+              href="/register"
               className="rounded-full bg-gradient-to-b from-[#F2CF2E] to-[#D49B16] px-7 py-3.5 text-center font-semibold text-[#24170A] shadow-[inset_0_-2px_0_rgba(122,78,26,0.35)] hover:brightness-105 transition"
             >
               Buat undangan gratis

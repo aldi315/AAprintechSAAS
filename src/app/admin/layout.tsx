@@ -9,6 +9,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
 
   return (
     <AdminLayout
+      userName={session?.user?.name ?? undefined}
       userEmail={session?.user?.email ?? undefined}
       pageTitle="Control Center"
     >

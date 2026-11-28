@@ -21,15 +21,6 @@ const plans = [
     highlight: true,
     btnText: 'Pilih Premium',
   },
-  {
-    name: 'Reseller',
-    price: 'Hubungi kami',
-    note: 'harga sesuai volume',
-    description: 'Untuk vendor undangan dan wedding organizer.',
-    features: ['Undangan tanpa batas', 'Logo dan brand sendiri', 'Domain sendiri', 'Kelola banyak klien', 'Dukungan prioritas'],
-    highlight: false,
-    btnText: 'Hubungi tim sales',
-  },
 ]
 
 export function PricingSection() {
@@ -41,7 +32,7 @@ export function PricingSection() {
           Pilih paket sesuai acara Anda.
         </h2>
 
-        <div className="mt-14 grid overflow-hidden rounded-3xl bg-white ring-1 ring-[#3A2508]/10 md:grid-cols-3">
+        <div className="mt-14 grid max-w-4xl overflow-hidden rounded-3xl bg-white ring-1 ring-[#3A2508]/10 md:grid-cols-2">
           {plans.map((plan) => (
             <div
               key={plan.name}
@@ -68,7 +59,7 @@ export function PricingSection() {
               </ul>
 
               <Link
-                href="/login"
+                href="/register"
                 className={`mt-10 block rounded-full py-3 text-center font-medium transition-colors ${
                   plan.highlight
                     ? 'bg-[#E2B21C] text-[#24170A] hover:bg-[#EEC63A]'

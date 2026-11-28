@@ -5,11 +5,10 @@ import { Menu, X } from 'lucide-react'
 import { Logo } from './Logo'
 
 const links = [
-  { href: '#cara-kerja', label: 'Cara kerja' },
-  { href: '#fitur', label: 'Fitur' },
-  { href: '#template', label: 'Template' },
-  { href: '#reseller', label: 'Reseller' },
-  { href: '#harga', label: 'Harga' },
+  { href: '/#cara-kerja', label: 'Cara kerja' },
+  { href: '/#fitur', label: 'Fitur' },
+  { href: '/#template', label: 'Template' },
+  { href: '/#harga', label: 'Harga' },
 ]
 
 export function Header() {
@@ -47,7 +46,7 @@ export function Header() {
             Masuk
           </Link>
           <Link
-            href="/login"
+            href="/register"
             className="rounded-full bg-gradient-to-b from-[#F2CF2E] to-[#D49B16] px-5 py-2.5 text-sm font-semibold text-[#24170A] shadow-[inset_0_-2px_0_rgba(122,78,26,0.35)] hover:brightness-105 transition"
           >
             Buat undangan
@@ -75,7 +74,7 @@ export function Header() {
             <Link href="/login" className="flex-1 rounded-full border border-[#3A2508]/25 py-3 text-center font-medium text-[#3A2508]">
               Masuk
             </Link>
-            <Link href="/login" className="flex-1 rounded-full bg-gradient-to-b from-[#F2CF2E] to-[#D49B16] py-3 text-center font-semibold text-[#24170A]">
+            <Link href="/register" className="flex-1 rounded-full bg-gradient-to-b from-[#F2CF2E] to-[#D49B16] py-3 text-center font-semibold text-[#24170A]">
               Buat undangan
             </Link>
           </div>

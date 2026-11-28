@@ -3,10 +3,12 @@ import { HeroSection } from '@/presentation/components/landing/HeroSection'
 import { HowItWorks } from '@/presentation/components/landing/HowItWorks'
 import { FeaturesSection } from '@/presentation/components/landing/FeaturesSection'
 import { TemplatesShowcase } from '@/presentation/components/landing/TemplatesShowcase'
-import { ResellerSection } from '@/presentation/components/landing/ResellerSection'
 import { PricingSection } from '@/presentation/components/landing/PricingSection'
 import { Footer } from '@/presentation/components/landing/Footer'
 import { bodyFont } from '@/presentation/components/landing/fonts'
+
+// Katalog template dibaca dari database, jadi halaman ini dirender per request
+export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: 'AAP Wedding | Undangan Pernikahan Digital Premium',
@@ -24,7 +26,6 @@ export default function Home() {
         <HowItWorks />
         <FeaturesSection />
         <TemplatesShowcase />
-        <ResellerSection />
         <PricingSection />
       </main>
       <Footer />
