@@ -19,11 +19,27 @@ import { CoupleMinimalistWidget, defaultCoupleMinimalistProps } from './modern-m
 import { EventMinimalistWidget, defaultEventMinimalistProps } from './modern-minimalist/EventWidget'
 import { GalleryMinimalistWidget, defaultGalleryMinimalistProps } from './modern-minimalist/GalleryWidget'
 
+// Nikahflix
+import {
+  CoverNikahflixWidget, defaultCoverNikahflixProps,
+  HeroNikahflixWidget, defaultHeroNikahflixProps,
+  CoupleNikahflixWidget, defaultCoupleNikahflixProps,
+  EventNikahflixWidget, defaultEventNikahflixProps,
+  GalleryNikahflixWidget, defaultGalleryNikahflixProps,
+  StoryNikahflixWidget, defaultStoryNikahflixProps,
+  RsvpNikahflixWidget, defaultRsvpNikahflixProps,
+  GiftNikahflixWidget, defaultGiftNikahflixProps,
+  ClosingNikahflixWidget, defaultClosingNikahflixProps,
+} from './nikahflix'
+
 export type WidgetType = 
   // Base / Floral Garden
   | 'cover' | 'hero' | 'text' | 'spacer' | 'couple' | 'event' | 'countdown' | 'gallery' | 'gift' | 'music' | 'rsvp'
   // Modern Minimalist
   | 'cover_minimalist' | 'hero_minimalist' | 'couple_minimalist' | 'event_minimalist' | 'gallery_minimalist'
+  // Nikahflix
+  | 'cover_nikahflix' | 'hero_nikahflix' | 'couple_nikahflix' | 'event_nikahflix' | 'gallery_nikahflix'
+  | 'story_nikahflix' | 'rsvp_nikahflix' | 'gift_nikahflix' | 'closing_nikahflix'
 
 export interface WidgetData {
   id: string
@@ -129,5 +145,61 @@ export const WIDGET_REGISTRY = {
     component: GalleryMinimalistWidget,
     defaultProps: defaultGalleryMinimalistProps,
     icon: 'LayoutGrid'
+  },
+
+  // --- NIKAHFLIX ---
+  cover_nikahflix: {
+    name: 'Cover (Nikahflix)',
+    component: CoverNikahflixWidget,
+    defaultProps: defaultCoverNikahflixProps,
+    icon: 'BookOpen'
+  },
+  hero_nikahflix: {
+    name: 'Hero Banner (Nikahflix)',
+    component: HeroNikahflixWidget,
+    defaultProps: defaultHeroNikahflixProps,
+    icon: 'Image'
+  },
+  couple_nikahflix: {
+    name: 'Mempelai (Nikahflix)',
+    component: CoupleNikahflixWidget,
+    defaultProps: defaultCoupleNikahflixProps,
+    icon: 'Heart'
+  },
+  event_nikahflix: {
+    name: 'Jadwal Acara (Nikahflix)',
+    component: EventNikahflixWidget,
+    defaultProps: defaultEventNikahflixProps,
+    icon: 'Calendar'
+  },
+  gallery_nikahflix: {
+    name: 'Galeri (Nikahflix)',
+    component: GalleryNikahflixWidget,
+    defaultProps: defaultGalleryNikahflixProps,
+    icon: 'LayoutGrid'
+  },
+  story_nikahflix: {
+    name: 'Love Story (Nikahflix)',
+    component: StoryNikahflixWidget,
+    defaultProps: defaultStoryNikahflixProps,
+    icon: 'Clapperboard'
+  },
+  rsvp_nikahflix: {
+    name: 'RSVP (Nikahflix)',
+    component: RsvpNikahflixWidget,
+    defaultProps: defaultRsvpNikahflixProps,
+    icon: 'MailOpen'
+  },
+  gift_nikahflix: {
+    name: 'Wedding Gift (Nikahflix)',
+    component: GiftNikahflixWidget,
+    defaultProps: defaultGiftNikahflixProps,
+    icon: 'Gift'
+  },
+  closing_nikahflix: {
+    name: 'Penutup (Nikahflix)',
+    component: ClosingNikahflixWidget,
+    defaultProps: defaultClosingNikahflixProps,
+    icon: 'Type'
   }
 }

@@ -52,6 +52,16 @@ export type SectionType =
   | 'couple_minimalist'
   | 'event_minimalist'
   | 'gallery_minimalist'
+  // Nikahflix
+  | 'cover_nikahflix'
+  | 'hero_nikahflix'
+  | 'couple_nikahflix'
+  | 'event_nikahflix'
+  | 'gallery_nikahflix'
+  | 'story_nikahflix'
+  | 'rsvp_nikahflix'
+  | 'gift_nikahflix'
+  | 'closing_nikahflix'
 
 // ─── Section Props — per-section configuration ─────────────────────────────────
 

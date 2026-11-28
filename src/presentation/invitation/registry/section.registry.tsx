@@ -103,6 +103,44 @@ const SECTION_REGISTRY: Record<string, SectionComponent> = {
     () => import('@/presentation/invitation/templates/modern-minimalist/GallerySection').then((m) => m.GallerySection),
     { loading: () => <SectionSkeleton />, ssr: true },
   ),
+
+  // --- NIKAHFLIX ---
+  'cover_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/CoverScreen').then((m) => m.CoverScreen),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'hero_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/HeroSection').then((m) => m.HeroSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'couple_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/CoupleSection').then((m) => m.CoupleSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'event_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/EventSection').then((m) => m.EventSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'gallery_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/GallerySection').then((m) => m.GallerySection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'story_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/StorySection').then((m) => m.StorySection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'rsvp_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/RSVPSection').then((m) => m.RSVPSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'gift_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/GiftSection').then((m) => m.GiftSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'closing_nikahflix': dynamic(
+    () => import('@/presentation/invitation/templates/nikahflix/ClosingSection').then((m) => m.ClosingSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
 }
 
 export function resolveSection(type: string): SectionComponent {

@@ -11,6 +11,7 @@ import { PrismaClient } from '@prisma/client'
 import { Pool } from 'pg'
 import { PrismaPg } from '@prisma/adapter-pg'
 import bcrypt from 'bcryptjs'
+import { nikahflixSchema, NIKAHFLIX_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/nikahflix'
 
 // Load env file for database credentials when run directly
 try {
@@ -87,24 +88,31 @@ async function main() {
 
   // ─── Templates ───────────────────────────────────────────────────────────────
   const templates = [
-    { name: 'Elegant Rose', categoryId: categoryMap['Elegant'], premium: false, themeConfig: elegantRoseThemeConfig },
-    { name: 'Modern Minimalist', categoryId: categoryMap['Modern'], premium: false, themeConfig: { version: 1, theme: { primaryColor: '#2D2D2D', secondaryColor: '#F8F8F8', accentColor: '#888888', backgroundColor: '#FFFFFF', textColor: '#111111', fontHeading: 'inter', fontScript: 'inter', fontBody: 'inter' }, sections: elegantRoseThemeConfig.sections } },
-    { name: 'Floral Garden', categoryId: categoryMap['Floral'], premium: true, themeConfig: { version: 1, theme: { primaryColor: '#7B9E87', secondaryColor: '#FDF6EC', accentColor: '#D4A853', backgroundColor: '#FAFAF7', textColor: '#2D2D2D', fontHeading: 'cormorant', fontScript: 'great-vibes', fontBody: 'lato' }, sections: elegantRoseThemeConfig.sections } },
+    { name: 'Elegant Rose', categoryId: categoryMap['Elegant'], price: 0, themeConfig: elegantRoseThemeConfig },
+    { name: 'Modern Minimalist', categoryId: categoryMap['Modern'], price: 0, themeConfig: { version: 1, theme: { primaryColor: '#2D2D2D', secondaryColor: '#F8F8F8', accentColor: '#888888', backgroundColor: '#FFFFFF', textColor: '#111111', fontHeading: 'inter', fontScript: 'inter', fontBody: 'inter' }, sections: elegantRoseThemeConfig.sections } },
+    { name: 'Floral Garden', categoryId: categoryMap['Floral'], price: 50000, themeConfig: { version: 1, theme: { primaryColor: '#7B9E87', secondaryColor: '#FDF6EC', accentColor: '#D4A853', backgroundColor: '#FAFAF7', textColor: '#2D2D2D', fontHeading: 'cormorant', fontScript: 'great-vibes', fontBody: 'lato' }, sections: elegantRoseThemeConfig.sections } },
+    { name: 'Nikahflix', categoryId: categoryMap['Modern'], price: 50000, themeConfig: nikahflixSchema },
   ]
 
   let elegantRoseTemplate: { id: string } | null = null
+  let nikahflixTemplate: { id: string } | null = null
   for (const template of templates) {
     const exists = await prisma.template.findFirst({ where: { name: template.name } })
     if (!exists) {
-      const t = await prisma.template.create({ data: template })
+      const t = await prisma.template.create({ data: template as any })
       console.log(`✅ Template created: ${template.name}`)
       if (template.name === 'Elegant Rose') elegantRoseTemplate = t
+      if (template.name === 'Nikahflix') nikahflixTemplate = t
     } else {
       console.log(`⏩ Template exists: ${template.name}`)
       if (template.name === 'Elegant Rose') {
         elegantRoseTemplate = exists
         // Update themeConfig ke full schema
         await prisma.template.update({ where: { id: exists.id }, data: { themeConfig: elegantRoseThemeConfig } })
+      }
+      if (template.name === 'Nikahflix') {
+        nikahflixTemplate = exists
+        await prisma.template.update({ where: { id: exists.id }, data: { themeConfig: nikahflixSchema as any } })
       }
     }
   }
@@ -208,6 +216,61 @@ async function main() {
     console.log(`   👤 Dengan nama tamu: http://localhost:3000/${weddingSlug}?to=Budi`)
   } else {
     console.log(`⏩ Sample wedding exists: /${weddingSlug}`)
+  }
+
+  // ─── Demo Wedding: Nikahflix ─────────────────────────────────────────────
+  const nikahflixSlug = 'adit-aulia-nikahflix'
+  const existingNikahflix = await prisma.wedding.findFirst({ where: { slug: nikahflixSlug } })
+
+  if (!existingNikahflix && nikahflixTemplate) {
+    const wedding = await prisma.wedding.create({
+      data: {
+        resellerId: demoReseller.id,
+        slug: nikahflixSlug,
+        brideName: 'Aulia Rahma',
+        groomName: 'Aditya Lesmana',
+        timezone: 'Asia/Jakarta',
+        templateId: nikahflixTemplate.id,
+        status: 'PUBLISHED',
+        coverImage: NIKAHFLIX_SAMPLE_IMAGES.banner,
+        metaTitle: 'Adit & Aulia: Menuju Hari H',
+        metaDescription: 'Coming soon — saksikan hari bahagia Adit & Aulia.',
+        gallery: [
+          { url: 'https://images.unsplash.com/photo-1529636798458-92182e662485?w=800', caption: 'Prewedding' },
+          { url: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?w=800' },
+          { url: 'https://images.unsplash.com/photo-1606800052052-a08af7148866?w=800' },
+          { url: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?w=800' },
+          { url: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=800' },
+          { url: 'https://images.unsplash.com/photo-1591604466107-ec97de577aff?w=800' },
+        ],
+      },
+    })
+
+    await prisma.weddingEvent.createMany({
+      data: [
+        {
+          weddingId: wedding.id,
+          name: 'Akad Nikah',
+          startTime: new Date('2027-02-05T08:00:00+07:00'),
+          endTime: new Date('2027-02-05T10:00:00+07:00'),
+          location: 'Jl. Jend. Sudirman No.1, Karet Semanggi, Setiabudi, Jakarta Selatan',
+          mapsUrl: 'https://maps.google.com/?q=Jl.+Jend.+Sudirman+No.1+Jakarta',
+        },
+        {
+          weddingId: wedding.id,
+          name: 'Resepsi',
+          startTime: new Date('2027-02-05T11:00:00+07:00'),
+          endTime: new Date('2027-02-05T14:00:00+07:00'),
+          location: 'Jl. Jend. Sudirman No.1, Karet Semanggi, Setiabudi, Jakarta Selatan',
+          mapsUrl: 'https://maps.google.com/?q=Jl.+Jend.+Sudirman+No.1+Jakarta',
+          dresscode: 'Black & Red',
+        },
+      ],
+    })
+
+    console.log(`✅ Nikahflix demo wedding created: /${nikahflixSlug}`)
+  } else {
+    console.log(`⏩ Nikahflix demo wedding exists (or template missing): /${nikahflixSlug}`)
   }
 
   console.log('✅ Seeding complete.')

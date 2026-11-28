@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { WIDGET_REGISTRY, WidgetType } from '../_widgets'
-import { Image as ImageIcon, Type, MoveVertical, Plus, Heart, Calendar, Clock, LayoutGrid, Gift, MailOpen, Search, BookOpen, Music, ChevronDown, ChevronRight } from 'lucide-react'
+import { Image as ImageIcon, Type, MoveVertical, Plus, Heart, Calendar, Clock, LayoutGrid, Gift, MailOpen, Search, BookOpen, Music, Clapperboard, ChevronDown, ChevronRight } from 'lucide-react'
 
 // Simple icon map for now
 const ICONS: Record<string, React.ReactNode> = {
@@ -14,7 +14,8 @@ const ICONS: Record<string, React.ReactNode> = {
   Gift: <Gift className="w-5 h-5" />,
   MailOpen: <MailOpen className="w-5 h-5" />,
   BookOpen: <BookOpen className="w-5 h-5" />,
-  Music: <Music className="w-5 h-5" />
+  Music: <Music className="w-5 h-5" />,
+  Clapperboard: <Clapperboard className="w-5 h-5" />
 }
 
 export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) {
@@ -23,6 +24,7 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
     'General': true,
     'Floral Garden': true,
     'Modern Minimalist': true,
+    'Nikahflix': true,
   })
 
   const filteredWidgets = Object.entries(WIDGET_REGISTRY).filter(([key, widget]) => {
@@ -42,11 +44,15 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
     },
     {
       name: 'Floral Garden',
-      items: filteredWidgets.filter(([key]) => !key.includes('_minimalist') && !generalKeys.includes(key))
+      items: filteredWidgets.filter(([key]) => !key.includes('_minimalist') && !key.includes('_nikahflix') && !generalKeys.includes(key))
     },
     {
       name: 'Modern Minimalist',
       items: filteredWidgets.filter(([key]) => key.includes('_minimalist'))
+    },
+    {
+      name: 'Nikahflix',
+      items: filteredWidgets.filter(([key]) => key.includes('_nikahflix'))
     }
   ]
 

@@ -182,6 +182,20 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
         )
       }
 
+      // Gallery layout (Nikahflix): baris poster atau grid
+      if (key === 'layout' && type === 'gallery_nikahflix') {
+        return (
+          <select
+            value={value}
+            onChange={e => handleChange(key, e.target.value)}
+            className="w-full px-3 py-2 border border-input bg-background rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            <option value="row">Row (scroll horizontal)</option>
+            <option value="grid">Grid</option>
+          </select>
+        )
+      }
+
       // Special Date Picker for Countdown Target Date
       if (key === 'targetDate') {
         return (
@@ -253,6 +267,66 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
                 className="w-full py-2 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-primary hover:border-primary/50 text-sm font-medium transition-colors"
               >
                 + Tambah Akun Bank
+              </button>
+            </div>
+          )
+        }
+
+        // Special case for love story episodes (Nikahflix)
+        if (key === 'episodes') {
+          const updateEpisode = (idx: number, field: string, fieldValue: string) => {
+            const newArr = [...value]
+            newArr[idx] = { ...newArr[idx], [field]: fieldValue }
+            handleChange(key, newArr)
+          }
+          return (
+            <div className="space-y-4">
+              {value.map((ep, idx) => (
+                <div key={idx} className="relative p-3 border border-border rounded-lg bg-card space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-muted-foreground">Episode {idx + 1}</span>
+                    <button
+                      onClick={() => {
+                        const newArr = [...value]
+                        newArr.splice(idx, 1)
+                        handleChange(key, newArr)
+                      }}
+                      className="p-1 text-destructive hover:text-destructive-foreground hover:bg-destructive/10 rounded"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={ep.title ?? ''}
+                    onChange={e => updateEpisode(idx, 'title', e.target.value)}
+                    placeholder="Judul episode"
+                    className="w-full px-3 py-2 border border-input bg-background rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                  <input
+                    type="text"
+                    value={ep.date ?? ''}
+                    onChange={e => updateEpisode(idx, 'date', e.target.value)}
+                    placeholder="Tanggal / tahun (opsional)"
+                    className="w-full px-3 py-2 border border-input bg-background rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                  <textarea
+                    value={ep.description ?? ''}
+                    onChange={e => updateEpisode(idx, 'description', e.target.value)}
+                    placeholder="Cerita singkat"
+                    className="w-full px-3 py-2 border border-input bg-background rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring min-h-[60px]"
+                  />
+                  <ImagePickerField
+                    value={ep.imageUrl ?? ''}
+                    onChange={(url) => updateEpisode(idx, 'imageUrl', url)}
+                  />
+                </div>
+              ))}
+              <button
+                onClick={() => handleChange(key, [...value, { title: '', date: '', description: '', imageUrl: '' }])}
+                className="w-full py-2 border-2 border-dashed border-border rounded-lg text-muted-foreground hover:text-primary hover:border-primary/50 text-sm font-medium transition-colors"
+              >
+                + Tambah Episode
               </button>
             </div>
           )

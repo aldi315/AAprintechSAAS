@@ -26,7 +26,9 @@ const SectionSchemaZod = z.object({
   id: z.string(),
   type: z.enum([
     'cover', 'hero', 'couple', 'event', 'countdown', 'gallery', 'rsvp', 'closing', 'text', 'spacer', 'gift', 'music',
-    'cover_minimalist', 'hero_minimalist', 'couple_minimalist', 'event_minimalist', 'gallery_minimalist'
+    'cover_minimalist', 'hero_minimalist', 'couple_minimalist', 'event_minimalist', 'gallery_minimalist',
+    'cover_nikahflix', 'hero_nikahflix', 'couple_nikahflix', 'event_nikahflix', 'gallery_nikahflix',
+    'story_nikahflix', 'rsvp_nikahflix', 'gift_nikahflix', 'closing_nikahflix'
   ]),
   enabled: z.boolean().default(true),
   props: z.record(z.string(), z.unknown()).default({}),
