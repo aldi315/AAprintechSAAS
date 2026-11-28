@@ -3,15 +3,14 @@
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { supabaseServerClient, BUCKET_NAME } from '@/infrastructure/storage/supabase'
-import { unlink } from 'fs/promises'
 import path from 'path'
+import { deleteFile } from '@/infrastructure/storage/files'
 
 export async function deleteMediaGlobal(mediaId: string) {
   try {
     if (mediaId.startsWith('local-')) {
       const filename = mediaId.replace('local-', '')
-      const filepath = path.join(process.cwd(), 'public', 'uploads', filename)
-      await unlink(filepath)
+      await deleteFile(filename)
       revalidatePath('/admin/media')
       return { success: true }
     }
