@@ -3,8 +3,8 @@
  * Mengambil data global (cross-tenant) untuk keperluan SUPER_ADMIN.
  */
 import { prisma } from '@/lib/prisma'
-import { readdir, stat, mkdir } from 'fs/promises'
 import path from 'path'
+import { listFiles } from '@/infrastructure/storage/files'
 
 export interface AdminSystemStats {
   resellerCount: number
@@ -149,16 +149,9 @@ export async function getAllUsers() {
 
 export async function getLocalUploadsAsMedia() {
   try {
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads')
-    try { await mkdir(uploadDir, { recursive: true }) } catch (e) {}
+    const files = await listFiles()
 
-    const files = await readdir(uploadDir)
-    
-    const localMedia = await Promise.all(
-      files.map(async (filename) => {
-        const filepath = path.join(uploadDir, filename)
-        const fileStat = await stat(filepath)
-        
+    return files.map(({ name: filename, url, size, modified }) => {
         let ext = path.extname(filename).toLowerCase()
         let fileType = 'application/octet-stream'
         if (['.jpg', '.jpeg'].includes(ext)) fileType = 'image/jpeg'
@@ -170,15 +163,13 @@ export async function getLocalUploadsAsMedia() {
           resellerId: 'system',
           weddingId: null,
           provider: 'local',
-          fileUrl: `/uploads/${filename}`,
+          fileUrl: url,
           fileType: fileType,
-          size: fileStat.size,
-          createdAt: fileStat.mtime,
+          size,
+          createdAt: modified,
           reseller: { businessName: 'System (Local)' }
         }
-      })
-    )
-    return localMedia
+    })
   } catch (error) {
     console.error('Error reading local uploads:', error)
     return []
