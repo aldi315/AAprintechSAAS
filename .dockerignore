@@ -1,0 +1,23 @@
+node_modules
+.next
+.git
+.gitignore
+.vscode
+.claude
+coverage
+
+# secrets: env comes from the container runtime (Portainer), never the image
+.env
+.env.*
+!.env.example
+
+# local uploads and scratch scripts
+public/uploads
+_check_*.js
+_test_*.js
+src/__tests__
+
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md

@@ -151,7 +151,7 @@ export function AdminMediaView({ initialMedia, resellers }: { initialMedia: any[
           />
         </div>
 
-        <Select value={filterReseller} onValueChange={setFilterReseller}>
+        <Select value={filterReseller} onValueChange={value => setFilterReseller(value ?? 'all')}>
           <SelectTrigger className="w-full sm:w-48">
             <SelectValue placeholder="Semua Reseller" />
           </SelectTrigger>
