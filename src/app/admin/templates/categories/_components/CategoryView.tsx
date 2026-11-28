@@ -44,13 +44,13 @@ export function CategoryView({ categories }: CategoryViewProps) {
 
   const handleSave = async (data: any) => {
     if (editingCategory) {
-      const result = await updateCategory(editingCategory.id, data.name)
+      const result = await updateCategory(editingCategory.id, data.name, data.slug)
       if (!result.success) {
         showAlert('Gagal', result.error || 'Terjadi kesalahan', 'error')
         throw new Error(result.error)
       }
     } else {
-      const result = await createCategory(data.name)
+      const result = await createCategory(data.name, data.slug)
       if (!result.success) {
         showAlert('Gagal', result.error || 'Terjadi kesalahan', 'error')
         throw new Error(result.error)
