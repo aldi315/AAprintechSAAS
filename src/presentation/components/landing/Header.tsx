@@ -1,90 +1,86 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
-import { Heart, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
+import { Logo } from './Logo'
+
+const links = [
+  { href: '#cara-kerja', label: 'Cara kerja' },
+  { href: '#fitur', label: 'Fitur' },
+  { href: '#template', label: 'Template' },
+  { href: '#reseller', label: 'Reseller' },
+  { href: '#harga', label: 'Harga' },
+]
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20)
-    }
+    const handleScroll = () => setIsScrolled(window.scrollY > 20)
+    handleScroll()
     window.addEventListener('scroll', handleScroll)
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
   return (
-    <motion.header
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? 'bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-100 py-3'
-          : 'bg-transparent py-5'
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+        isScrolled || mobileMenuOpen
+          ? 'bg-[#FFF7DB]/90 backdrop-blur-md border-b border-[#3A2508]/10'
+          : 'bg-transparent border-b border-transparent'
       }`}
     >
-      <div className="container mx-auto px-6 max-w-7xl flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-10 h-10 rounded-xl bg-[#C8A882] flex items-center justify-center">
-            <Heart className="w-5 h-5 text-white" />
-          </div>
-          <span className={`font-bold text-xl ${isScrolled ? 'text-slate-800' : 'text-slate-800'}`}>
-            AAP Wedding
-          </span>
-        </Link>
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <Logo />
 
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8">
-          <Link href="#fitur" className="text-sm font-medium text-slate-600 hover:text-[#C8A882] transition-colors">
-            Fitur
-          </Link>
-          <Link href="#template" className="text-sm font-medium text-slate-600 hover:text-[#C8A882] transition-colors">
-            Template
-          </Link>
-          <Link href="#harga" className="text-sm font-medium text-slate-600 hover:text-[#C8A882] transition-colors">
-            Harga
-          </Link>
+        <nav className="hidden items-center gap-7 lg:flex">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="text-sm text-[#4A3A22] hover:text-[#3A2508] transition-colors">
+              {l.label}
+            </Link>
+          ))}
         </nav>
 
-        {/* Auth Buttons */}
-        <div className="hidden md:flex items-center gap-4">
-          <Link
-            href="/login"
-            className="text-sm font-medium text-slate-700 hover:text-[#C8A882] transition-colors"
-          >
+        <div className="hidden items-center gap-5 lg:flex">
+          <Link href="/login" className="text-sm font-medium text-[#3A2508] hover:underline underline-offset-4">
             Masuk
           </Link>
           <Link
             href="/login"
-            className="text-sm font-medium bg-[#0F172A] text-white px-5 py-2.5 rounded-full hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20"
+            className="rounded-full bg-gradient-to-b from-[#F2CF2E] to-[#D49B16] px-5 py-2.5 text-sm font-semibold text-[#24170A] shadow-[inset_0_-2px_0_rgba(122,78,26,0.35)] hover:brightness-105 transition"
           >
-            Mulai Gratis
+            Buat undangan
           </Link>
         </div>
 
-        {/* Mobile Menu Toggle */}
         <button
-          className="md:hidden text-slate-600"
+          className="rounded p-1 text-[#3A2508] lg:hidden"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+          aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? <X /> : <Menu />}
         </button>
       </div>
 
-      {/* Mobile Nav */}
       {mobileMenuOpen && (
-        <div className="md:hidden absolute top-full left-0 right-0 bg-white border-b border-slate-100 p-6 shadow-lg flex flex-col gap-4">
-          <Link href="#fitur" className="text-slate-700 font-medium" onClick={() => setMobileMenuOpen(false)}>Fitur</Link>
-          <Link href="#template" className="text-slate-700 font-medium" onClick={() => setMobileMenuOpen(false)}>Template</Link>
-          <Link href="#harga" className="text-slate-700 font-medium" onClick={() => setMobileMenuOpen(false)}>Harga</Link>
-          <hr className="border-slate-100 my-2" />
-          <Link href="/login" className="text-slate-700 font-medium" onClick={() => setMobileMenuOpen(false)}>Masuk</Link>
-          <Link href="/login" className="bg-[#0F172A] text-white text-center py-3 rounded-xl font-medium" onClick={() => setMobileMenuOpen(false)}>Mulai Gratis</Link>
+        <div className="flex flex-col gap-1 border-t border-[#3A2508]/10 bg-[#FFF7DB] px-4 pb-6 pt-3 lg:hidden">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="py-2 text-[#3A2508]" onClick={() => setMobileMenuOpen(false)}>
+              {l.label}
+            </Link>
+          ))}
+          <div className="mt-3 flex gap-3">
+            <Link href="/login" className="flex-1 rounded-full border border-[#3A2508]/25 py-3 text-center font-medium text-[#3A2508]">
+              Masuk
+            </Link>
+            <Link href="/login" className="flex-1 rounded-full bg-gradient-to-b from-[#F2CF2E] to-[#D49B16] py-3 text-center font-semibold text-[#24170A]">
+              Buat undangan
+            </Link>
+          </div>
         </div>
       )}
-    </motion.header>
+    </header>
   )
 }

@@ -1,114 +1,83 @@
-'use client'
-import { motion } from 'framer-motion'
-import { CheckCircle2 } from 'lucide-react'
+import { Check } from 'lucide-react'
 import Link from 'next/link'
+import { MegaMendung } from './Batik'
 
 const plans = [
   {
-    name: 'Free',
+    name: 'Gratis',
     price: 'Rp 0',
-    description: 'Cocok untuk pernikahan skala kecil.',
-    features: [
-      '1 Tema Basic',
-      'Maksimal 50 Tamu',
-      'Manajemen RSVP',
-      'URL aaprintech.com/nama',
-      'Watermark AAP'
-    ],
+    note: 'untuk mencoba',
+    description: 'Untuk acara kecil dan keluarga dekat.',
+    features: ['1 template dasar', 'Hingga 50 tamu', 'RSVP online', 'Tautan aaprintech.com/nama', 'Ada tanda AAP Wedding'],
     highlight: false,
-    btnText: 'Mulai Gratis',
+    btnText: 'Mulai gratis',
   },
   {
     name: 'Premium',
     price: 'Rp 149rb',
-    description: 'Fitur lengkap untuk momen sempurna.',
-    features: [
-      'Akses Semua Tema Premium',
-      'Tamu Tidak Terbatas',
-      'Galeri Foto & Video',
-      'Custom Subdomain',
-      'QR Code Check-in',
-      'Tanpa Watermark'
-    ],
+    note: 'per undangan',
+    description: 'Semua fitur untuk satu pernikahan.',
+    features: ['Semua template premium', 'Tamu tanpa batas', 'Galeri foto dan video', 'Subdomain sendiri', 'Check-in dengan QR', 'Tanpa tanda AAP Wedding'],
     highlight: true,
     btnText: 'Pilih Premium',
   },
   {
-    name: 'Reseller / Vendor',
-    price: 'Hubungi Kami',
-    description: 'Untuk bisnis undangan & Event Organizer.',
-    features: [
-      'Buat Undangan Tanpa Batas',
-      'White-label (Logo Sendiri)',
-      'Custom Domain Sendiri',
-      'Manajemen Klien',
-      'Prioritas Dukungan 24/7'
-    ],
+    name: 'Reseller',
+    price: 'Hubungi kami',
+    note: 'harga sesuai volume',
+    description: 'Untuk vendor undangan dan wedding organizer.',
+    features: ['Undangan tanpa batas', 'Logo dan brand sendiri', 'Domain sendiri', 'Kelola banyak klien', 'Dukungan prioritas'],
     highlight: false,
-    btnText: 'Hubungi Sales',
-  }
+    btnText: 'Hubungi tim sales',
+  },
 ]
 
 export function PricingSection() {
   return (
-    <section id="harga" className="py-24 bg-[#FDFAF6]">
-      <div className="container mx-auto px-6 max-w-7xl">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
-            Harga Transparan, Tanpa Biaya Tersembunyi
-          </h2>
-          <p className="text-lg text-slate-600">
-            Pilih paket yang paling sesuai dengan kebutuhan pernikahan atau bisnis Anda.
-          </p>
-        </div>
+    <section id="harga" className="relative scroll-mt-16 overflow-hidden bg-[#FFF7DB] py-24">
+      <MegaMendung className="-right-36 -top-20 w-[420px] opacity-50" />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
+        <h2 className="max-w-[22ch] text-3xl font-bold leading-[1.1] tracking-tight text-[#3A2508] md:text-[2.75rem]">
+          Pilih paket sesuai acara Anda.
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
-          {plans.map((plan, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: idx * 0.1 }}
-              className={`rounded-3xl p-8 ${
-                plan.highlight 
-                  ? 'bg-[#0F172A] text-white shadow-2xl scale-100 md:scale-105 border-none' 
-                  : 'bg-white text-slate-900 shadow-xl shadow-slate-200/50 border border-slate-100'
+        <div className="mt-14 grid overflow-hidden rounded-3xl bg-white ring-1 ring-[#3A2508]/10 md:grid-cols-3">
+          {plans.map((plan) => (
+            <div
+              key={plan.name}
+              className={`flex flex-col p-8 lg:p-10 ${
+                plan.highlight ? 'bg-[#3A2508] text-white' : 'text-[#22180A] border-[#3A2508]/10 max-md:border-b last:border-b-0'
               }`}
             >
-              {plan.highlight && (
-                <div className="text-[#C8A882] text-sm font-bold tracking-wider uppercase mb-4">
-                  Paling Populer
-                </div>
-              )}
-              <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
-              <p className={plan.highlight ? 'text-slate-400' : 'text-slate-500'}>
-                {plan.description}
-              </p>
-              <div className="my-8">
-                <span className="text-4xl font-extrabold">{plan.price}</span>
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-lg font-semibold">{plan.name}</h3>
+                {plan.highlight && <span className="text-sm text-[#E2B21C]">Paling banyak dipilih</span>}
               </div>
-              
-              <ul className="space-y-4 mb-8">
-                {plan.features.map((feat, i) => (
-                  <li key={i} className="flex items-center gap-3">
-                    <CheckCircle2 className={`w-5 h-5 ${plan.highlight ? 'text-[#C8A882]' : 'text-[#C8A882]'}`} />
-                    <span className={plan.highlight ? 'text-slate-300' : 'text-slate-700'}>{feat}</span>
+              <p className={`mt-2 ${plan.highlight ? 'text-[#F1E3BF]' : 'text-[#5A4A33]'}`}>{plan.description}</p>
+
+              <p className="mt-8 text-4xl font-extrabold tracking-tight">{plan.price}</p>
+              <p className={`mt-1 text-sm ${plan.highlight ? 'text-[#E0C27A]' : 'text-[#7A6A50]'}`}>{plan.note}</p>
+
+              <ul className="mt-8 flex-1 space-y-3">
+                {plan.features.map((feat) => (
+                  <li key={feat} className="flex items-start gap-3">
+                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${plan.highlight ? 'text-[#E2B21C]' : 'text-[#A6720F]'}`} aria-hidden="true" />
+                    <span className={plan.highlight ? 'text-[#F6EBC8]' : 'text-[#4A3A22]'}>{feat}</span>
                   </li>
                 ))}
               </ul>
 
-              <Link 
+              <Link
                 href="/login"
-                className={`block w-full text-center py-3 rounded-full font-bold transition-all ${
+                className={`mt-10 block rounded-full py-3 text-center font-medium transition-colors ${
                   plan.highlight
-                    ? 'bg-[#C8A882] text-white hover:bg-[#b89872]'
-                    : 'bg-slate-100 text-slate-900 hover:bg-slate-200'
+                    ? 'bg-[#E2B21C] text-[#24170A] hover:bg-[#EEC63A]'
+                    : 'border border-[#3A2508]/25 text-[#3A2508] hover:border-[#3A2508]'
                 }`}
               >
                 {plan.btnText}
               </Link>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

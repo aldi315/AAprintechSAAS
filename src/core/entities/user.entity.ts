@@ -3,7 +3,7 @@
  * Pure TypeScript, no external dependencies.
  * Mendefinisikan shape dari User entity di domain level.
  */
-export type UserRole = 'SUPER_ADMIN' | 'RESELLER'
+export type UserRole = 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
 
 export interface UserEntity {
   id: string

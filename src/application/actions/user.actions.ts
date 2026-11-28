@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache'
 export async function createUser(data: {
   name: string
   email: string
-  role: 'SUPER_ADMIN' | 'RESELLER'
+  role: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
 }) {
   try {
     const user = await prisma.user.create({
@@ -28,7 +28,7 @@ export async function createUser(data: {
 export async function updateUser(id: string, data: {
   name: string
   email: string
-  role: 'SUPER_ADMIN' | 'RESELLER'
+  role: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
 }) {
   try {
     const user = await prisma.user.update({

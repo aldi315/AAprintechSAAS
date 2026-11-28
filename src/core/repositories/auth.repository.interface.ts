@@ -25,7 +25,7 @@ export interface IAuthRepository {
     name: string
     email: string
     hashedPassword: string
-    role?: 'SUPER_ADMIN' | 'RESELLER'
+    role?: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
   }): Promise<UserEntity>
 
   /**
@@ -44,6 +44,8 @@ export interface IAuthRepository {
     hashedPassword: string
     businessName: string
     slug: string
+    role?: 'RESELLER' | 'MEMBER'
+    trialEndsAt?: Date | null
   }): Promise<{ userId: string; resellerId: string; resellerSlug: string }>
 
   /**

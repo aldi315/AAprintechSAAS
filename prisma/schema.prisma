@@ -10,7 +10,8 @@ datasource db {
 
 enum Role {
   SUPER_ADMIN // Akses penuh ke seluruh platform
-  RESELLER // Pemilik reseller/bisnis
+  RESELLER // Pemilik reseller/bisnis (dibuat oleh Super Admin)
+  MEMBER // Daftar mandiri, trial 1 hari lalu wajib berlangganan
 }
 
 enum SubscriptionStatus {
@@ -74,6 +75,7 @@ model Reseller {
   slug               String             @unique
   customDomain       String?            @unique
   subscriptionStatus SubscriptionStatus @default(INACTIVE)
+  trialEndsAt        DateTime? // Batas akhir trial; null = tanpa batas waktu
 
   // Settings JSON: branding, WA template, logo, custom color, dll
   // Struktur: { "logo": "url", "primaryColor": "#hex", "waTemplate": "...", "customDomain": "..." }

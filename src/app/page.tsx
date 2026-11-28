@@ -1,9 +1,12 @@
 import { Header } from '@/presentation/components/landing/Header'
 import { HeroSection } from '@/presentation/components/landing/HeroSection'
+import { HowItWorks } from '@/presentation/components/landing/HowItWorks'
 import { FeaturesSection } from '@/presentation/components/landing/FeaturesSection'
 import { TemplatesShowcase } from '@/presentation/components/landing/TemplatesShowcase'
+import { ResellerSection } from '@/presentation/components/landing/ResellerSection'
 import { PricingSection } from '@/presentation/components/landing/PricingSection'
 import { Footer } from '@/presentation/components/landing/Footer'
+import { bodyFont } from '@/presentation/components/landing/fonts'
 
 export const metadata = {
   title: 'AAP Wedding | Undangan Pernikahan Digital Premium',
@@ -12,12 +15,16 @@ export const metadata = {
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-white selection:bg-[#C8A882]/20 selection:text-slate-900 font-sans">
+    <div
+      className={`${bodyFont.variable} min-h-screen bg-white text-[#22180A] font-(family-name:--font-body) selection:bg-[#E2B21C]/30`}
+    >
       <Header />
       <main>
         <HeroSection />
+        <HowItWorks />
         <FeaturesSection />
         <TemplatesShowcase />
+        <ResellerSection />
         <PricingSection />
       </main>
       <Footer />

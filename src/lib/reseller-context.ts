@@ -10,7 +10,7 @@ export type ResellerContext = {
   resellerId: string
   resellerSlug: string
   userId: string
-  role: 'SUPER_ADMIN' | 'RESELLER'
+  role: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
   isSuperAdmin: boolean
 }
 
@@ -34,7 +34,7 @@ export async function getResellerContext(): Promise<ResellerContext> {
     resellerId,
     resellerSlug,
     userId,
-    role: role as 'SUPER_ADMIN' | 'RESELLER',
+    role: role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER',
     isSuperAdmin: role === 'SUPER_ADMIN',
   }
 }
@@ -67,7 +67,7 @@ export async function getAnyRoleContext(): Promise<ResellerContext | SuperAdminC
     resellerId,
     resellerSlug,
     userId,
-    role: 'RESELLER',
+    role: role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER',
     isSuperAdmin: false,
   }
 }
@@ -86,7 +86,7 @@ export function deriveResellerContext(session: Session): ResellerContext {
     resellerId,
     resellerSlug,
     userId,
-    role: role as 'SUPER_ADMIN' | 'RESELLER',
+    role: role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER',
     isSuperAdmin: role === 'SUPER_ADMIN',
   }
 }

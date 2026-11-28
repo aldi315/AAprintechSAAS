@@ -25,7 +25,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     name: string
     email: string
     hashedPassword: string
-    role?: 'SUPER_ADMIN' | 'RESELLER'
+    role?: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
   }): Promise<UserEntity> {
     const user = await prisma.user.create({
       data: {
@@ -51,6 +51,8 @@ export class PrismaAuthRepository implements IAuthRepository {
     hashedPassword: string
     businessName: string
     slug: string
+    role?: 'RESELLER' | 'MEMBER'
+    trialEndsAt?: Date | null
   }): Promise<{ userId: string; resellerId: string; resellerSlug: string }> {
     const result = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
@@ -58,7 +60,7 @@ export class PrismaAuthRepository implements IAuthRepository {
           name: data.name,
           email: data.email,
           password: data.hashedPassword,
-          role: 'RESELLER',
+          role: data.role ?? 'RESELLER',
         },
       })
 
@@ -68,6 +70,7 @@ export class PrismaAuthRepository implements IAuthRepository {
           slug: data.slug,
           ownerId: user.id,
           subscriptionStatus: 'TRIAL',
+          trialEndsAt: data.trialEndsAt ?? null,
         },
       })
 

@@ -57,7 +57,7 @@ export const authOptions: NextAuthOptions = {
             id: user.id,
             name: user.name,
             email: user.email,
-            role: user.role as 'SUPER_ADMIN' | 'RESELLER',
+            role: user.role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER',
             resellerId: user.resellerId,
             resellerSlug: user.resellerSlug,
           }
@@ -93,7 +93,7 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string
-        session.user.role = token.role as 'SUPER_ADMIN' | 'RESELLER'
+        session.user.role = token.role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
         session.user.resellerId = (token.resellerId as string | null) ?? null
         session.user.resellerSlug = (token.resellerSlug as string | null) ?? null
       }

@@ -8,6 +8,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/infrastructure/auth/authOptions'
 import { getResellerContext, type ResellerContext } from '@/lib/reseller-context'
 import { prisma } from '@/lib/prisma'
+import { getTenantSubscription } from '@/lib/subscription'
 import {
   ResellerAccessDeniedError,
   ResellerNotFoundError,
@@ -30,6 +31,14 @@ export async function requireReseller(): Promise<ResellerContext> {
 
   if (!session.user.resellerId) {
     redirect('/onboarding')
+  }
+
+  // Trial habis → dashboard terkunci sampai berlangganan
+  if (session.user.role !== 'SUPER_ADMIN') {
+    const subscription = await getTenantSubscription(session.user.resellerId)
+    if (subscription?.locked) {
+      redirect('/billing')
+    }
   }
 
   return {
@@ -75,7 +84,7 @@ export async function requireResellerAccess(requestedResellerId: string): Promis
     resellerId: resellerId,
     resellerSlug: resellerSlug ?? '',
     userId,
-    role: 'RESELLER',
+    role,
     isSuperAdmin: false,
   }
 }

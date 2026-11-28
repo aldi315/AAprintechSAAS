@@ -1,103 +1,62 @@
 'use client'
-import { motion } from 'framer-motion'
+import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { InvitationPreview } from './InvitationPreview'
+import { MegaMendung } from './Batik'
+
+const inputClass =
+  'w-full rounded-xl border border-[#3A2508]/20 bg-white px-4 py-3 text-[15px] text-[#22180A] placeholder:text-[#9A8A6E] outline-none focus:border-[#3A2508] focus:ring-2 focus:ring-[#3A2508]/15'
 
 export function HeroSection() {
+  const [groom, setGroom] = useState('')
+  const [bride, setBride] = useState('')
+  const [guest, setGuest] = useState('')
+
   return (
-    <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
-      {/* Background elements */}
-      <div className="absolute inset-0 bg-[#FDFAF6] -z-20" />
-      <div className="absolute top-0 right-0 w-1/2 h-[800px] bg-gradient-to-bl from-[#C8A882]/10 via-transparent to-transparent -z-10 rounded-bl-[100px]" />
-      <div className="absolute bottom-0 left-0 w-1/2 h-[500px] bg-gradient-to-tr from-[#0F172A]/5 via-transparent to-transparent -z-10 rounded-tr-[100px]" />
+    <section className="relative overflow-hidden bg-[#FFF7DB] pb-20 pt-28 lg:pb-28 lg:pt-36">
+      <MegaMendung className="-bottom-24 -right-40 w-[460px] opacity-60 lg:-right-28 lg:bottom-auto lg:top-24 lg:w-[700px] lg:opacity-75" />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+        <div>
+          <h1 className="max-w-[16ch] text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#3A2508] sm:text-6xl lg:text-[4.25rem]">
+            Undangan yang sampai, dibuka, dan dibalas.
+          </h1>
+          <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-[#5A4A33]">
+            Buat undangan pernikahan digital, kirim tautan dengan nama setiap tamu, lalu pantau RSVP dan check-in QR dari satu dashboard.
+          </p>
 
-      <div className="container mx-auto px-6 max-w-7xl">
-        <div className="flex flex-col lg:flex-row items-center gap-16">
-          
-          {/* Left Text */}
-          <motion.div 
-            className="flex-1 text-center lg:text-left"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white shadow-sm border border-[#C8A882]/30 text-[#8B6F47] text-sm font-medium mb-8">
-              <Sparkles className="w-4 h-4" />
-              <span>Platform Undangan Digital Premium</span>
+          <div className="mt-10 max-w-xl rounded-2xl border border-[#3A2508]/10 bg-white/60 p-5 sm:p-6">
+            <p className="text-sm font-medium text-[#3A2508]">Coba dengan nama kalian</p>
+            <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+              <label className="sr-only" htmlFor="hero-groom">Nama mempelai pria</label>
+              <input id="hero-groom" className={inputClass} placeholder="Raka" maxLength={18} value={groom} onChange={(e) => setGroom(e.target.value)} />
+              <span className="text-2xl font-bold text-[#E2B21C]" aria-hidden="true">&amp;</span>
+              <label className="sr-only" htmlFor="hero-bride">Nama mempelai wanita</label>
+              <input id="hero-bride" className={inputClass} placeholder="Ayu" maxLength={18} value={bride} onChange={(e) => setBride(e.target.value)} />
             </div>
-            
-            <h1 className="text-5xl lg:text-6xl font-bold text-slate-900 leading-[1.15] mb-6">
-              Buat Undangan Pernikahan <span className="text-[#C8A882]">Elegan</span> dalam Hitungan Menit
-            </h1>
-            
-            <p className="text-lg text-slate-600 mb-10 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-              Tingkatkan pengalaman tamu Anda dengan undangan digital interaktif, manajemen RSVP yang cerdas, dan desain premium yang merefleksikan kisah cinta Anda.
+            <label className="mt-3 block" htmlFor="hero-guest">
+              <span className="sr-only">Nama tamu</span>
+              <input id="hero-guest" className={inputClass} placeholder="Nama tamu, misalnya Budi Santoso" maxLength={32} value={guest} onChange={(e) => setGuest(e.target.value)} />
+            </label>
+            <p className="mt-3 text-xs leading-relaxed text-[#6B5A40]">
+              Setiap tamu mendapat tautan sendiri, jadi nama mereka langsung tampil di sampul undangan.
             </p>
-            
-            <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
-              <Link 
-                href="/login" 
-                className="w-full sm:w-auto px-8 py-4 bg-[#0F172A] text-white rounded-full font-medium hover:bg-slate-800 transition-all flex items-center justify-center gap-2 shadow-xl shadow-slate-900/20 group"
-              >
-                Mulai Sekarang Gratis
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link 
-                href="#template" 
-                className="w-full sm:w-auto px-8 py-4 bg-white text-slate-800 rounded-full font-medium hover:bg-slate-50 transition-all border border-slate-200 text-center"
-              >
-                Lihat Template
-              </Link>
-            </div>
-            
-            <div className="mt-12 flex items-center justify-center lg:justify-start gap-8 opacity-60">
-              <div className="flex flex-col">
-                <span className="text-2xl font-bold text-slate-900">10k+</span>
-                <span className="text-sm text-slate-600">Pasangan Bahagia</span>
-              </div>
-              <div className="w-px h-12 bg-slate-300" />
-              <div className="flex flex-col">
-                <span className="text-2xl font-bold text-slate-900">50+</span>
-                <span className="text-sm text-slate-600">Template Premium</span>
-              </div>
-            </div>
-          </motion.div>
+          </div>
 
-          {/* Right Visual */}
-          <motion.div 
-            className="flex-1 relative w-full max-w-lg lg:max-w-none"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-          >
-            {/* Dekorasi Abstract */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-[#C8A882]/10 rounded-full blur-3xl -z-10" />
-            
-            <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-slate-900/20 border-8 border-white bg-white">
-              {/* Fallback image from unsplash */}
-              <img 
-                src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?q=80&w=2070&auto=format&fit=crop" 
-                alt="Wedding couple" 
-                className="w-full h-auto object-cover rounded-2xl"
-              />
-              
-              {/* Floating Element */}
-              <motion.div 
-                className="absolute -bottom-6 -left-6 bg-white p-4 rounded-2xl shadow-xl flex items-center gap-4 border border-slate-100"
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 1, duration: 0.6 }}
-              >
-                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 text-xl">
-                  🎉
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-slate-800">Budi Santoso</p>
-                  <p className="text-xs text-slate-500">Baru saja RSVP Hadir</p>
-                </div>
-              </motion.div>
-            </div>
-          </motion.div>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+            <Link
+              href="/login"
+              className="rounded-full bg-gradient-to-b from-[#F2CF2E] to-[#D49B16] px-7 py-3.5 text-center font-semibold text-[#24170A] shadow-[inset_0_-2px_0_rgba(122,78,26,0.35)] hover:brightness-105 transition"
+            >
+              Buat undangan gratis
+            </Link>
+            <Link href="#template" className="text-center font-medium text-[#3A2508] underline decoration-[#E2B21C] decoration-2 underline-offset-[6px] hover:decoration-[#3A2508]">
+              Lihat template
+            </Link>
+          </div>
+        </div>
+
+        <div className="pb-4" aria-label="Pratinjau undangan">
+          <InvitationPreview groom={groom} bride={bride} guest={guest} />
         </div>
       </div>
     </section>

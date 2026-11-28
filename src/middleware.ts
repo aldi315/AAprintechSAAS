@@ -15,7 +15,7 @@ import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 
 // Route yang wajib login
-const PROTECTED_PREFIXES = ['/admin', '/dashboard']
+const PROTECTED_PREFIXES = ['/admin', '/dashboard', '/billing']
 
 // Route yang hanya boleh diakses SUPER_ADMIN
 const SUPER_ADMIN_ONLY = ['/admin']
@@ -65,7 +65,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // ─── 3. Redirect jika sudah login mengakses /login ────────────────────────
-  if (nextUrl.pathname === '/login') {
+  if (nextUrl.pathname === '/login' || nextUrl.pathname === '/register') {
     const token = await getToken({
       req: request,
       secret: process.env.NEXTAUTH_SECRET,

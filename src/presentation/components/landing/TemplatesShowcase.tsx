@@ -1,78 +1,73 @@
-'use client'
-import { motion } from 'framer-motion'
-import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
+import { MegaMendungPattern, PALETTE_DARK } from './Batik'
 
 const templates = [
   {
     name: 'Elegant Rose',
-    category: 'Premium',
+    tier: 'Premium',
+    couple: ['Dimas', 'Sekar'],
     image: 'https://images.unsplash.com/photo-1523438885200-e635ba2c371e?q=80&w=600&auto=format&fit=crop',
-    color: '#C8A882'
+    overlay: 'from-[#3B2626]/10 via-[#3B2626]/40 to-[#3B2626]/95',
+    accent: 'text-[#E9C9B8]',
+    nameClass: 'font-semibold',
   },
   {
     name: 'Modern Minimalist',
-    category: 'Basic',
+    tier: 'Gratis',
+    couple: ['Arya', 'Nadia'],
     image: 'https://images.unsplash.com/photo-1606800052052-a08af7148866?q=80&w=600&auto=format&fit=crop',
-    color: '#2D2D2D'
+    overlay: 'from-[#1C1C1C]/0 via-[#1C1C1C]/35 to-[#1C1C1C]/95',
+    accent: 'text-[#D9D9D9]',
+    nameClass: 'font-light tracking-tight',
   },
   {
     name: 'Floral Garden',
-    category: 'Premium',
+    tier: 'Premium',
+    couple: ['Bayu', 'Laras'],
     image: 'https://images.unsplash.com/photo-1469371670807-013ccf25f16a?q=80&w=600&auto=format&fit=crop',
-    color: '#7B9E87'
-  }
+    overlay: 'from-[#22362B]/0 via-[#22362B]/40 to-[#22362B]/95',
+    accent: 'text-[#C9DCC3]',
+    nameClass: 'font-bold',
+  },
 ]
 
 export function TemplatesShowcase() {
   return (
-    <section id="template" className="py-24 bg-slate-900 text-white relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-[#C8A882]/10 rounded-full blur-[100px] -z-10 translate-x-1/3 -translate-y-1/3" />
-      
-      <div className="container mx-auto px-6 max-w-7xl">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl md:text-4xl font-bold mb-6">Desain Template Eksklusif</h2>
-            <p className="text-slate-400 text-lg">
-              Pilih dari koleksi desain kami yang dibuat secara profesional. Setiap template dapat dikustomisasi agar sesuai dengan tema pernikahan Anda.
+    <section id="template" className="relative scroll-mt-16 overflow-hidden bg-[#3A2508] py-24 text-white">
+      <MegaMendungPattern id="mendung-templates" palette={PALETTE_DARK} opacity={0.35} />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <h2 className="max-w-[20ch] text-3xl font-bold leading-[1.1] tracking-tight md:text-[2.75rem]">
+              Template yang tetap terasa milik kalian.
+            </h2>
+            <p className="mt-5 max-w-[52ch] text-lg leading-relaxed text-[#F1E3BF]">
+              Setiap template bisa diubah warna, foto, urutan bagian, dan musiknya lewat editor visual.
             </p>
           </div>
-          <Link href="/login" className="inline-flex items-center gap-2 text-[#C8A882] font-medium hover:text-white transition-colors group">
-            Lihat Semua Template
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          <Link href="/login" className="shrink-0 font-medium text-[#E2B21C] underline decoration-[#E2B21C]/40 underline-offset-[6px] hover:decoration-[#E2B21C]">
+            Lihat semua template
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {templates.map((tpl, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.6, delay: idx * 0.15 }}
-              className="group relative rounded-3xl overflow-hidden aspect-[3/4] bg-slate-800"
-            >
-              <img 
-                src={tpl.image} 
-                alt={tpl.name}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/20 to-transparent" />
-              
-              <div className="absolute bottom-0 left-0 right-0 p-8">
-                <div className="inline-block px-3 py-1 rounded-full text-xs font-semibold mb-4" style={{ backgroundColor: `${tpl.color}30`, color: tpl.color }}>
-                  {tpl.category}
-                </div>
-                <h3 className="text-2xl font-bold">{tpl.name}</h3>
-                
-                <div className="mt-6 flex gap-4 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-                  <button className="flex-1 bg-white text-slate-900 py-2.5 rounded-full text-sm font-bold hover:bg-slate-100">
-                    Preview
-                  </button>
+        <div className="-mx-4 mt-14 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0">
+          {templates.map((tpl) => (
+            <figure key={tpl.name} className="w-[72%] shrink-0 snap-start sm:w-auto">
+              <div className="relative aspect-[9/14] overflow-hidden rounded-[1.75rem] bg-[#24170A]">
+                <img src={tpl.image} alt={`Contoh template ${tpl.name}`} className="absolute inset-0 h-full w-full object-cover" />
+                <div className={`absolute inset-0 bg-gradient-to-b ${tpl.overlay}`} />
+                <div className="absolute inset-x-0 bottom-0 p-6 text-center">
+                  <p className={`text-[11px] tracking-[0.2em] ${tpl.accent}`}>Pernikahan</p>
+                  <p className={`mt-2 text-3xl leading-tight text-white ${tpl.nameClass}`}>
+                    {tpl.couple[0]} &amp; {tpl.couple[1]}
+                  </p>
                 </div>
               </div>
-            </motion.div>
+              <figcaption className="mt-4 flex items-baseline justify-between">
+                <span className="font-medium">{tpl.name}</span>
+                <span className="text-sm text-[#E0C27A]">{tpl.tier}</span>
+              </figcaption>
+            </figure>
           ))}
         </div>
       </div>

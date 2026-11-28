@@ -2,23 +2,28 @@ import { requireReseller } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/infrastructure/auth/authOptions'
+import { getAccessState } from '@/core/entities/subscription.entity'
 import { DashboardLayout } from '@/presentation/dashboard/layouts/DashboardLayout'
 
 export default async function DashboardRootLayout({ children }: { children: React.ReactNode }) {
+  // requireReseller juga mengalihkan ke /billing bila trial sudah habis
   const ctx = await requireReseller()
   const session = await getServerSession(authOptions)
 
-  // Fetch reseller name
   const reseller = await (prisma as any).reseller.findFirst({
     where: { id: ctx.resellerId },
-    select: { businessName: true },
+    select: { businessName: true, subscriptionStatus: true, trialEndsAt: true },
   })
+
+  const inTrial = reseller && getAccessState(reseller) === 'TRIAL' && reseller.trialEndsAt
 
   return (
     <DashboardLayout
       userName={session?.user?.name ?? undefined}
       userEmail={session?.user?.email ?? undefined}
       resellerName={reseller?.businessName ?? undefined}
+      roleLabel={ctx.role === 'MEMBER' ? 'Member' : ctx.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Reseller'}
+      trialEndsAt={inTrial ? new Date(reseller.trialEndsAt).toISOString() : undefined}
     >
       {children}
     </DashboardLayout>

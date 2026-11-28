@@ -1,70 +1,122 @@
-'use client'
-import { motion } from 'framer-motion'
-import { QrCode, Globe, Image as ImageIcon, Users, BookOpen, Smartphone } from 'lucide-react'
+import { QrCode, Globe, Image as ImageIcon, Users, MapPin, Smartphone } from 'lucide-react'
+import { MegaMendung } from './Batik'
 
 const features = [
   {
-    icon: <QrCode className="w-6 h-6" />,
-    title: 'Sistem RSVP & QR Code',
-    description: 'Tamu mendapatkan kode QR unik untuk check-in buku tamu digital di hari H dengan cepat dan elegan.'
+    icon: Users,
+    title: 'Manajemen tamu',
+    description: 'Daftar tamu, status kehadiran, jumlah orang, dan ucapan tersimpan di satu tempat.',
   },
   {
-    icon: <Globe className="w-6 h-6" />,
-    title: 'Custom Subdomain',
-    description: 'Miliki tautan eksklusif untuk undangan Anda (misal: nama-pasangan.aaprintech.com).'
+    icon: QrCode,
+    title: 'Check-in dengan QR',
+    description: 'Setiap tamu punya kode QR unik. Pindai di pintu masuk, buku tamu terisi sendiri.',
   },
   {
-    icon: <ImageIcon className="w-6 h-6" />,
-    title: 'Galeri Premium',
-    description: 'Tampilkan foto pre-wedding Anda dalam galeri masonry yang memukau dan interaktif.'
+    icon: Globe,
+    title: 'Subdomain sendiri',
+    description: 'Tautan seperti raka-ayu.aaprintech.com yang mudah diingat dan dibagikan.',
   },
   {
-    icon: <Users className="w-6 h-6" />,
-    title: 'Manajemen Tamu',
-    description: 'Kelola daftar tamu, status kehadiran (Hadir/Tidak), dan ucapan dari tamu dalam satu dashboard cerdas.'
+    icon: ImageIcon,
+    title: 'Galeri foto',
+    description: 'Tampilkan foto prewedding dalam galeri yang nyaman dilihat di layar ponsel.',
   },
   {
-    icon: <BookOpen className="w-6 h-6" />,
-    title: 'Kisah Cinta & Acara',
-    description: 'Ceritakan perjalanan cinta Anda dan cantumkan detail rangkaian acara secara jelas beserta integrasi peta.'
+    icon: MapPin,
+    title: 'Acara dan peta',
+    description: 'Jadwal akad dan resepsi lengkap dengan tombol petunjuk arah ke lokasi.',
   },
   {
-    icon: <Smartphone className="w-6 h-6" />,
-    title: 'Responsif & Cepat',
-    description: 'Tampilan sempurna di semua perangkat (HP, Tablet, Desktop) dengan waktu muat yang sangat cepat.'
-  }
+    icon: Smartphone,
+    title: 'Ringan di semua perangkat',
+    description: 'Tampil rapi dan dimuat cepat di HP, tablet, maupun laptop tamu.',
+  },
 ]
+
+const responses = [
+  { name: 'Budi Santoso', status: 'Hadir', detail: '2 orang', tone: 'text-[#2F6B4F]' },
+  { name: 'Keluarga Wiranata', status: 'Hadir', detail: '4 orang', tone: 'text-[#2F6B4F]' },
+  { name: 'Sari Lestari', status: 'Tidak hadir', detail: 'Titip doa', tone: 'text-[#9A4B3C]' },
+  { name: 'Dimas Pratama', status: 'Belum menjawab', detail: 'Dikirim 3 hari lalu', tone: 'text-[#7A6A50]' },
+]
+
+function GuestDashboardMock() {
+  const total = 264
+  const hadir = 182
+  const tidak = 24
+  const belum = total - hadir - tidak
+
+  return (
+    <div className="rounded-3xl bg-white p-6 shadow-[0_30px_60px_-35px_rgba(58,37,8,0.45)] ring-1 ring-[#3A2508]/10 sm:p-8">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="text-lg font-bold text-[#3A2508]">Raka &amp; Ayu</p>
+        <p className="text-sm text-[#6B5A40]">{total} undangan terkirim</p>
+      </div>
+
+      <div className="mt-6 flex h-3 overflow-hidden rounded-full bg-[#F6EBC8]" role="img" aria-label={`${hadir} hadir, ${tidak} tidak hadir, ${belum} belum menjawab`}>
+        <div className="bg-[#3A2508]" style={{ width: `${(hadir / total) * 100}%` }} />
+        <div className="bg-[#E2B21C]" style={{ width: `${(tidak / total) * 100}%` }} />
+      </div>
+
+      <dl className="mt-5 grid grid-cols-3 gap-4">
+        <div>
+          <dt className="flex items-center gap-2 text-sm text-[#6B5A40]"><span className="h-2 w-2 rounded-full bg-[#3A2508]" />Hadir</dt>
+          <dd className="mt-1 text-2xl font-semibold text-[#22180A]">{hadir}</dd>
+        </div>
+        <div>
+          <dt className="flex items-center gap-2 text-sm text-[#6B5A40]"><span className="h-2 w-2 rounded-full bg-[#E2B21C]" />Tidak hadir</dt>
+          <dd className="mt-1 text-2xl font-semibold text-[#22180A]">{tidak}</dd>
+        </div>
+        <div>
+          <dt className="flex items-center gap-2 text-sm text-[#6B5A40]"><span className="h-2 w-2 rounded-full bg-[#F6EBC8] ring-1 ring-[#3A2508]/15" />Belum</dt>
+          <dd className="mt-1 text-2xl font-semibold text-[#22180A]">{belum}</dd>
+        </div>
+      </dl>
+
+      <ul className="mt-7 divide-y divide-[#3A2508]/10 border-t border-[#3A2508]/10">
+        {responses.map((r) => (
+          <li key={r.name} className="flex items-center justify-between gap-4 py-3">
+            <span className="truncate text-[15px] text-[#22180A]">{r.name}</span>
+            <span className="shrink-0 text-right text-sm">
+              <span className={`font-medium ${r.tone}`}>{r.status}</span>
+              <span className="ml-2 text-[#9A8A6E]">{r.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export function FeaturesSection() {
   return (
-    <section id="fitur" className="py-24 bg-white relative">
-      <div className="container mx-auto px-6 max-w-7xl">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">
-            Fitur Lengkap untuk Momen Spesial
+    <section id="fitur" className="relative scroll-mt-16 overflow-hidden bg-[#FFF7DB] py-24">
+      <MegaMendung className="-bottom-28 -left-40 w-[460px] opacity-50" />
+      <div className="relative mx-auto grid max-w-7xl gap-14 px-4 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
+        <div>
+          <h2 className="max-w-[18ch] text-3xl font-bold leading-[1.1] tracking-tight text-[#3A2508] md:text-[2.75rem]">
+            Semua tamu tercatat, tanpa spreadsheet.
           </h2>
-          <p className="text-lg text-slate-600">
-            Kami menyediakan semua alat yang Anda butuhkan untuk membuat undangan digital yang berkesan dan mengelola tamu tanpa stres.
+          <p className="mt-5 max-w-[50ch] text-lg leading-relaxed text-[#5A4A33]">
+            Anda tahu siapa yang akan datang, siapa yang berhalangan, dan berapa kursi yang perlu disiapkan.
           </p>
+
+          <ul className="mt-10 grid gap-x-8 gap-y-7 sm:grid-cols-2">
+            {features.map(({ icon: Icon, title, description }) => (
+              <li key={title} className="flex gap-4">
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#A6720F]" strokeWidth={1.75} aria-hidden="true" />
+                <div>
+                  <h3 className="font-semibold text-[#22180A]">{title}</h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-[#5A4A33]">{description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {features.map((feature, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.5, delay: idx * 0.1 }}
-              className="p-8 rounded-3xl bg-slate-50 border border-slate-100 hover:shadow-xl hover:shadow-[#C8A882]/5 transition-all group"
-            >
-              <div className="w-14 h-14 rounded-2xl bg-white border border-slate-100 shadow-sm flex items-center justify-center text-[#C8A882] mb-6 group-hover:scale-110 transition-transform">
-                {feature.icon}
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">{feature.title}</h3>
-              <p className="text-slate-600 leading-relaxed">{feature.description}</p>
-            </motion.div>
-          ))}
+        <div className="lg:pt-4">
+          <GuestDashboardMock />
         </div>
       </div>
     </section>
