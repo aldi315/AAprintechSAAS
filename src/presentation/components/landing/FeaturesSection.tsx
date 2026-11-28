@@ -1,5 +1,5 @@
 import { QrCode, Globe, Image as ImageIcon, Users, MapPin, Smartphone } from 'lucide-react'
-import { MegaMendung } from './Batik'
+import { LatticePattern } from './Patterns'
 
 const features = [
   {
@@ -91,8 +91,8 @@ function GuestDashboardMock() {
 
 export function FeaturesSection() {
   return (
-    <section id="fitur" className="relative scroll-mt-16 overflow-hidden bg-[#FFF7DB] py-24">
-      <MegaMendung className="-bottom-28 -left-40 w-[460px] opacity-50" />
+    <section id="fitur" className="relative scroll-mt-16 overflow-hidden bg-[linear-gradient(160deg,#FFF9EC_0%,#FFF0C8_100%)] py-24">
+      <LatticePattern id="lattice-features" color="#C99416" opacity={0.3} className="[mask-image:radial-gradient(ellipse_55%_70%_at_0%_100%,black,transparent)]" />
       <div className="relative mx-auto grid max-w-7xl gap-14 px-4 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
         <div>
           <h2 className="max-w-[18ch] text-3xl font-bold leading-[1.1] tracking-tight text-[#3A2508] md:text-[2.75rem]">

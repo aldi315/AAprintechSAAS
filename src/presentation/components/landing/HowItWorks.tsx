@@ -1,4 +1,4 @@
-import { MegaMendung } from './Batik'
+import { LatticePattern } from './Patterns'
 
 const steps = [
   {
@@ -21,8 +21,8 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <section id="cara-kerja" className="relative scroll-mt-16 overflow-hidden bg-white py-24">
-      <MegaMendung className="-right-32 -top-24 w-[380px] opacity-40" />
+    <section id="cara-kerja" className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-white to-[#FFF9EC] py-24">
+      <LatticePattern id="lattice-steps" color="#D4A017" opacity={0.35} className="[mask-image:radial-gradient(ellipse_50%_80%_at_100%_0%,black,transparent)]" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <h2 className="max-w-[22ch] text-3xl font-bold leading-[1.1] tracking-tight text-[#3A2508] md:text-[2.75rem]">
           Dari desain sampai buku tamu, dalam empat langkah.

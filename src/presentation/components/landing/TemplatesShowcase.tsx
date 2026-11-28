@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { MegaMendungPattern, PALETTE_DARK } from './Batik'
+import { SparklePattern, Glow } from './Patterns'
 
 const templates = [
   {
@@ -33,8 +33,9 @@ const templates = [
 
 export function TemplatesShowcase() {
   return (
-    <section id="template" className="relative scroll-mt-16 overflow-hidden bg-[#3A2508] py-24 text-white">
-      <MegaMendungPattern id="mendung-templates" palette={PALETTE_DARK} opacity={0.35} />
+    <section id="template" className="relative scroll-mt-16 overflow-hidden bg-[linear-gradient(155deg,#4A300B_0%,#2E1D08_55%,#1F1405_100%)] py-24 text-white">
+      <SparklePattern id="sparkle-templates" color="#E2B21C" opacity={0.18} />
+      <Glow color="rgba(226,178,28,0.35)" className="-left-40 -top-40 h-[560px] w-[560px]" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>

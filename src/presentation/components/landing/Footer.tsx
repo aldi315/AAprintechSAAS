@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { MegaMendung, PALETTE_DARK } from './Batik'
+import { SparklePattern, Glow } from './Patterns'
 import { Logo } from './Logo'
 
 const columns = [
@@ -30,8 +30,9 @@ const columns = [
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-[#24170A] text-white">
-      <MegaMendung palette={PALETTE_DARK} className="-right-32 -top-24 w-[480px] opacity-60" />
+    <footer className="relative overflow-hidden bg-[linear-gradient(180deg,#2E1D08_0%,#1A1006_100%)] text-white">
+      <SparklePattern id="sparkle-footer" color="#E2B21C" opacity={0.14} />
+      <Glow color="rgba(226,178,28,0.3)" className="-right-40 -top-40 h-[520px] w-[520px]" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-8 border-b border-white/10 py-16 md:flex-row md:items-center">
           <p className="max-w-[20ch] text-3xl font-bold leading-[1.15] tracking-tight md:text-4xl">

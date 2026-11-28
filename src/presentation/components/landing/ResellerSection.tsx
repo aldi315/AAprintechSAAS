@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { MegaMendung } from './Batik'
+import { Glow } from './Patterns'
 
 const points = [
   'Logo dan warna brand Anda di setiap undangan klien',
@@ -16,8 +16,8 @@ const clients = [
 
 export function ResellerSection() {
   return (
-    <section id="reseller" className="relative scroll-mt-16 overflow-hidden bg-white py-24">
-      <MegaMendung className="-left-48 top-1/2 w-[520px] -translate-y-1/2 opacity-40" />
+    <section id="reseller" className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-white to-[#FFF9EC] py-24">
+      <Glow color="rgba(255,214,120,0.5)" className="-left-40 top-1/2 h-[520px] w-[520px] -translate-y-1/2" />
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20">
         <div className="order-2 lg:order-1">
           <div className="overflow-hidden rounded-2xl ring-1 ring-[#3A2508]/12">

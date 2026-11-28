@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import Link from 'next/link'
-import { MegaMendung } from './Batik'
+import { LatticePattern } from './Patterns'
 
 const plans = [
   {
@@ -34,8 +34,8 @@ const plans = [
 
 export function PricingSection() {
   return (
-    <section id="harga" className="relative scroll-mt-16 overflow-hidden bg-[#FFF7DB] py-24">
-      <MegaMendung className="-right-36 -top-20 w-[420px] opacity-50" />
+    <section id="harga" className="relative scroll-mt-16 overflow-hidden bg-[linear-gradient(160deg,#FFF9EC_0%,#FFF0C8_100%)] py-24">
+      <LatticePattern id="lattice-pricing" color="#C99416" opacity={0.3} className="[mask-image:linear-gradient(to_bottom,black,transparent_50%)]" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <h2 className="max-w-[22ch] text-3xl font-bold leading-[1.1] tracking-tight text-[#3A2508] md:text-[2.75rem]">
           Pilih paket sesuai acara Anda.

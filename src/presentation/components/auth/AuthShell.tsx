@@ -1,6 +1,6 @@
 import { Logo } from '@/presentation/components/landing/Logo'
 import { bodyFont } from '@/presentation/components/landing/fonts'
-import { MegaMendungPattern, PALETTE_DARK } from '@/presentation/components/landing/Batik'
+import { SparklePattern, Glow } from '@/presentation/components/landing/Patterns'
 
 type Props = {
   title: string
@@ -14,8 +14,9 @@ type Props = {
 export function AuthShell({ title, subtitle, children }: Props) {
   return (
     <div className={`${bodyFont.variable} font-(family-name:--font-body) flex min-h-screen bg-white text-[#22180A] selection:bg-[#E2B21C]/30`}>
-      <aside className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-[#24170A] p-12 lg:flex xl:p-14">
-        <MegaMendungPattern id="mendung-auth" palette={PALETTE_DARK} opacity={0.3} />
+      <aside className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-[linear-gradient(160deg,#4A300B_0%,#24170A_55%,#1A1006_100%)] p-12 lg:flex xl:p-14">
+        <SparklePattern id="sparkle-auth" color="#E2B21C" opacity={0.16} />
+        <Glow color="rgba(226,178,28,0.35)" className="-bottom-40 -right-40 h-[560px] w-[560px]" />
         <div
           className="pointer-events-none absolute inset-0"
           style={{ background: 'radial-gradient(60% 50% at 30% 55%, rgba(36,23,10,0.9), transparent 75%)' }}

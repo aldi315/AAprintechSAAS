@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { InvitationPreview } from './InvitationPreview'
-import { MegaMendung } from './Batik'
+import { SparklePattern, Glow } from './Patterns'
 
 const inputClass =
   'w-full rounded-xl border border-[#3A2508]/20 bg-white px-4 py-3 text-[15px] text-[#22180A] placeholder:text-[#9A8A6E] outline-none focus:border-[#3A2508] focus:ring-2 focus:ring-[#3A2508]/15'
@@ -13,12 +13,13 @@ export function HeroSection() {
   const [guest, setGuest] = useState('')
 
   return (
-    <section className="relative overflow-hidden bg-[#FFF7DB] pb-20 pt-28 lg:pb-28 lg:pt-36">
-      <MegaMendung className="-bottom-24 -right-40 w-[460px] opacity-60 lg:-right-28 lg:bottom-auto lg:top-24 lg:w-[700px] lg:opacity-75" />
+    <section className="relative overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_0%_100%,#FFD9B5_0%,transparent_60%),linear-gradient(170deg,#FFFBEF_0%,#FFF3CF_55%,#FFE7A8_100%)] pb-20 pt-28 lg:pb-28 lg:pt-36">
+      <SparklePattern id="sparkle-hero" color="#D4A017" opacity={0.5} className="[mask-image:radial-gradient(ellipse_60%_70%_at_85%_40%,black,transparent)]" />
+      <Glow color="rgba(255,206,84,0.55)" className="-right-32 -top-40 h-[620px] w-[620px]" />
       <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
         <div>
-          <h1 className="max-w-[16ch] text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#3A2508] sm:text-6xl lg:text-[4.25rem]">
-            Undangan yang sampai, dibuka, dan dibalas.
+          <h1 className="max-w-[18ch] text-balance text-[2.5rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[#3A2508] sm:text-6xl bg-gradient-to-br from-[#2E1D08] via-[#6B4310] to-[#B8860B] bg-clip-text [-webkit-text-fill-color:transparent] lg:text-[4.25rem]">
+            Kabar bahagia, sampai ke setiap nama.
           </h1>
           <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-[#5A4A33]">
             Buat undangan pernikahan digital, kirim tautan dengan nama setiap tamu, lalu pantau RSVP dan check-in QR dari satu dashboard.
