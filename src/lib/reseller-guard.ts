@@ -33,8 +33,9 @@ export async function requireReseller(): Promise<ResellerContext> {
     redirect('/onboarding')
   }
 
-  // Trial habis → dashboard terkunci sampai berlangganan
-  if (session.user.role !== 'SUPER_ADMIN') {
+  // Status langganan reseller dikelola admin; trial habis → dashboard terkunci.
+  // Pelanggan tidak terkena kunci ini karena mereka bayar per undangan.
+  if (session.user.role === 'RESELLER') {
     const subscription = await getTenantSubscription(session.user.resellerId)
     if (subscription?.locked) {
       redirect('/billing')
@@ -48,6 +49,29 @@ export async function requireReseller(): Promise<ResellerContext> {
     role: session.user.role,
     isSuperAdmin: session.user.role === 'SUPER_ADMIN',
   }
+}
+
+/**
+ * Halaman/aksi yang hanya untuk pengelola tenant (reseller atau admin), bukan pelanggan.
+ */
+export async function requireTenantManager(): Promise<ResellerContext> {
+  const ctx = await requireReseller()
+  if (ctx.role === 'MEMBER') {
+    redirect('/dashboard')
+  }
+  return ctx
+}
+
+export type WeddingScope = { resellerId: string; customerId?: string }
+
+/**
+ * Filter undangan sesuai peran: pengelola tenant melihat semua undangan tenant-nya,
+ * pelanggan hanya undangan miliknya sendiri.
+ */
+export function weddingScope(ctx: Pick<ResellerContext, 'resellerId' | 'role' | 'userId'>): WeddingScope {
+  return ctx.role === 'MEMBER'
+    ? { resellerId: ctx.resellerId, customerId: ctx.userId }
+    : { resellerId: ctx.resellerId }
 }
 
 /**

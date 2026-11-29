@@ -26,6 +26,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     email: string
     hashedPassword: string
     role?: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
+    tenantId?: string | null
   }): Promise<UserEntity> {
     const user = await prisma.user.create({
       data: {
@@ -33,9 +34,19 @@ export class PrismaAuthRepository implements IAuthRepository {
         email: data.email,
         password: data.hashedPassword,
         role: data.role ?? 'RESELLER',
+        tenantId: data.tenantId ?? null,
       },
     })
     return user as UserEntity
+  }
+
+  async findPlatformTenantId(): Promise<string | null> {
+    const tenant = await prisma.reseller.findFirst({
+      where: { deletedAt: null, owner: { role: 'SUPER_ADMIN' } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    })
+    return tenant?.id ?? null
   }
 
   async isEmailTaken(email: string): Promise<boolean> {
@@ -95,12 +106,14 @@ export class PrismaAuthRepository implements IAuthRepository {
           take: 1,
           select: { id: true, slug: true },
         },
+        // Pelanggan tidak memiliki tenant, tapi menjadi bagian dari tenant AA Printech / reseller
+        tenant: { select: { id: true, slug: true } },
       },
     })
 
     if (!user) return null
 
-    const firstReseller = user.ownedResellers[0] ?? null
+    const firstReseller = user.role === 'MEMBER' ? user.tenant : (user.ownedResellers[0] ?? null)
 
     return {
       id: user.id,

@@ -3,6 +3,7 @@
  * Server-side query functions untuk dashboard overview.
  * Gunakan prisma base (bukan tenant-scoped) untuk SUPER_ADMIN flexibility.
  */
+import type { WeddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 
 export interface DashboardStats {
@@ -23,18 +24,18 @@ export interface RecentRsvp {
   createdAt: string
 }
 
-export async function getDashboardStats(resellerId: string): Promise<DashboardStats> {
+export async function getDashboardStats(scope: WeddingScope): Promise<DashboardStats> {
   const [weddings, guests, rsvps] = await Promise.all([
     (prisma as any).wedding.findMany({
-      where: { resellerId },
+      where: scope,
       select: { id: true, status: true },
     }),
     (prisma as any).invitationGuest.findMany({
-      where: { wedding: { resellerId } },
+      where: { wedding: scope },
       select: { id: true },
     }),
     (prisma as any).rSVP.findMany({
-      where: { wedding: { resellerId } },
+      where: { wedding: scope },
       select: { id: true, attendance: true },
     }),
   ])
@@ -55,9 +56,9 @@ export async function getDashboardStats(resellerId: string): Promise<DashboardSt
   }
 }
 
-export async function getRecentRsvps(resellerId: string, limit = 5): Promise<RecentRsvp[]> {
+export async function getRecentRsvps(scope: WeddingScope, limit = 5): Promise<RecentRsvp[]> {
   const rsvps = await (prisma as any).rSVP.findMany({
-    where: { wedding: { resellerId } },
+    where: { wedding: scope },
     orderBy: { createdAt: 'desc' },
     take: limit,
     include: {

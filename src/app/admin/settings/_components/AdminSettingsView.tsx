@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Building2, Globe, Save, Loader2, Check, Shield, AlertTriangle, User, Bell, Lock, Plus } from 'lucide-react'
 import { updateAdminResellerSettings, createAdminResellerAction } from '../_actions/settings.actions'
+import { BrandingSettings } from './BrandingSettings'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { signOut } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
@@ -56,9 +57,11 @@ export function AdminSettingsView({ adminReseller, adminUser }: AdminSettingsVie
     <div className="flex flex-col gap-6 max-w-3xl">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">System Settings</h1>
+        <h1 className="text-2xl font-bold text-foreground">Pengaturan</h1>
         <p className="text-sm text-muted-foreground mt-1">Konfigurasi global platform dan profil bisnis Super Admin.</p>
       </div>
+
+      <BrandingSettings />
 
       {/* Admin Profile Card */}
       <Card>

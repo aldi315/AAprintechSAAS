@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingById } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
 import { SchemaEditor } from './SchemaEditor'
@@ -11,20 +11,22 @@ interface PageProps {
 export default async function EditorPage({ params }: PageProps) {
   const { id } = await params
   const ctx = await requireReseller()
-  const wedding = await getWeddingById(ctx.resellerId, id)
+  const wedding = await getWeddingById(weddingScope(ctx), id)
   if (!wedding) notFound()
 
-  // Load template schema
-  const template = await (prisma as any).template.findFirst({
-    where: { id: wedding.templateId },
-    select: { id: true, name: true, themeConfig: true },
-  })
+  // Desain milik undangan ini (bila sudah pernah diedit), selain itu titik awal dari template
+  const [template, own] = await Promise.all([
+    (prisma as any).template.findFirst({
+      where: { id: wedding.templateId },
+      select: { id: true, name: true, themeConfig: true },
+    }),
+    (prisma as any).wedding.findFirst({ where: { id: wedding.id }, select: { customConfig: true } }),
+  ])
 
-  const schema = (template?.themeConfig as any) ?? {
-    version: 1,
-    theme: {},
-    sections: [],
-  }
+  const custom = own?.customConfig as any
+  const schema = (custom && Array.isArray(custom.sections) && custom.sections.length ? custom : null)
+    ?? (template?.themeConfig as any)
+    ?? { version: 1, theme: {}, sections: [] }
 
   return (
     <div className="space-y-4">

@@ -1,0 +1,67 @@
+'use server'
+/**
+ * Server Actions — Ganti logo & favicon situs (Super Admin)
+ */
+import { revalidatePath } from 'next/cache'
+import { requireSuperAdmin } from '@/lib/session'
+import { prisma } from '@/lib/prisma'
+import { saveFile } from '@/infrastructure/storage/files'
+import { BRANDING_KEYS } from '@/lib/branding.shared'
+
+interface ActionResult { success: boolean; error?: string }
+
+type Kind = 'logo' | 'favicon'
+
+const MAX_BYTES = 2 * 1024 * 1024
+
+const ALLOWED: Record<Kind, Record<string, string>> = {
+  logo: { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg' },
+  favicon: {
+    'image/png': 'png',
+    'image/x-icon': 'ico',
+    'image/vnd.microsoft.icon': 'ico',
+    'image/svg+xml': 'svg',
+  },
+}
+
+const LABEL: Record<Kind, string> = { logo: 'Logo', favicon: 'Favicon' }
+
+export async function updateBrandingAction(kind: Kind, formData: FormData): Promise<ActionResult> {
+  await requireSuperAdmin()
+
+  const file = formData.get('file')
+  if (!(file instanceof File) || file.size === 0) {
+    return { success: false, error: `Pilih file ${LABEL[kind].toLowerCase()} terlebih dahulu.` }
+  }
+  const ext = ALLOWED[kind][file.type]
+  if (!ext) {
+    const formats = kind === 'logo' ? 'PNG, JPG, WebP, atau SVG' : 'ICO, PNG, atau SVG'
+    return { success: false, error: `Format ${LABEL[kind].toLowerCase()} harus ${formats}.` }
+  }
+  if (file.size > MAX_BYTES) {
+    return { success: false, error: `${LABEL[kind]} maksimal 2 MB.` }
+  }
+
+  try {
+    const url = await saveFile(`branding-${kind}-${Date.now()}.${ext}`, Buffer.from(await file.arrayBuffer()), file.type)
+    await (prisma as any).siteSetting.upsert({
+      where: { key: BRANDING_KEYS[kind] },
+      create: { key: BRANDING_KEYS[kind], value: url },
+      update: { value: url },
+    })
+  } catch (err) {
+    console.error('[updateBrandingAction]', err)
+    return { success: false, error: `${LABEL[kind]} gagal disimpan karena gangguan server.` }
+  }
+
+  // Logo & favicon dipakai di root layout, jadi semua halaman perlu dirender ulang
+  revalidatePath('/', 'layout')
+  return { success: true }
+}
+
+export async function resetBrandingAction(kind: Kind): Promise<ActionResult> {
+  await requireSuperAdmin()
+  await (prisma as any).siteSetting.deleteMany({ where: { key: BRANDING_KEYS[kind] } })
+  revalidatePath('/', 'layout')
+  return { success: true }
+}

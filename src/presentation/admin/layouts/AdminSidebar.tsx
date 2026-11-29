@@ -17,7 +17,7 @@ const menuGroups: NavGroup[] = [
   {
     label: 'Kelola',
     items: [
-      { href: '/admin/resellers', label: 'Pelanggan', icon: Building2 },
+      { href: '/admin/resellers', label: 'Reseller', icon: Building2 },
       { href: '/admin/invitations', label: 'Undangan', icon: Heart },
       { href: '/admin/templates', label: 'Template', icon: Palette },
       { href: '/admin/templates/categories', label: 'Kategori Template', icon: Tags },

@@ -27,6 +27,7 @@ export function TemplateModal({ isOpen, onClose, onSave, initialData, categories
   const [categoryId, setCategoryId] = useState('')
   const [previewImage, setPreviewImage] = useState('')
   const [price, setPrice] = useState<number>(0)
+  const [resellerPrice, setResellerPrice] = useState<number>(0)
   const [active, setActive] = useState(true)
   const [loading, setLoading] = useState(false)
   
@@ -45,12 +46,14 @@ export function TemplateModal({ isOpen, onClose, onSave, initialData, categories
       setCategoryId(initialData.categoryId || '')
       setPreviewImage(initialData.previewImage || '')
       setPrice(initialData.price || 0)
+      setResellerPrice(initialData.resellerPrice || 0)
       setActive(initialData.active ?? true)
     } else {
       setName('')
       setCategoryId(categories.length > 0 ? categories[0].id : '')
       setPreviewImage('')
       setPrice(0)
+      setResellerPrice(0)
       setActive(true)
     }
     setFile(null)
@@ -98,7 +101,7 @@ export function TemplateModal({ isOpen, onClose, onSave, initialData, categories
         finalImageUrl = uploadRes.url || ''
       }
       
-      await onSave({ name, categoryId, previewImage: finalImageUrl, price, active })
+      await onSave({ name, categoryId, previewImage: finalImageUrl, price, resellerPrice, active })
       onClose()
     } catch (error: any) {
       showAlert('Gagal Menyimpan', error.message || "Terjadi kesalahan saat menyimpan.", 'error')
@@ -143,16 +146,36 @@ export function TemplateModal({ isOpen, onClose, onSave, initialData, categories
               </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label>Harga (Rp)</Label>
-              <Input
-                required
-                type="number"
-                min="0"
-                value={price}
-                onChange={(e) => setPrice(Number(e.target.value))}
-                placeholder="0"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="template-price">Harga publik (Rp)</Label>
+                <Input
+                  id="template-price"
+                  required
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={price}
+                  onChange={(e) => setPrice(Number(e.target.value))}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="template-reseller-price">Harga reseller (Rp)</Label>
+                <Input
+                  id="template-reseller-price"
+                  required
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={resellerPrice}
+                  onChange={(e) => setResellerPrice(Number(e.target.value))}
+                  placeholder="0"
+                />
+              </div>
+              <p className="col-span-2 text-xs text-muted-foreground">
+                Harga publik dibayar pelanggan AA Printech per undangan. Harga reseller dibayar reseller per undangan. Isi 0 untuk gratis.
+              </p>
             </div>
 
             <div className="space-y-2">

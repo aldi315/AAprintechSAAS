@@ -11,15 +11,25 @@ export const LoginInputSchema = z.object({
 })
 export type LoginInput = z.infer<typeof LoginInputSchema>
 
+const PasswordSchema = z
+  .string()
+  .min(8, 'Password minimal 8 karakter.')
+  .regex(/[A-Z]/, 'Password harus memiliki minimal 1 huruf kapital.')
+  .regex(/[0-9]/, 'Password harus memiliki minimal 1 angka.')
+
+// --- Register Customer (pelanggan, role MEMBER) ---
+export const RegisterCustomerInputSchema = z.object({
+  name: z.string().trim().min(2, 'Nama minimal 2 karakter.'),
+  email: z.string().trim().toLowerCase().email('Format email tidak valid.'),
+  password: PasswordSchema,
+})
+export type RegisterCustomerInput = z.infer<typeof RegisterCustomerInputSchema>
+
 // --- Register Reseller ---
 export const RegisterResellerInputSchema = z.object({
   name: z.string().min(2, 'Nama minimal 2 karakter.'),
   email: z.string().email('Format email tidak valid.'),
-  password: z
-    .string()
-    .min(8, 'Password minimal 8 karakter.')
-    .regex(/[A-Z]/, 'Password harus memiliki minimal 1 huruf kapital.')
-    .regex(/[0-9]/, 'Password harus memiliki minimal 1 angka.'),
+  password: PasswordSchema,
   businessName: z.string().min(2, 'Nama bisnis minimal 2 karakter.'),
   slug: z
     .string()

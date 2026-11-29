@@ -1,4 +1,5 @@
-import { requireReseller } from '@/lib/reseller-guard'
+import { PaymentBadge } from '@/presentation/backoffice/ui'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingsByReseller } from '@/application/queries/wedding.queries'
 import { Card, CardContent } from '@/components/ui/card'
 import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
@@ -19,7 +20,7 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
   const sp = await searchParams
   const page = Number(sp.page) || 1
   const search = sp.search ?? ''
-  const { items, total, totalPages } = await getWeddingsByReseller(ctx.resellerId, page, 10, search)
+  const { items, total, totalPages } = await getWeddingsByReseller(weddingScope(ctx), page, 10, search)
 
   return (
     <div className="space-y-6">
@@ -60,6 +61,7 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                 <TableHead>Pasangan</TableHead>
                 <TableHead>Slug</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Pembayaran</TableHead>
                 <TableHead>Views</TableHead>
                 <TableHead>Template</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
@@ -71,9 +73,11 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                   <TableCell>
                     <p className="font-medium">{w.brideName} & {w.groomName}</p>
                     <p className="text-xs text-muted-foreground">{w.eventsCount} acara · {w.guestsCount} tamu</p>
+                    {w.customerName && <p className="text-xs text-muted-foreground">Pelanggan: {w.customerName}</p>}
                   </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">/{w.slug}</TableCell>
                   <TableCell><StatusBadge status={w.status} /></TableCell>
+                  <TableCell><PaymentBadge price={w.price} paidAt={w.paidAt} /></TableCell>
                   <TableCell className="text-muted-foreground">{w.viewCount}</TableCell>
                   <TableCell className="text-muted-foreground text-xs">{w.templateName}</TableCell>
                   <TableCell className="text-right">

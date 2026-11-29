@@ -1,6 +1,7 @@
 /**
  * APPLICATION QUERIES — Wedding Queries (reseller-scoped)
  */
+import type { WeddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 
 export interface WeddingListItem {
@@ -13,6 +14,9 @@ export interface WeddingListItem {
   eventsCount: number
   guestsCount: number
   templateName: string
+  customerName: string | null
+  price: number
+  paidAt: string | null
   createdAt: string
   updatedAt: string
 }
@@ -34,6 +38,8 @@ export interface WeddingDetail {
   gallery: unknown[]
   templateId: string
   template: { id: string; name: string }
+  price: number
+  paidAt: string | null
   events: Array<{
     id: string
     name: string
@@ -47,14 +53,14 @@ export interface WeddingDetail {
 }
 
 export async function getWeddingsByReseller(
-  resellerId: string,
+  scope: WeddingScope,
   page = 1,
   perPage = 10,
   search = '',
 ): Promise<{ items: WeddingListItem[]; total: number; totalPages: number }> {
   const skip = (page - 1) * perPage
   const where: any = {
-    resellerId,
+    ...scope,
     ...(search ? {
       OR: [
         { brideName: { contains: search, mode: 'insensitive' } },
@@ -72,6 +78,7 @@ export async function getWeddingsByReseller(
       orderBy: { createdAt: 'desc' },
       include: {
         template: { select: { name: true } },
+        customer: { select: { name: true } },
         _count: { select: { events: true, guests: true } },
       },
     }),
@@ -89,6 +96,9 @@ export async function getWeddingsByReseller(
       eventsCount: w._count.events,
       guestsCount: w._count.guests,
       templateName: w.template?.name ?? '-',
+      customerName: w.customer?.name ?? null,
+      price: w.price,
+      paidAt: w.paidAt?.toISOString() ?? null,
       createdAt: w.createdAt.toISOString(),
       updatedAt: w.updatedAt.toISOString(),
     })),
@@ -97,9 +107,9 @@ export async function getWeddingsByReseller(
   }
 }
 
-export async function getWeddingById(resellerId: string, weddingId: string): Promise<WeddingDetail | null> {
+export async function getWeddingById(scope: WeddingScope, weddingId: string): Promise<WeddingDetail | null> {
   const w = await (prisma as any).wedding.findFirst({
-    where: { id: weddingId, resellerId },
+    where: { id: weddingId, ...scope },
     include: {
       template: { select: { id: true, name: true } },
       events: { orderBy: { startTime: 'asc' } },
@@ -124,6 +134,8 @@ export async function getWeddingById(resellerId: string, weddingId: string): Pro
     gallery: Array.isArray(w.gallery) ? w.gallery : [],
     templateId: w.templateId,
     template: w.template,
+    price: w.price,
+    paidAt: w.paidAt?.toISOString() ?? null,
     events: w.events.map((e: any) => ({
       id: e.id,
       name: e.name,
@@ -137,9 +149,46 @@ export async function getWeddingById(resellerId: string, weddingId: string): Pro
   }
 }
 
-export async function getTemplateOptions() {
-  return (prisma as any).template.findMany({
-    select: { id: true, name: true, category: true, price: true },
-    orderBy: { name: 'asc' },
+/**
+ * Template aktif beserta harga yang berlaku untuk tenant ini:
+ * harga publik untuk tenant AA Printech, harga reseller untuk tenant reseller.
+ */
+export async function getTemplateOptions(resellerId?: string) {
+  const [templates, isPlatform] = await Promise.all([
+    (prisma as any).template.findMany({
+      where: { active: true },
+      select: { id: true, name: true, category: true, price: true, resellerPrice: true },
+      orderBy: { name: 'asc' },
+    }),
+    resellerId ? isPlatformTenant(resellerId) : Promise.resolve(true),
+  ])
+  return templates.map((t: any) => ({ ...t, price: isPlatform ? t.price : t.resellerPrice }))
+}
+
+/** Tenant milik Super Admin = AA Printech (pelanggannya membayar harga publik). */
+export async function isPlatformTenant(resellerId: string): Promise<boolean> {
+  const tenant = await (prisma as any).reseller.findFirst({
+    where: { id: resellerId },
+    select: { owner: { select: { role: true } } },
+  })
+  return tenant?.owner?.role === 'SUPER_ADMIN'
+}
+
+/** Harga undangan untuk template tertentu di tenant tertentu. */
+export async function priceForTemplate(resellerId: string, templateId: string): Promise<number> {
+  const [template, isPlatform] = await Promise.all([
+    (prisma as any).template.findFirst({ where: { id: templateId }, select: { price: true, resellerPrice: true } }),
+    isPlatformTenant(resellerId),
+  ])
+  if (!template) return 0
+  return isPlatform ? template.price : template.resellerPrice
+}
+
+/** Tenant AA Printech: tenant tertua milik Super Admin, tempat pendaftar publik bergabung. */
+export async function getPlatformTenant(): Promise<{ id: string; slug: string } | null> {
+  return (prisma as any).reseller.findFirst({
+    where: { deletedAt: null, owner: { role: 'SUPER_ADMIN' } },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, slug: true },
   })
 }

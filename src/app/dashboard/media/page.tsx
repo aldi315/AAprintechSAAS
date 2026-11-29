@@ -1,4 +1,4 @@
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingsByReseller } from '@/application/queries/wedding.queries'
 import { getMediaByReseller } from '@/application/queries/media.queries'
 import { MediaUploader } from './MediaUploader'
@@ -16,8 +16,8 @@ export default async function MediaLibraryPage({ searchParams }: PageProps) {
   const page = Number(sp.page) || 1
 
   const [weddingsData, mediaData] = await Promise.all([
-    getWeddingsByReseller(ctx.resellerId, 1, 100),
-    getMediaByReseller(ctx.resellerId, page, 20)
+    getWeddingsByReseller(weddingScope(ctx), 1, 100),
+    getMediaByReseller(weddingScope(ctx), page, 20)
   ])
 
   return (

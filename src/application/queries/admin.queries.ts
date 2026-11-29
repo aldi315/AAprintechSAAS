@@ -40,7 +40,7 @@ export async function getAllResellers() {
     include: {
       owner: { select: { email: true, name: true, role: true } },
       _count: {
-        select: { weddings: true, media: true }
+        select: { weddings: true, media: true, customers: true }
       }
     }
   })
@@ -100,7 +100,8 @@ export async function getAllWeddings() {
   return (prisma as any).wedding.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
-      reseller: { select: { businessName: true } },
+      reseller: { select: { businessName: true, owner: { select: { role: true } } } },
+      customer: { select: { name: true, email: true } },
       template: { select: { name: true } },
       _count: {
         select: { guests: true, rsvps: true }
@@ -140,10 +141,21 @@ export async function getAllUsers() {
   return (prisma as any).user.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
+      tenant: { select: { businessName: true } },
+      ownedResellers: { select: { businessName: true }, take: 1, orderBy: { createdAt: 'asc' } },
       _count: {
-        select: { ownedResellers: true }
+        select: { ownedResellers: true, customerWeddings: true }
       }
     }
+  })
+}
+
+/** Tenant reseller (bukan milik Super Admin) untuk pilihan "Milik" pelanggan */
+export async function getResellerTenantOptions(): Promise<{ id: string; businessName: string }[]> {
+  return (prisma as any).reseller.findMany({
+    where: { deletedAt: null, owner: { role: 'RESELLER' } },
+    orderBy: { businessName: 'asc' },
+    select: { id: true, businessName: true },
   })
 }
 

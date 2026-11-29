@@ -8,14 +8,15 @@ interface DashboardLayoutProps {
   userName?: string
   userEmail?: string
   resellerName?: string
+  role?: string
   roleLabel?: string
   trialEndsAt?: string
 }
 
-export function DashboardLayout({ children, userName, userEmail, resellerName, roleLabel, trialEndsAt }: DashboardLayoutProps) {
+export function DashboardLayout({ children, userName, userEmail, resellerName, role, roleLabel, trialEndsAt }: DashboardLayoutProps) {
   return (
     <SidebarProvider>
-      <DashboardSidebar resellerName={resellerName} roleLabel={roleLabel} userName={userName} userEmail={userEmail} />
+      <DashboardSidebar resellerName={resellerName} role={role} roleLabel={roleLabel} userName={userName} userEmail={userEmail} />
 
       <SidebarInset className="bg-background">
         <SidebarTrigger className="fixed left-4 top-4 z-50 rounded-md border bg-card shadow-sm lg:hidden" />

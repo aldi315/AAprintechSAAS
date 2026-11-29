@@ -68,7 +68,7 @@ export function Footer() {
         </div>
 
         <p className="border-t border-white/10 py-6 text-sm text-[#E0C27A]">
-          © {new Date().getFullYear()} AAP Wedding oleh AAprintech
+          © {new Date().getFullYear()} Undangan Digital oleh AAprintech
         </p>
       </div>
     </footer>

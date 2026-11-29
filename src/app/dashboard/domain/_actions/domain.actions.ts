@@ -4,7 +4,7 @@
  */
 import { promises as dns } from 'dns'
 import { revalidatePath } from 'next/cache'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireTenantManager } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 
 interface ActionResult { success: boolean; error?: string }
@@ -22,7 +22,7 @@ function normalizeDomain(raw: string) {
 }
 
 export async function saveCustomDomainAction(raw: string): Promise<ActionResult> {
-  const ctx = await requireReseller()
+  const ctx = await requireTenantManager()
   const domain = normalizeDomain(raw)
 
   if (!HOSTNAME_RE.test(domain)) {
@@ -50,7 +50,7 @@ export async function saveCustomDomainAction(raw: string): Promise<ActionResult>
 }
 
 export async function removeCustomDomainAction(): Promise<ActionResult> {
-  const ctx = await requireReseller()
+  const ctx = await requireTenantManager()
   await (prisma as any).reseller.update({
     where: { id: ctx.resellerId },
     data: { customDomain: null },
@@ -64,7 +64,7 @@ export async function removeCustomDomainAction(): Promise<ActionResult> {
  * CNAME ke root domain, atau A record yang sama dengan root domain.
  */
 export async function checkDomainDnsAction(): Promise<{ connected: boolean; detail: string }> {
-  const ctx = await requireReseller()
+  const ctx = await requireTenantManager()
   const tenant = await (prisma as any).reseller.findFirst({
     where: { id: ctx.resellerId },
     select: { customDomain: true },

@@ -1,37 +1,22 @@
 'use client'
 /**
- * Register Page — pendaftaran member (trial 1 hari)
+ * Register Page — pendaftaran pelanggan AA Printech
  */
 import { useState } from 'react'
 import Link from 'next/link'
 import { signIn } from 'next-auth/react'
 import { Loader2 } from 'lucide-react'
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from '@/presentation/components/auth/AuthShell'
-import { slugify } from '@/presentation/components/landing/InvitationPreview'
-import type { RegisterResellerInput } from '@/application/dtos/auth.dto'
-import { registerResellerAction } from './_actions/register.actions'
-
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
+import type { RegisterCustomerInput } from '@/application/dtos/auth.dto'
+import { registerCustomerAction } from './_actions/register.actions'
 
 export default function RegisterPage() {
-  const [form, setForm] = useState<RegisterResellerInput>({
-    name: '',
-    email: '',
-    password: '',
-    businessName: '',
-    slug: '',
-  })
-  const [slugEdited, setSlugEdited] = useState(false)
-  const [error, setError] = useState<{ message: string; field?: keyof RegisterResellerInput } | null>(null)
+  const [form, setForm] = useState<RegisterCustomerInput>({ name: '', email: '', password: '' })
+  const [error, setError] = useState<{ message: string; field?: keyof RegisterCustomerInput } | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const update = (field: keyof RegisterResellerInput, value: string) => {
-    setForm((f) => {
-      const next = { ...f, [field]: value }
-      // Alamat mengikuti nama bisnis sampai pengguna mengubahnya sendiri
-      if (field === 'businessName' && !slugEdited) next.slug = slugify(value)
-      return next
-    })
+  const update = (field: keyof RegisterCustomerInput, value: string) => {
+    setForm((f) => ({ ...f, [field]: value }))
     if (error?.field === field) setError(null)
   }
 
@@ -40,7 +25,7 @@ export default function RegisterPage() {
     setError(null)
     setLoading(true)
 
-    const result = await registerResellerAction(form)
+    const result = await registerCustomerAction(form)
     if (!result.success) {
       setError({ message: result.error ?? 'Pendaftaran gagal.', field: result.field })
       setLoading(false)
@@ -51,12 +36,12 @@ export default function RegisterPage() {
     window.location.href = login?.error ? '/login' : '/dashboard'
   }
 
-  const invalid = (field: keyof RegisterResellerInput) => error?.field === field
+  const invalid = (field: keyof RegisterCustomerInput) => error?.field === field
 
   return (
     <AuthShell
       title="Buat akun"
-      subtitle="Atur domain undangan Anda sendiri dan coba semua fitur gratis selama 1 hari."
+      subtitle="Buat dan edit undangan gratis. Bayar sesuai harga template saat undangan siap diterbitkan."
     >
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <div className="space-y-2">
@@ -103,43 +88,6 @@ export default function RegisterPage() {
           <p id="password-hint" className="text-xs text-[#7A6A50]">
             Minimal 8 karakter, dengan 1 huruf kapital dan 1 angka.
           </p>
-        </div>
-
-        <div className="space-y-2 border-t border-[#3A2508]/10 pt-5">
-          <label htmlFor="businessName" className={authLabelClass}>Nama bisnis</label>
-          <input
-            id="businessName"
-            autoComplete="organization"
-            value={form.businessName}
-            onChange={(e) => update('businessName', e.target.value)}
-            placeholder="Studio Kirana"
-            required
-            aria-invalid={invalid('businessName')}
-            className={authInputClass}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label htmlFor="slug" className={authLabelClass}>Alamat undangan</label>
-          <div
-            className={`flex items-center overflow-hidden rounded-xl border bg-white transition focus-within:border-[#A6720F] focus-within:ring-2 focus-within:ring-[#E2B21C]/30 ${
-              invalid('slug') ? 'border-[#B4412B]' : 'border-[#3A2508]/20'
-            }`}
-          >
-            <input
-              id="slug"
-              value={form.slug}
-              onChange={(e) => {
-                setSlugEdited(true)
-                update('slug', e.target.value.toLowerCase())
-              }}
-              placeholder="studio-kirana"
-              required
-              aria-invalid={invalid('slug')}
-              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-[15px] text-[#22180A] placeholder:text-[#9A8A6E] outline-none"
-            />
-            <span className="shrink-0 pr-4 text-sm text-[#7A6A50]">.{ROOT_DOMAIN}</span>
-          </div>
         </div>
 
         {error && (

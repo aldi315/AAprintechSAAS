@@ -1,4 +1,4 @@
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getGuestsByReseller } from '@/application/queries/guest.queries'
 import { getWeddingsByReseller } from '@/application/queries/wedding.queries'
 import { Card, CardContent } from '@/components/ui/card'
@@ -21,8 +21,8 @@ export default async function GuestsPage({ searchParams }: PageProps) {
   const search = sp.search ?? ''
   const weddingId = sp.weddingId
 
-  const { items, total, totalPages } = await getGuestsByReseller(ctx.resellerId, page, 20, search, weddingId)
-  const { items: weddings } = await getWeddingsByReseller(ctx.resellerId, 1, 100)
+  const { items, total, totalPages } = await getGuestsByReseller(weddingScope(ctx), page, 20, search, weddingId)
+  const { items: weddings } = await getWeddingsByReseller(weddingScope(ctx), 1, 100)
 
   return (
     <div className="space-y-6">

@@ -3,7 +3,7 @@
  * Server Actions — Tenant Settings
  */
 import { z } from 'zod'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireTenantManager } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 
@@ -14,7 +14,7 @@ const UpdateSettingsSchema = z.object({
 interface ActionResult { success: boolean; error?: string }
 
 export async function updateResellerSettingsAction(formData: FormData): Promise<ActionResult> {
-  const ctx = await requireReseller()
+  const ctx = await requireTenantManager()
 
   const parsed = UpdateSettingsSchema.safeParse({
     businessName: formData.get('businessName'),

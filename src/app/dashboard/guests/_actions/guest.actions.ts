@@ -3,7 +3,7 @@
  * Server Actions — Guest CRUD
  */
 import { z } from 'zod'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { randomBytes } from 'crypto'
@@ -34,7 +34,7 @@ export async function createGuestAction(formData: FormData): Promise<ActionResul
 
   // Verify wedding ownership
   const wedding = await (prisma as any).wedding.findFirst({
-    where: { id: parsed.data.weddingId, resellerId: ctx.resellerId },
+    where: { id: parsed.data.weddingId, ...weddingScope(ctx) },
     select: { id: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
@@ -57,7 +57,7 @@ export async function deleteGuestAction(guestId: string): Promise<ActionResult> 
   const ctx = await requireReseller()
 
   const guest = await (prisma as any).invitationGuest.findFirst({
-    where: { id: guestId, wedding: { resellerId: ctx.resellerId } },
+    where: { id: guestId, wedding: weddingScope(ctx) },
     select: { id: true },
   })
   if (!guest) return { success: false, error: 'Tamu tidak ditemukan.' }

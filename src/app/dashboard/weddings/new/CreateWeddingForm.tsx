@@ -8,10 +8,12 @@ import { Button } from '@/presentation/dashboard/components/ui/Button'
 import { Card } from '@/presentation/dashboard/components/ui/Card'
 
 interface Props {
-  templates: { id: string; name: string; category: string }[]
+  templates: { id: string; name: string; category: { name: string } | null; price: number }[]
+  /** Diisi untuk reseller: undangan wajib dibuat untuk salah satu pelanggannya */
+  customers?: { id: string; name: string; email: string }[]
 }
 
-export function CreateWeddingForm({ templates }: Props) {
+export function CreateWeddingForm({ templates, customers }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
@@ -38,7 +40,12 @@ export function CreateWeddingForm({ templates }: Props) {
     })
   }
 
-  const templateOptions = templates.map((t) => ({ value: t.id, label: `${t.name} (${t.category})` }))
+  const formatPrice = (price: number) => (price > 0 ? `Rp ${price.toLocaleString('id-ID')}` : 'Gratis')
+  const templateOptions = templates.map((t) => ({
+    value: t.id,
+    label: `${t.name} (${t.category?.name ?? 'Lainnya'}) — ${formatPrice(t.price)}`,
+  }))
+  const customerOptions = (customers ?? []).map((c) => ({ value: c.id, label: `${c.name} (${c.email})` }))
 
   return (
     <Card>
@@ -47,6 +54,15 @@ export function CreateWeddingForm({ templates }: Props) {
           <Input name="brideName" label="Nama Mempelai Wanita" placeholder="Sinta Maharani" required />
           <Input name="groomName" label="Nama Mempelai Pria" placeholder="Andi Pratama" required />
         </div>
+
+        {customers && (
+          <Select
+            name="customerId"
+            label="Pelanggan"
+            options={[{ value: '', label: customers.length ? '— Pilih pelanggan —' : 'Belum ada pelanggan. Tambahkan dulu di menu Pelanggan.' }, ...customerOptions]}
+            required
+          />
+        )}
 
         <Input name="slug" label="Slug URL" placeholder="andi-sinta" helperText="URL undangan: domain.com/slug" />
 

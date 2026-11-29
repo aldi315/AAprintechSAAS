@@ -1,8 +1,10 @@
 'use server'
 
+import { requireSuperAdmin } from '@/lib/session'
 import { listFiles, saveFile } from '@/infrastructure/storage/files'
 
 export async function uploadImage(formData: FormData) {
+  await requireSuperAdmin()
   try {
     const file = formData.get('file') as File
     if (!file) {
@@ -25,6 +27,7 @@ export async function uploadImage(formData: FormData) {
 }
 
 export async function getPublicUploads() {
+  await requireSuperAdmin()
   try {
     const files = await listFiles()
 

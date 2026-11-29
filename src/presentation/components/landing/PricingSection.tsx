@@ -1,75 +1,82 @@
 import { Check } from 'lucide-react'
 import Link from 'next/link'
+import { getPublicTemplates } from '@/application/queries/catalog.queries'
 import { LatticePattern } from './Patterns'
 
-const plans = [
-  {
-    name: 'Gratis',
-    price: 'Rp 0',
-    note: 'untuk mencoba',
-    description: 'Untuk acara kecil dan keluarga dekat.',
-    features: ['1 template dasar', 'Hingga 50 tamu', 'RSVP online', 'Tautan aaprintech.com/nama', 'Ada tanda AAP Wedding'],
-    highlight: false,
-    btnText: 'Mulai gratis',
-  },
-  {
-    name: 'Premium',
-    price: 'Rp 149rb',
-    note: 'per undangan',
-    description: 'Semua fitur untuk satu pernikahan.',
-    features: ['Semua template premium', 'Tamu tanpa batas', 'Galeri foto dan video', 'Subdomain sendiri', 'Check-in dengan QR', 'Tanpa tanda AAP Wedding'],
-    highlight: true,
-    btnText: 'Pilih Premium',
-  },
+const formatRp = (n: number) => `Rp ${n.toLocaleString('id-ID')}`
+
+const included = [
+  'Tamu tanpa batas dengan tautan bernama',
+  'RSVP online dan buku tamu QR',
+  'Galeri foto, musik, dan peta lokasi',
+  'Edit undangan kapan saja, termasuk setelah terbit',
 ]
 
-export function PricingSection() {
+// Urutan pembayaran memang berurutan, jadi pakai nomor
+const steps = [
+  { title: 'Buat dan edit gratis', description: 'Pilih template, isi data mempelai dan acara, lalu lihat hasilnya.' },
+  { title: 'Bayar saat siap terbit', description: 'Harga sesuai template yang dipilih, sekali bayar per undangan.' },
+  { title: 'Terbitkan dan bagikan', description: 'Setelah pembayaran dikonfirmasi, undangan bisa diterbitkan dan dikirim ke tamu.' },
+]
+
+export async function PricingSection() {
+  const templates = await getPublicTemplates()
+  const prices = templates.map((t) => t.price)
+  const paid = prices.filter((p) => p > 0)
+  const hasFree = prices.some((p) => p === 0)
+  const priceLabel = paid.length
+    ? Math.min(...paid) === Math.max(...paid)
+      ? formatRp(paid[0])
+      : `${formatRp(Math.min(...paid))} – ${formatRp(Math.max(...paid))}`
+    : 'Gratis'
+
   return (
     <section id="harga" className="relative scroll-mt-16 overflow-hidden bg-[linear-gradient(160deg,#FFF9EC_0%,#FFF0C8_100%)] py-24">
       <LatticePattern id="lattice-pricing" color="#C99416" opacity={0.3} className="[mask-image:linear-gradient(to_bottom,black,transparent_50%)]" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <h2 className="max-w-[22ch] text-3xl font-bold leading-[1.1] tracking-tight text-[#3A2508] md:text-[2.75rem]">
-          Pilih paket sesuai acara Anda.
+          Bayar per undangan, tanpa langganan.
         </h2>
+        <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-[#5A4A33]">
+          Harga mengikuti template yang Anda pilih. Lihat harga setiap template di katalog di atas.
+        </p>
 
-        <div className="mt-14 grid max-w-4xl overflow-hidden rounded-3xl bg-white ring-1 ring-[#3A2508]/10 md:grid-cols-2">
-          {plans.map((plan) => (
-            <div
-              key={plan.name}
-              className={`flex flex-col p-8 lg:p-10 ${
-                plan.highlight ? 'bg-[#3A2508] text-white' : 'text-[#22180A] border-[#3A2508]/10 max-md:border-b last:border-b-0'
-              }`}
+        <div className="mt-14 grid overflow-hidden rounded-3xl bg-white ring-1 ring-[#3A2508]/10 lg:grid-cols-[1fr_1.2fr]">
+          <div className="flex flex-col bg-[#3A2508] p-8 text-white lg:p-10">
+            <p className="text-sm text-[#E0C27A]">Harga per undangan</p>
+            <p className="mt-3 text-4xl font-extrabold tracking-tight">{priceLabel}</p>
+            {hasFree && paid.length > 0 && (
+              <p className="mt-2 text-sm text-[#F1E3BF]">Ada juga template gratis.</p>
+            )}
+            <ul className="mt-8 flex-1 space-y-3">
+              {included.map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#E2B21C]" aria-hidden="true" />
+                  <span className="text-[#F6EBC8]">{item}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/register"
+              className="mt-10 block rounded-full bg-[#E2B21C] py-3 text-center font-semibold text-[#24170A] transition-colors hover:bg-[#EEC63A]"
             >
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-lg font-semibold">{plan.name}</h3>
-                {plan.highlight && <span className="text-sm text-[#E2B21C]">Paling banyak dipilih</span>}
-              </div>
-              <p className={`mt-2 ${plan.highlight ? 'text-[#F1E3BF]' : 'text-[#5A4A33]'}`}>{plan.description}</p>
+              Mulai buat undangan
+            </Link>
+          </div>
 
-              <p className="mt-8 text-4xl font-extrabold tracking-tight">{plan.price}</p>
-              <p className={`mt-1 text-sm ${plan.highlight ? 'text-[#E0C27A]' : 'text-[#7A6A50]'}`}>{plan.note}</p>
-
-              <ul className="mt-8 flex-1 space-y-3">
-                {plan.features.map((feat) => (
-                  <li key={feat} className="flex items-start gap-3">
-                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${plan.highlight ? 'text-[#E2B21C]' : 'text-[#A6720F]'}`} aria-hidden="true" />
-                    <span className={plan.highlight ? 'text-[#F6EBC8]' : 'text-[#4A3A22]'}>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href="/register"
-                className={`mt-10 block rounded-full py-3 text-center font-medium transition-colors ${
-                  plan.highlight
-                    ? 'bg-[#E2B21C] text-[#24170A] hover:bg-[#EEC63A]'
-                    : 'border border-[#3A2508]/25 text-[#3A2508] hover:border-[#3A2508]'
-                }`}
-              >
-                {plan.btnText}
-              </Link>
-            </div>
-          ))}
+          <ol className="flex flex-col justify-center gap-8 p-8 lg:p-10">
+            {steps.map((step, idx) => (
+              <li key={step.title} className="flex gap-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FBF1D3] text-sm font-bold text-[#6B4310]">
+                  {idx + 1}
+                </span>
+                <div>
+                  <h3 className="font-semibold text-[#22180A]">{step.title}</h3>
+                  <p className="mt-1 leading-relaxed text-[#5A4A33]">{step.description}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </section>

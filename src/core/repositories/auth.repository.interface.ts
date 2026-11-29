@@ -26,7 +26,14 @@ export interface IAuthRepository {
     email: string
     hashedPassword: string
     role?: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
+    /** Untuk pelanggan: tenant pemiliknya */
+    tenantId?: string | null
   }): Promise<UserEntity>
+
+  /**
+   * Tenant AA Printech (milik Super Admin), tempat pendaftar publik bergabung.
+   */
+  findPlatformTenantId(): Promise<string | null>
 
   /**
    * Cek apakah email sudah terdaftar.

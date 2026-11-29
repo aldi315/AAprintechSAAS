@@ -14,6 +14,7 @@ interface TemplateCardProps {
     category?: { name: string }
     previewImage: string | null
     price: number
+    resellerPrice?: number
     active: boolean
   }
   onEdit: () => void
@@ -40,7 +41,10 @@ export function TemplateCard({ template, onEdit, onDelete }: TemplateCardProps) 
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-2">
           <Badge variant={template.price > 0 ? "secondary" : "default"} className="shadow-sm">
-            {template.price > 0 ? `Rp ${template.price.toLocaleString('id-ID')}` : 'Free'}
+            Publik: {template.price > 0 ? `Rp ${template.price.toLocaleString('id-ID')}` : 'Gratis'}
+          </Badge>
+          <Badge variant="secondary" className="shadow-sm">
+            Reseller: {(template.resellerPrice ?? 0) > 0 ? `Rp ${(template.resellerPrice ?? 0).toLocaleString('id-ID')}` : 'Gratis'}
           </Badge>
           <Badge variant={template.active ? "default" : "destructive"} className="shadow-sm">
             {template.active ? 'Active' : 'Disabled'}

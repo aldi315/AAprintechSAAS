@@ -1,5 +1,6 @@
 'use server'
 
+import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 
@@ -11,6 +12,7 @@ export async function createWedding(data: {
   groomName: string
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
 }) {
+  await requireSuperAdmin()
   try {
     const template = await prisma.template.findUnique({ where: { id: data.templateId } })
     const customConfig = template?.themeConfig ?? undefined
@@ -43,6 +45,7 @@ export async function updateWedding(id: string, data: {
   groomName: string
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
 }) {
+  await requireSuperAdmin()
   try {
     const existing = await prisma.wedding.findUnique({ where: { id } })
     let customConfigToSave = undefined
@@ -76,6 +79,7 @@ export async function updateWedding(id: string, data: {
 }
 
 export async function deleteWedding(id: string) {
+  await requireSuperAdmin()
   try {
     await prisma.wedding.delete({
       where: { id }
@@ -90,6 +94,7 @@ export async function deleteWedding(id: string) {
 }
 
 export async function saveWeddingDesign(id: string, customConfig: any) {
+  await requireSuperAdmin()
   try {
     const wedding = await prisma.wedding.update({
       where: { id },
@@ -109,6 +114,7 @@ export async function saveWeddingDesign(id: string, customConfig: any) {
 }
 
 export async function updateWeddingStatus(id: string, status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED') {
+  await requireSuperAdmin()
   try {
     const wedding = await prisma.wedding.update({
       where: { id },
@@ -122,5 +128,24 @@ export async function updateWeddingStatus(id: string, status: 'DRAFT' | 'PUBLISH
   } catch (error: any) {
     console.error('Error updating wedding status:', error)
     return { success: false, error: error.message || 'Failed to update status' }
+  }
+}
+
+/**
+ * Konfirmasi pembayaran manual oleh admin (belum ada payment gateway).
+ * paid=false membatalkan konfirmasi; undangan yang sudah terbit tidak ditarik otomatis.
+ */
+export async function setWeddingPaid(id: string, paid: boolean) {
+  await requireSuperAdmin()
+  try {
+    await prisma.wedding.update({
+      where: { id },
+      data: { paidAt: paid ? new Date() : null },
+    })
+    revalidatePath('/admin/invitations')
+    return { success: true }
+  } catch (error: any) {
+    console.error('Error updating payment status:', error)
+    return { success: false, error: 'Status pembayaran gagal diubah.' }
   }
 }

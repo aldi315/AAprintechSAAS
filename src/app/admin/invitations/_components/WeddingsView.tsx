@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { Plus, Search, Edit2, Trash2, ExternalLink, Users, Palette } from 'lucide-react'
 import { WeddingModal } from './WeddingModal'
-import { deleteWedding } from '@/application/actions/wedding.actions'
+import { deleteWedding, setWeddingPaid } from '@/application/actions/wedding.actions'
+import { PaymentBadge } from '@/presentation/backoffice/ui'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
@@ -13,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 
 export function WeddingsView({ weddings, resellers, templates }: { weddings: any[], resellers: any[], templates: any[] }) {
   const { showAlert } = useAlert()
+  const router = useRouter()
   const [search, setSearch] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingWedding, setEditingWedding] = useState<any>(null)
@@ -27,6 +30,30 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
   const handleEdit = (wedding: any) => {
     setEditingWedding(wedding)
     setIsModalOpen(true)
+  }
+
+  const [payingId, setPayingId] = useState<string | null>(null)
+
+  const handlePaid = (wedding: any, paid: boolean) => {
+    const amount = `Rp ${wedding.price.toLocaleString('id-ID')}`
+    showAlert(
+      paid ? 'Konfirmasi pembayaran' : 'Batalkan konfirmasi',
+      paid
+        ? `Tandai undangan ${wedding.brideName} & ${wedding.groomName} sudah dibayar ${amount}? Setelah itu pemiliknya bisa menerbitkan undangan.`
+        : `Batalkan status lunas undangan ${wedding.brideName} & ${wedding.groomName}?`,
+      'confirm',
+      async () => {
+        setPayingId(wedding.id)
+        const res = await setWeddingPaid(wedding.id, paid)
+        if (res.success) {
+          showAlert('Berhasil', paid ? 'Undangan ditandai lunas' : 'Status lunas dibatalkan', 'success')
+          router.refresh()
+        } else {
+          showAlert('Gagal', res.error ?? 'Status pembayaran gagal diubah.', 'error')
+        }
+        setPayingId(null)
+      }
+    )
   }
 
   const handleDelete = (id: string) => {
@@ -84,9 +111,10 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
             <TableHeader>
               <TableRow>
                 <TableHead>Mempelai</TableHead>
-                <TableHead>Tenant</TableHead>
+                <TableHead>Pemilik</TableHead>
                 <TableHead>Template</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Pembayaran</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -101,8 +129,14 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
                       </Link>
                     </div>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {wedding.reseller?.businessName}
+                  <TableCell>
+                    {/* Pelanggan AA Printech, atau reseller (dan pelanggannya) */}
+                    <p className="text-sm">
+                      {wedding.reseller?.owner?.role === 'SUPER_ADMIN' ? 'AA Printech' : `Reseller: ${wedding.reseller?.businessName ?? '-'}`}
+                    </p>
+                    {wedding.customer && (
+                      <p className="text-xs text-muted-foreground">{wedding.customer.name} ({wedding.customer.email})</p>
+                    )}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {wedding.template?.name}
@@ -114,6 +148,21 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
                     }>
                       {wedding.status}
                     </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col items-start gap-1.5">
+                      <PaymentBadge price={wedding.price} paidAt={wedding.paidAt} />
+                      {wedding.price > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handlePaid(wedding, !wedding.paidAt)}
+                          disabled={payingId === wedding.id}
+                          className="text-xs font-semibold text-[#A6720F] hover:underline disabled:opacity-50 dark:text-[#E2B21C]"
+                        >
+                          {wedding.paidAt ? 'Batalkan lunas' : 'Tandai lunas'}
+                        </button>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
@@ -145,7 +194,7 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
               ))}
               {filteredWeddings.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                     Tidak ada data undangan yang ditemukan.
                   </TableCell>
                 </TableRow>

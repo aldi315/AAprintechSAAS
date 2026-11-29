@@ -4,8 +4,8 @@ import { Card } from '@/presentation/dashboard/components/ui/Card'
 import { Palette, CheckCircle2 } from 'lucide-react'
 
 export default async function TemplatesPage() {
-  await requireReseller()
-  const templates = await getTemplateOptions()
+  const ctx = await requireReseller()
+  const templates = await getTemplateOptions(ctx.resellerId)
 
   return (
     <div className="space-y-6">

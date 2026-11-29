@@ -16,7 +16,7 @@ const ROLE_LABELS: Record<string, string> = {
   MEMBER: 'User',
 }
 
-export function UsersView({ users }: { users: any[] }) {
+export function UsersView({ users, resellerTenants }: { users: any[]; resellerTenants: { id: string; businessName: string }[] }) {
   const { showAlert } = useAlert()
   const [search, setSearch] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -86,7 +86,7 @@ export function UsersView({ users }: { users: any[] }) {
               <TableRow>
                 <TableHead>Pengguna</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead>Tenants</TableHead>
+                <TableHead>Bisnis / Milik</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -111,7 +111,11 @@ export function UsersView({ users }: { users: any[] }) {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {user._count?.ownedResellers || 0} Tenant
+                    {user.role === 'SUPER_ADMIN'
+                      ? 'AA Printech'
+                      : user.role === 'RESELLER'
+                        ? (user.ownedResellers?.[0]?.businessName ?? '-')
+                        : `${user.tenant?.businessName ?? '-'} (${user._count?.customerWeddings ?? 0} undangan)`}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" onClick={() => handleEdit(user)}>
@@ -147,6 +151,7 @@ export function UsersView({ users }: { users: any[] }) {
           setEditingUser(null)
         }}
         user={editingUser}
+        resellerTenants={resellerTenants}
       />
     </div>
   )

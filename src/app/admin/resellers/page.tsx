@@ -60,7 +60,7 @@ export default async function AdminResellersPage({
   const allResellers = await getAllResellers()
   // Akun milik platform (house account Super Admin) tidak ditampilkan
   const tenants = allResellers
-    .filter((t: any) => t.owner?.role !== 'SUPER_ADMIN')
+    .filter((t: any) => t.owner?.role === 'RESELLER')
     .map((t: any) => ({ ...t, state: getAccessState(t, now) as AccessState }))
 
   const counts = {
@@ -89,15 +89,15 @@ export default async function AdminResellersPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Pelanggan</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Reseller</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            User yang daftar mandiri dan reseller, beserta status trial dan langganannya.
+            Reseller yang dibuat admin, beserta pelanggan, undangan, dan status langganannya.
           </p>
         </div>
         <form className="relative w-full sm:w-72" action="/admin/resellers">
           {filter !== 'all' && <input type="hidden" name="status" value={filter} />}
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <label htmlFor="tenant-search" className="sr-only">Cari pelanggan</label>
+          <label htmlFor="tenant-search" className="sr-only">Cari reseller</label>
           <input
             id="tenant-search"
             name="q"
@@ -136,7 +136,7 @@ export default async function AdminResellersPage({
           <TableHeader>
             <TableRow>
               <TableHead className="min-w-56">Akun</TableHead>
-              <TableHead>Role</TableHead>
+              <TableHead className="text-right">Pelanggan</TableHead>
               <TableHead className="min-w-48">Domain</TableHead>
               <TableHead className="min-w-40">Status</TableHead>
               <TableHead className="text-right">Undangan</TableHead>
@@ -148,7 +148,7 @@ export default async function AdminResellersPage({
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="py-12 text-center text-sm text-muted-foreground">
-                  {query ? `Tidak ada pelanggan yang cocok dengan "${q}".` : 'Belum ada pelanggan di kategori ini.'}
+                  {query ? `Tidak ada reseller yang cocok dengan "${q}".` : 'Belum ada reseller di kategori ini. Tambahkan reseller dari menu Pengguna.'}
                 </TableCell>
               </TableRow>
             )}
@@ -162,7 +162,7 @@ export default async function AdminResellersPage({
                     <p className="text-xs text-muted-foreground">{t.owner?.name} ({t.owner?.email})</p>
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm">{t.owner?.role === 'MEMBER' ? 'User' : 'Reseller'}</span>
+                    <span className="block text-right tabular-nums">{t._count.customers}</span>
                   </TableCell>
                   <TableCell>
                     <p className="font-mono text-xs text-foreground">{t.slug}.{ROOT_DOMAIN}</p>

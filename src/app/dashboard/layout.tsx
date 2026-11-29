@@ -22,7 +22,8 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       userName={session?.user?.name ?? undefined}
       userEmail={session?.user?.email ?? undefined}
       resellerName={reseller?.businessName ?? undefined}
-      roleLabel={ctx.role === 'MEMBER' ? 'User' : ctx.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Reseller'}
+      role={ctx.role}
+      roleLabel={ctx.role === 'MEMBER' ? 'Pelanggan' : ctx.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Reseller'}
       trialEndsAt={inTrial ? new Date(reseller.trialEndsAt).toISOString() : undefined}
     >
       {children}

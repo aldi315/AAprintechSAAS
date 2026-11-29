@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getGuestsByReseller } from '@/application/queries/guest.queries'
 
 export async function GET(request: Request) {
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const weddingId = searchParams.get('weddingId') ?? undefined
 
     // Fetch all guests (limit 1000 for export)
-    const { items } = await getGuestsByReseller(ctx.resellerId, 1, 1000, '', weddingId)
+    const { items } = await getGuestsByReseller(weddingScope(ctx), 1, 1000, '', weddingId)
 
     // Generate CSV
     const header = ['Nama Tamu', 'Kode', 'Telepon', 'Status Kehadiran', 'URL Undangan']

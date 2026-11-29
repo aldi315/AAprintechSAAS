@@ -61,12 +61,20 @@ model User {
   // Relations
   ownedResellers Reseller[] @relation("ResellerOwner")
 
+  // Pelanggan (MEMBER): tenant pemiliknya — tenant AA Printech untuk pendaftar publik,
+  // atau tenant reseller untuk pelanggan yang dibuat reseller
+  tenantId String?
+  tenant   Reseller? @relation("TenantCustomers", fields: [tenantId], references: [id], onDelete: SetNull)
+
+  customerWeddings Wedding[] @relation("WeddingCustomer")
+
   // Timestamps & Soft Delete
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
   @@index([email])
+  @@index([tenantId])
 }
 
 model Reseller {
@@ -85,6 +93,7 @@ model Reseller {
   owner   User   @relation("ResellerOwner", fields: [ownerId], references: [id], onDelete: Restrict)
 
   // Reseller-specific Relations
+  customers     User[]    @relation("TenantCustomers")
   weddings      Wedding[]
   subscriptions Subscription[]
   payments      Payment[]
@@ -127,6 +136,15 @@ model Wedding {
   template   Template @relation(fields: [templateId], references: [id], onDelete: Restrict)
   reseller   Reseller @relation(fields: [resellerId], references: [id], onDelete: Cascade)
 
+  // Pelanggan pemilik undangan (null = dibuat langsung oleh tenant)
+  customerId String?
+  customer   User?   @relation("WeddingCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+
+  // Bayar per undangan: harga diambil dari template saat dibuat/ganti template
+  // (harga publik untuk tenant AA Printech, harga reseller untuk tenant reseller)
+  price  Int       @default(0)
+  paidAt DateTime? // Diisi admin saat pembayaran dikonfirmasi
+
   events WeddingEvent[] // Multi-event: akad, resepsi, ngunduh mantu
   guests InvitationGuest[]
   rsvps  RSVP[]
@@ -137,6 +155,7 @@ model Wedding {
   deletedAt DateTime?
 
   @@index([resellerId])
+  @@index([customerId])
   @@index([slug])
   @@index([status])
 }
@@ -177,8 +196,9 @@ model Template {
   categoryId   String
   previewImage String?
   themeConfig  Json    @default("{}") // Konfigurasi warna, font, layout
-  price        Int     @default(0)
-  active       Boolean @default(true)
+  price         Int     @default(0) // Harga publik (pelanggan AA Printech)
+  resellerPrice Int     @default(0) // Harga untuk reseller
+  active        Boolean @default(true)
 
   category     TemplateCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   weddings     Wedding[]
@@ -266,6 +286,7 @@ model Media {
   id        String  @id @default(cuid())
   resellerId String
   weddingId String? // Optional, if uploaded contextually for a wedding
+  customerId String? // Diisi bila diunggah pelanggan, supaya tidak terlihat pelanggan lain di tenant yang sama
   provider  String // s3, cloudinary, local, supabase, dll
   fileUrl   String
   fileType  String // image/jpeg, video/mp4, dll
@@ -278,6 +299,7 @@ model Media {
 
   @@index([resellerId])
   @@index([weddingId])
+  @@index([customerId])
 }
 
 model ActivityLog {
@@ -293,3 +315,10 @@ model ActivityLog {
   @@index([resellerId])
 }
 
+
+// Pengaturan situs global (key-value), mis. logo dan favicon yang bisa diganti admin
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createUser, createUserAccount, updateUser } from '@/application/actions/user.actions'
+import { createCustomerAccount, createResellerAccount, createUser, updateUser } from '@/application/actions/user.actions'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { slugify } from '@/presentation/components/landing/InvitationPreview'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
@@ -15,11 +15,13 @@ interface UserModalProps {
   isOpen: boolean
   onClose: () => void
   user?: any
+  resellerTenants: { id: string; businessName: string }[]
 }
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
+const PLATFORM = 'platform'
 
-const ROLE_ITEMS = { MEMBER: 'User', RESELLER: 'Reseller', SUPER_ADMIN: 'Super Admin' }
+const ROLE_ITEMS = { MEMBER: 'User (pelanggan)', RESELLER: 'Reseller', SUPER_ADMIN: 'Super Admin' }
 const STATUS_ITEMS = { TRIAL: 'Trial 1 hari', ACTIVE: 'Langsung aktif' }
 
 const emptyForm = {
@@ -27,12 +29,13 @@ const emptyForm = {
   email: '',
   role: 'MEMBER' as Role,
   password: '',
+  owner: PLATFORM,
   businessName: '',
   slug: '',
-  initialStatus: 'TRIAL' as 'TRIAL' | 'ACTIVE',
+  initialStatus: 'ACTIVE' as 'TRIAL' | 'ACTIVE',
 }
 
-export function UserModal({ isOpen, onClose, user }: UserModalProps) {
+export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalProps) {
   const { showAlert } = useAlert()
   const [isLoading, setIsLoading] = useState(false)
   const [formData, setFormData] = useState(emptyForm)
@@ -49,30 +52,43 @@ export function UserModal({ isOpen, onClose, user }: UserModalProps) {
 
   if (!isOpen) return null
 
-  // Akun User baru butuh password & tenant supaya bisa langsung login
-  const isNewUserAccount = !user && formData.role === 'MEMBER'
+  const isNew = !user
+  const newCustomer = isNew && formData.role === 'MEMBER'
+  const newReseller = isNew && formData.role === 'RESELLER'
+
+  const ownerItems: Record<string, string> = { [PLATFORM]: 'AA Printech' }
+  resellerTenants.forEach((t) => { ownerItems[t.id] = t.businessName })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
 
     try {
-      const { name, email, role } = formData
+      const { name, email, role, password } = formData
       if (user) {
         const res = await updateUser(user.id, { name, email, role })
         if (!res.success) throw new Error(res.error)
         showAlert('Berhasil', 'Pengguna berhasil diperbarui', 'success')
-      } else if (isNewUserAccount) {
-        const res = await createUserAccount({
+      } else if (newCustomer) {
+        const res = await createCustomerAccount({
           name,
           email,
-          password: formData.password,
+          password,
+          tenantId: formData.owner === PLATFORM ? undefined : formData.owner,
+        })
+        if (!res.success) throw new Error(res.error)
+        showAlert('Berhasil', 'Akun pelanggan dibuat dan bisa langsung login', 'success')
+      } else if (newReseller) {
+        const res = await createResellerAccount({
+          name,
+          email,
+          password,
           businessName: formData.businessName,
           slug: formData.slug,
           initialStatus: formData.initialStatus,
         })
         if (!res.success) throw new Error(res.error)
-        showAlert('Berhasil', 'Akun user berhasil dibuat dan bisa langsung login', 'success')
+        showAlert('Berhasil', 'Akun reseller dibuat dan bisa langsung login', 'success')
       } else {
         const res = await createUser({ name, email, role })
         if (!res.success) throw new Error(res.error)
@@ -105,7 +121,7 @@ export function UserModal({ isOpen, onClose, user }: UserModalProps) {
                 <SelectValue placeholder="Pilih Peran" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="MEMBER">User</SelectItem>
+                <SelectItem value="MEMBER">User (pelanggan)</SelectItem>
                 <SelectItem value="RESELLER">Reseller</SelectItem>
                 <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
               </SelectContent>
@@ -134,26 +150,51 @@ export function UserModal({ isOpen, onClose, user }: UserModalProps) {
             />
           </div>
 
-          {isNewUserAccount && (
+          {(newCustomer || newReseller) && (
+            <div className="space-y-2">
+              <label htmlFor="user-password" className="text-sm font-medium">Password</label>
+              <Input
+                id="user-password"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={formData.password}
+                onChange={e => setFormData({ ...formData, password: e.target.value })}
+                aria-describedby="user-password-hint"
+              />
+              <p id="user-password-hint" className="text-xs text-muted-foreground">
+                Minimal 8 karakter, dengan 1 huruf kapital dan 1 angka.
+              </p>
+            </div>
+          )}
+
+          {newCustomer && (
+            <div className="space-y-2">
+              <label htmlFor="user-owner" className="text-sm font-medium">Pelanggan milik</label>
+              <Select
+                items={ownerItems}
+                value={formData.owner}
+                onValueChange={(value: any) => setFormData({ ...formData, owner: value })}
+              >
+                <SelectTrigger id="user-owner">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(ownerItems).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Pelanggan AA Printech membayar harga publik. Pelanggan reseller dikelola dan ditagih oleh resellernya.
+              </p>
+            </div>
+          )}
+
+          {newReseller && (
             <>
               <div className="space-y-2">
-                <label htmlFor="user-password" className="text-sm font-medium">Password</label>
-                <Input
-                  id="user-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={formData.password}
-                  onChange={e => setFormData({ ...formData, password: e.target.value })}
-                  aria-describedby="user-password-hint"
-                />
-                <p id="user-password-hint" className="text-xs text-muted-foreground">
-                  Minimal 8 karakter, dengan 1 huruf kapital dan 1 angka.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="user-business" className="text-sm font-medium">Nama Bisnis / Undangan</label>
+                <label htmlFor="user-business" className="text-sm font-medium">Nama Bisnis Reseller</label>
                 <Input
                   id="user-business"
                   required
@@ -166,7 +207,7 @@ export function UserModal({ isOpen, onClose, user }: UserModalProps) {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="user-slug" className="text-sm font-medium">Alamat Undangan</label>
+                <label htmlFor="user-slug" className="text-sm font-medium">Subdomain Reseller</label>
                 <div className="flex items-center rounded-md border border-input focus-within:ring-2 focus-within:ring-ring/30">
                   <input
                     id="user-slug"
@@ -193,8 +234,8 @@ export function UserModal({ isOpen, onClose, user }: UserModalProps) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TRIAL">Trial 1 hari</SelectItem>
                     <SelectItem value="ACTIVE">Langsung aktif</SelectItem>
+                    <SelectItem value="TRIAL">Trial 1 hari</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

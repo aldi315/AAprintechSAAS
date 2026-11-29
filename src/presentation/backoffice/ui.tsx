@@ -80,3 +80,23 @@ export function QuickActions({ actions }: { actions: { href: string; label: stri
 export function EmptyRow({ children }: { children: React.ReactNode }) {
   return <p className="px-5 py-12 text-center text-sm text-muted-foreground">{children}</p>
 }
+
+/** Status bayar per undangan: Gratis / Menunggu pembayaran / Lunas */
+export function PaymentBadge({ price, paidAt }: { price: number; paidAt: string | Date | null }) {
+  if (price <= 0) {
+    return <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Gratis</span>
+  }
+  const amount = `Rp ${price.toLocaleString('id-ID')}`
+  if (paidAt) {
+    return (
+      <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+        Lunas {amount}
+      </span>
+    )
+  }
+  return (
+    <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
+      Menunggu pembayaran {amount}
+    </span>
+  )
+}

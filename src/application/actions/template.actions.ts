@@ -2,14 +2,17 @@
 
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
+import { requireSuperAdmin } from '@/lib/session'
 
 export async function createTemplate(data: {
   name: string
   categoryId: string
   previewImage: string
   price: number
+  resellerPrice?: number
   active: boolean
 }) {
+  await requireSuperAdmin()
   try {
     const template = await prisma.template.create({
       data: {
@@ -17,6 +20,7 @@ export async function createTemplate(data: {
         categoryId: data.categoryId,
         previewImage: data.previewImage || null,
         price: data.price || 0,
+        resellerPrice: data.resellerPrice || 0,
         active: data.active,
         themeConfig: {} // Default empty JSON for now
       }
@@ -35,8 +39,10 @@ export async function updateTemplate(id: string, data: {
   categoryId: string
   previewImage: string
   price: number
+  resellerPrice?: number
   active: boolean
 }) {
+  await requireSuperAdmin()
   try {
     const template = await prisma.template.update({
       where: { id },
@@ -45,6 +51,7 @@ export async function updateTemplate(id: string, data: {
         categoryId: data.categoryId,
         previewImage: data.previewImage || null,
         price: data.price || 0,
+        resellerPrice: data.resellerPrice || 0,
         active: data.active
       }
     })
@@ -58,6 +65,7 @@ export async function updateTemplate(id: string, data: {
 }
 
 export async function deleteTemplate(id: string) {
+  await requireSuperAdmin()
   try {
     await prisma.template.delete({
       where: { id }
@@ -75,6 +83,7 @@ export async function deleteTemplate(id: string) {
 }
 
 export async function saveTemplateDesign(id: string, themeConfig: any) {
+  await requireSuperAdmin()
   try {
     const template = await prisma.template.update({
       where: { id },

@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import Image from 'next/image'
+import { useBranding } from '@/presentation/components/BrandingProvider'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { signOut } from 'next-auth/react'
@@ -41,6 +41,7 @@ interface Props {
  */
 export function BackofficeSidebar({ groups, rootHref, badge, userName, userEmail, subtitle }: Props) {
   const pathname = usePathname()
+  const { logoUrl } = useBranding()
   const { setTheme, theme } = useTheme()
   const { state, toggleSidebar } = useSidebar()
   const collapsed = state === 'collapsed'
@@ -59,15 +60,8 @@ export function BackofficeSidebar({ groups, rootHref, badge, userName, userEmail
       <SidebarHeader className="border-b border-sidebar-border px-4 py-5 group-data-[collapsible=icon]:px-2">
         <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
           <Link href={rootHref} className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden">
-            <Image
-              src="/brand/aaprintech-logo.webp"
-              alt="AA Printech"
-              width={2000}
-              height={262}
-              unoptimized
-              priority
-              className="h-5 w-auto"
-            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logoUrl} alt="AA Printech" className="h-5 w-auto max-w-[150px] object-contain object-left" />
             <span className="shrink-0 rounded bg-sidebar-primary px-1.5 py-0.5 text-[10px] font-bold text-sidebar-primary-foreground">
               {badge}
             </span>

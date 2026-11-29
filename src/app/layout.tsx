@@ -18,30 +18,42 @@ const fontMono = JetBrains_Mono({
   variable: "--font-mono",
 });
 
-export const metadata: Metadata = {
-  title: "AA Printech",
-  description: "Undangan pernikahan digital dengan RSVP, buku tamu QR, dan domain sendiri.",
-};
-
 import { AlertProvider } from "@/presentation/components/ui/AlertProvider";
 import { ThemeProvider } from "@/components/theme-provider";
+import { BrandingProvider } from "@/presentation/components/BrandingProvider";
+import { getBranding } from "@/lib/branding";
 
-export default function RootLayout({
+// Favicon bisa diganti Super Admin di /admin/settings
+export async function generateMetadata(): Promise<Metadata> {
+  const { faviconUrl } = await getBranding();
+  return {
+    title: "AA Printech",
+    description: "Undangan pernikahan digital dengan RSVP, buku tamu QR, dan domain sendiri.",
+    icons: { icon: faviconUrl },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const branding = await getBranding();
+
   return (
     <html
-      lang="en"
+      lang="id"
+      data-scroll-behavior="smooth"
       className={`${fontSans.variable} ${fontSerif.variable} ${fontMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <AlertProvider>
-            {children}
-          </AlertProvider>
+          <BrandingProvider value={branding}>
+            <AlertProvider>
+              {children}
+            </AlertProvider>
+          </BrandingProvider>
         </ThemeProvider>
       </body>
     </html>

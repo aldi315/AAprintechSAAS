@@ -4,7 +4,8 @@
  * Tenant-safe via requireReseller() + tenant-scoped Prisma.
  */
 import { z } from 'zod'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
+import { priceForTemplate } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 
@@ -52,6 +53,22 @@ export async function createWeddingAction(formData: FormData): Promise<ActionRes
 
   const { brideName, groomName, slug, templateId, timezone } = parsed.data
 
+  // Pemilik undangan: pelanggan membuat untuk dirinya sendiri, reseller memilih pelanggannya
+  let customerId: string | null = null
+  if (ctx.role === 'MEMBER') {
+    customerId = ctx.userId
+  } else if (ctx.role === 'RESELLER') {
+    const picked = String(formData.get('customerId') ?? '')
+    const customer = picked
+      ? await (prisma as any).user.findFirst({
+          where: { id: picked, tenantId: ctx.resellerId, role: 'MEMBER' },
+          select: { id: true },
+        })
+      : null
+    if (!customer) return { success: false, error: 'Pilih pelanggan untuk undangan ini.' }
+    customerId = customer.id
+  }
+
   // Check slug uniqueness
   const existing = await (prisma as any).wedding.findFirst({ where: { slug } })
   if (existing) return { success: false, error: 'Slug sudah digunakan. Pilih slug lain.' }
@@ -59,12 +76,14 @@ export async function createWeddingAction(formData: FormData): Promise<ActionRes
   const wedding = await (prisma as any).wedding.create({
     data: {
       resellerId: ctx.resellerId,
+      customerId,
       brideName,
       groomName,
       slug,
       templateId,
       timezone,
       status: 'DRAFT',
+      price: await priceForTemplate(ctx.resellerId, templateId),
     },
   })
 
@@ -77,7 +96,7 @@ export async function updateWeddingAction(weddingId: string, formData: FormData)
 
   // Verify ownership
   const wedding = await (prisma as any).wedding.findFirst({
-    where: { id: weddingId, resellerId: ctx.resellerId },
+    where: { id: weddingId, ...weddingScope(ctx) },
     select: { id: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
@@ -111,7 +130,7 @@ export async function updateWeddingAction(weddingId: string, formData: FormData)
 export async function deleteWeddingAction(weddingId: string): Promise<ActionResult> {
   const ctx = await requireReseller()
   const wedding = await (prisma as any).wedding.findFirst({
-    where: { id: weddingId, resellerId: ctx.resellerId },
+    where: { id: weddingId, ...weddingScope(ctx) },
     select: { id: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
@@ -124,10 +143,18 @@ export async function deleteWeddingAction(weddingId: string): Promise<ActionResu
 export async function togglePublishAction(weddingId: string): Promise<ActionResult> {
   const ctx = await requireReseller()
   const wedding = await (prisma as any).wedding.findFirst({
-    where: { id: weddingId, resellerId: ctx.resellerId },
-    select: { id: true, status: true },
+    where: { id: weddingId, ...weddingScope(ctx) },
+    select: { id: true, status: true, price: true, paidAt: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
+
+  // Bayar per undangan: undangan berbayar baru bisa terbit setelah pembayaran dikonfirmasi admin
+  if (wedding.status !== 'PUBLISHED' && wedding.price > 0 && !wedding.paidAt) {
+    return {
+      success: false,
+      error: `Undangan belum dibayar (Rp ${wedding.price.toLocaleString('id-ID')}). Hubungi admin AA Printech untuk konfirmasi pembayaran, lalu terbitkan lagi.`,
+    }
+  }
 
   const newStatus = wedding.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED'
   await (prisma as any).wedding.update({ where: { id: weddingId }, data: { status: newStatus } })

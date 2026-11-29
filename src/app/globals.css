@@ -174,3 +174,14 @@
     @apply bg-background text-foreground;
   }
 }
+/* Scroll halus untuk link anchor (menu navbar → section). Navigasi antar halaman tetap instan
+   lewat atribut data-scroll-behavior="smooth" di <html>. */
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

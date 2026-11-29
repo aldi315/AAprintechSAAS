@@ -1,3 +1,4 @@
+import type { WeddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 
 export interface MediaListItem {
@@ -10,7 +11,7 @@ export interface MediaListItem {
 }
 
 export async function getMediaByReseller(
-  resellerId: string,
+  scope: WeddingScope,
   page = 1,
   perPage = 20
 ): Promise<{ items: MediaListItem[]; total: number; totalPages: number }> {
@@ -18,12 +19,12 @@ export async function getMediaByReseller(
 
   const [media, total] = await Promise.all([
     (prisma as any).media.findMany({
-      where: { resellerId },
+      where: scope,
       skip,
       take: perPage,
       orderBy: { createdAt: 'desc' },
     }),
-    (prisma as any).media.count({ where: { resellerId } }),
+    (prisma as any).media.count({ where: scope }),
   ])
 
   return {

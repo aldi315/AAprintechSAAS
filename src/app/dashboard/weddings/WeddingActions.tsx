@@ -8,6 +8,7 @@ import { togglePublishAction, deleteWeddingAction } from './_actions/wedding.act
 import { Eye, Pencil, ExternalLink, Trash2, Globe, GlobeLock, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from "@/components/ui/button"
+import { useAlert } from '@/presentation/components/ui/AlertProvider'
 
 interface Props {
   weddingId: string
@@ -20,9 +21,16 @@ export function WeddingActions({ weddingId, slug, status }: Props) {
   const [isPending, startTransition] = useTransition()
   const [showConfirm, setShowConfirm] = useState(false)
 
+  const { showAlert } = useAlert()
+
   const handleTogglePublish = () => {
     startTransition(async () => {
-      await togglePublishAction(weddingId)
+      const result = await togglePublishAction(weddingId)
+      // Mis. undangan berbayar yang belum lunas tidak bisa diterbitkan
+      if (!result.success) {
+        showAlert('Belum bisa diterbitkan', result.error ?? 'Status undangan gagal diubah.', 'error')
+        return
+      }
       router.refresh()
     })
   }

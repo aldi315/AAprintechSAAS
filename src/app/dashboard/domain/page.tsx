@@ -1,4 +1,4 @@
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireTenantManager } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { DomainSettings } from './DomainSettings'
 
@@ -7,7 +7,7 @@ export const metadata = {
 }
 
 export default async function DomainPage() {
-  const ctx = await requireReseller()
+  const ctx = await requireTenantManager()
   const tenant = await (prisma as any).reseller.findFirst({
     where: { id: ctx.resellerId },
     select: { slug: true, customDomain: true },

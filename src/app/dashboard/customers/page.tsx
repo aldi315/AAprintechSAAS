@@ -1,0 +1,52 @@
+import { requireTenantManager } from '@/lib/reseller-guard'
+import { getCustomersByTenant } from '@/application/queries/customer.queries'
+import { PageHeader, Panel, EmptyRow } from '@/presentation/backoffice/ui'
+import { AddCustomerForm } from './AddCustomerForm'
+
+export const metadata = {
+  title: 'Pelanggan | AA Printech',
+}
+
+const formatDate = (d: string) =>
+  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date(d))
+
+export default async function CustomersPage() {
+  const ctx = await requireTenantManager()
+  const customers = await getCustomersByTenant(ctx.resellerId)
+
+  return (
+    <>
+      <PageHeader
+        title="Pelanggan"
+        description="Akun pelanggan Anda. Pelanggan bisa login untuk mengedit undangannya dan melihat RSVP."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
+        <Panel title={`Daftar pelanggan (${customers.length})`}>
+          {customers.length === 0 ? (
+            <EmptyRow>Belum ada pelanggan. Tambahkan pelanggan pertama Anda lewat form di samping.</EmptyRow>
+          ) : (
+            <ul className="divide-y divide-border">
+              {customers.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">{c.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{c.email}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm tabular-nums text-foreground">{c.weddingsCount} undangan</p>
+                    <p className="text-xs text-muted-foreground">Sejak {formatDate(c.createdAt)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Tambah pelanggan">
+          <AddCustomerForm />
+        </Panel>
+      </div>
+    </>
+  )
+}

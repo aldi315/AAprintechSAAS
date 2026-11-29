@@ -1,10 +1,12 @@
 'use server'
 /**
  * Server Actions — Schema Editor
- * Update template sections + theme pada wedding's template themeConfig.
+ * Simpan sections + theme ke wedding.customConfig (milik undangan itu saja,
+ * tidak mengubah template yang dipakai undangan lain).
  */
 import { z } from 'zod'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
+import { priceForTemplate } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 
@@ -45,18 +47,21 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
 
   // Verify ownership
   const wedding = await (prisma as any).wedding.findFirst({
-    where: { id: weddingId, resellerId: ctx.resellerId },
-    select: { id: true, templateId: true },
+    where: { id: weddingId, ...weddingScope(ctx) },
+    select: { id: true, templateId: true, customConfig: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
-  // Load current themeConfig
-  const template = await (prisma as any).template.findFirst({
-    where: { id: wedding.templateId },
-    select: { themeConfig: true },
-  })
-
-  const currentConfig = (template?.themeConfig as any) ?? { version: 1, theme: {}, sections: [] }
+  // Konfigurasi saat ini: milik undangan bila sudah pernah diedit, selain itu dari template
+  const own = wedding.customConfig as any
+  let currentConfig = own && Array.isArray(own.sections) && own.sections.length ? own : null
+  if (!currentConfig) {
+    const template = await (prisma as any).template.findFirst({
+      where: { id: wedding.templateId },
+      select: { themeConfig: true },
+    })
+    currentConfig = (template?.themeConfig as any) ?? { version: 1, theme: {}, sections: [] }
+  }
 
   // Merge updates
   const updatedConfig = {
@@ -65,10 +70,9 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
     sections: sections ?? currentConfig.sections ?? [],
   }
 
-  // Update template themeConfig
-  await (prisma as any).template.update({
-    where: { id: wedding.templateId },
-    data: { themeConfig: updatedConfig },
+  await (prisma as any).wedding.update({
+    where: { id: weddingId },
+    data: { customConfig: updatedConfig },
   })
 
   revalidatePath(`/dashboard/weddings/${weddingId}/editor`)
@@ -80,8 +84,8 @@ export async function switchTemplateAction(weddingId: string, templateId: string
   const ctx = await requireReseller()
 
   const wedding = await (prisma as any).wedding.findFirst({
-    where: { id: weddingId, resellerId: ctx.resellerId },
-    select: { id: true },
+    where: { id: weddingId, ...weddingScope(ctx) },
+    select: { id: true, paidAt: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
@@ -93,7 +97,12 @@ export async function switchTemplateAction(weddingId: string, templateId: string
 
   await (prisma as any).wedding.update({
     where: { id: weddingId },
-    data: { templateId },
+    // Ganti template = desain ikut template baru; harga ikut template baru selama belum lunas
+    data: {
+      templateId,
+      customConfig: {},
+      ...(wedding.paidAt ? {} : { price: await priceForTemplate(ctx.resellerId, templateId) }),
+    },
   })
 
   revalidatePath('/dashboard/weddings')

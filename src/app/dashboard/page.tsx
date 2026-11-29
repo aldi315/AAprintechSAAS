@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Check, Heart, Users, ClipboardCheck, PartyPopper } from 'lucide-react'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { getDashboardStats, getRecentRsvps } from '@/application/queries/dashboard.queries'
 import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
@@ -8,18 +8,25 @@ import { PageHeader, StatTile, Panel, QuickActions, EmptyRow } from '@/presentat
 
 export default async function DashboardHomePage() {
   const ctx = await requireReseller()
-  const [stats, recentRsvps, tenant] = await Promise.all([
-    getDashboardStats(ctx.resellerId),
-    getRecentRsvps(ctx.resellerId, 6),
+  const isCustomer = ctx.role === 'MEMBER'
+  const [stats, recentRsvps, tenant, customerCount] = await Promise.all([
+    getDashboardStats(weddingScope(ctx)),
+    getRecentRsvps(weddingScope(ctx), 6),
     (prisma as any).reseller.findFirst({
       where: { id: ctx.resellerId },
-      select: { businessName: true, customDomain: true },
+      select: { businessName: true },
     }),
+    isCustomer
+      ? Promise.resolve(0)
+      : (prisma as any).user.count({ where: { tenantId: ctx.resellerId, role: 'MEMBER', deletedAt: null } }),
   ])
 
   // Langkah awal — urutan memang berurutan, jadi pakai nomor
   const steps = [
-    { done: !!tenant?.customDomain, title: 'Atur domain', description: 'Hubungkan domain sendiri atau pakai subdomain bawaan.', href: '/dashboard/domain' },
+    // Pelanggan tidak mengelola domain; reseller mulai dari menambah pelanggan
+    ...(isCustomer
+      ? []
+      : [{ done: customerCount > 0, title: 'Tambah pelanggan', description: 'Buat akun untuk pelanggan yang akan Anda buatkan undangan.', href: '/dashboard/customers' }]),
     { done: stats.totalWeddings > 0, title: 'Buat undangan pertama', description: 'Pilih template lalu isi data mempelai dan acara.', href: '/dashboard/weddings/new' },
     { done: stats.totalGuests > 0, title: 'Tambahkan tamu', description: 'Setiap tamu mendapat tautan dengan namanya sendiri.', href: '/dashboard/guests/new' },
     { done: stats.publishedWeddings > 0, title: 'Terbitkan undangan', description: 'Undangan bisa dibuka tamu setelah diterbitkan.', href: '/dashboard/weddings' },
@@ -31,7 +38,7 @@ export default async function DashboardHomePage() {
     <>
       <PageHeader
         title="Ringkasan"
-        description={`Ringkasan undangan dan jawaban tamu ${tenant?.businessName ?? 'Anda'}.`}
+        description={isCustomer ? 'Ringkasan undangan dan jawaban tamu Anda.' : `Ringkasan undangan dan jawaban tamu ${tenant?.businessName ?? 'Anda'}.`}
         action={
           <Link
             href="/dashboard/weddings/new"
@@ -113,7 +120,9 @@ export default async function DashboardHomePage() {
             { href: '/dashboard/weddings/new', label: 'Buat undangan' },
             { href: '/dashboard/guests/new', label: 'Tambah tamu' },
             { href: '/dashboard/media', label: 'Unggah foto' },
-            { href: '/dashboard/domain', label: 'Atur domain' },
+            isCustomer
+              ? { href: '/dashboard/templates', label: 'Lihat template' }
+              : { href: '/dashboard/customers', label: 'Tambah pelanggan' },
           ]}
         />
       </div>

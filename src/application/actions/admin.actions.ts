@@ -1,5 +1,6 @@
 'use server'
 
+import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { supabaseServerClient, BUCKET_NAME } from '@/infrastructure/storage/supabase'
@@ -7,6 +8,7 @@ import path from 'path'
 import { deleteFile } from '@/infrastructure/storage/files'
 
 export async function deleteMediaGlobal(mediaId: string) {
+  await requireSuperAdmin()
   try {
     if (mediaId.startsWith('local-')) {
       const filename = mediaId.replace('local-', '')
@@ -43,6 +45,7 @@ export async function deleteMediaGlobal(mediaId: string) {
 import { v4 as uuidv4 } from 'uuid'
 
 export async function uploadGlobalMediaAction(formData: FormData) {
+  await requireSuperAdmin()
   try {
     const file = formData.get('file') as File | null
     const resellerId = formData.get('resellerId') as string | null

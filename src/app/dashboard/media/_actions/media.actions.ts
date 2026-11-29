@@ -1,7 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { supabaseServerClient, BUCKET_NAME } from '@/infrastructure/storage/supabase'
@@ -28,7 +28,7 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     // Get Tenant Slug and Wedding Slug
     const [tenant, wedding] = await Promise.all([
       (prisma as any).reseller.findUnique({ where: { id: ctx.resellerId }, select: { slug: true } }),
-      (prisma as any).wedding.findFirst({ where: { id: weddingId, resellerId: ctx.resellerId }, select: { slug: true } })
+      (prisma as any).wedding.findFirst({ where: { id: weddingId, ...weddingScope(ctx) }, select: { slug: true, customerId: true } })
     ])
 
     if (!tenant) return { success: false, error: 'Tenant tidak ditemukan.' }
@@ -66,6 +66,8 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     await (prisma as any).media.create({
       data: {
         resellerId: ctx.resellerId,
+        // Media ikut pemilik undangan, supaya terlihat oleh pelanggan maupun resellernya
+        customerId: wedding.customerId ?? null,
         weddingId: weddingId,
         provider: 'supabase',
         fileUrl: publicUrl,
@@ -87,7 +89,7 @@ export async function deleteMediaAction(mediaId: string): Promise<ActionResult> 
     const ctx = await requireReseller()
     
     const media = await (prisma as any).media.findFirst({
-      where: { id: mediaId, resellerId: ctx.resellerId }
+      where: { id: mediaId, ...weddingScope(ctx) }
     })
     
     if (!media) return { success: false, error: 'Media tidak ditemukan.' }

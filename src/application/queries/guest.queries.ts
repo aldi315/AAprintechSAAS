@@ -1,6 +1,7 @@
 /**
  * APPLICATION QUERIES — Guest & RSVP Queries (reseller-scoped)
  */
+import type { WeddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 
 export interface GuestListItem {
@@ -36,7 +37,7 @@ export interface RsvpStats {
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 
 export async function getGuestsByReseller(
-  resellerId: string,
+  scope: WeddingScope,
   page = 1,
   perPage = 20,
   search = '',
@@ -44,7 +45,7 @@ export async function getGuestsByReseller(
 ): Promise<{ items: GuestListItem[]; total: number; totalPages: number }> {
   const skip = (page - 1) * perPage
   const where: any = {
-    wedding: { resellerId },
+    wedding: scope,
     ...(weddingId ? { weddingId } : {}),
     ...(search ? {
       OR: [
@@ -82,7 +83,7 @@ export async function getGuestsByReseller(
 }
 
 export async function getRsvpsByReseller(
-  resellerId: string,
+  scope: WeddingScope,
   filter: 'ALL' | 'ATTENDING' | 'NOT_ATTENDING' | 'MAYBE' = 'ALL',
   page = 1,
   perPage = 20,
@@ -90,7 +91,7 @@ export async function getRsvpsByReseller(
 ): Promise<{ items: RsvpListItem[]; total: number; totalPages: number; stats: RsvpStats }> {
   const skip = (page - 1) * perPage
   const where: any = {
-    wedding: { resellerId },
+    wedding: scope,
     ...(filter !== 'ALL' ? { attendance: filter } : {}),
     ...(search ? { guest: { guestName: { contains: search, mode: 'insensitive' } } } : {}),
   }
@@ -108,7 +109,7 @@ export async function getRsvpsByReseller(
     }),
     (prisma as any).rSVP.count({ where }),
     (prisma as any).rSVP.findMany({
-      where: { wedding: { resellerId } },
+      where: { wedding: scope },
       select: { attendance: true, totalGuest: true },
     }),
   ])

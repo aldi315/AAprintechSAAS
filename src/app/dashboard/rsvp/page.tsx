@@ -1,4 +1,4 @@
-import { requireReseller } from '@/lib/reseller-guard'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getRsvpsByReseller } from '@/application/queries/guest.queries'
 import { Card, CardContent } from '@/components/ui/card'
 import { StatCard } from '@/presentation/dashboard/components/ui/StatCard'
@@ -20,7 +20,7 @@ export default async function RsvpPage({ searchParams }: PageProps) {
   const filter = (sp.filter ?? 'ALL') as 'ALL' | 'ATTENDING' | 'NOT_ATTENDING' | 'MAYBE'
   const search = sp.search ?? ''
 
-  const { items, total, totalPages, stats } = await getRsvpsByReseller(ctx.resellerId, filter, page, 20, search)
+  const { items, total, totalPages, stats } = await getRsvpsByReseller(weddingScope(ctx), filter, page, 20, search)
 
   const filters = [
     { key: 'ALL', label: 'Semua' },
