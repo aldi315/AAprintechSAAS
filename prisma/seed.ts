@@ -7,11 +7,12 @@
  *
  * Jalankan: npm run db:seed
  */
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient, Prisma } from '@prisma/client'
 import { Pool } from 'pg'
 import { PrismaPg } from '@prisma/adapter-pg'
 import bcrypt from 'bcryptjs'
 import { nikahflixSchema, NIKAHFLIX_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/nikahflix'
+import { kencanaJawiSchema, KENCANA_JAWI_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/kencana-jawi'
 
 // Load env file for database credentials when run directly
 try {
@@ -72,7 +73,8 @@ async function main() {
   const categories = [
     { name: 'Elegant', slug: 'elegant' },
     { name: 'Modern', slug: 'modern' },
-    { name: 'Floral', slug: 'floral' }
+    { name: 'Floral', slug: 'floral' },
+    { name: 'Tradisional', slug: 'tradisional' },
   ]
 
   let categoryMap: Record<string, string> = {}
@@ -92,10 +94,12 @@ async function main() {
     { name: 'Modern Minimalist', categoryId: categoryMap['Modern'], price: 0, themeConfig: { version: 1, theme: { primaryColor: '#2D2D2D', secondaryColor: '#F8F8F8', accentColor: '#888888', backgroundColor: '#FFFFFF', textColor: '#111111', fontHeading: 'inter', fontScript: 'inter', fontBody: 'inter' }, sections: elegantRoseThemeConfig.sections } },
     { name: 'Floral Garden', categoryId: categoryMap['Floral'], price: 50000, themeConfig: { version: 1, theme: { primaryColor: '#7B9E87', secondaryColor: '#FDF6EC', accentColor: '#D4A853', backgroundColor: '#FAFAF7', textColor: '#2D2D2D', fontHeading: 'cormorant', fontScript: 'great-vibes', fontBody: 'lato' }, sections: elegantRoseThemeConfig.sections } },
     { name: 'Nikahflix', categoryId: categoryMap['Modern'], price: 50000, themeConfig: nikahflixSchema },
+    { name: 'Kencana Jawi', categoryId: categoryMap['Tradisional'], price: 50000, themeConfig: kencanaJawiSchema },
   ]
 
   let elegantRoseTemplate: { id: string } | null = null
   let nikahflixTemplate: { id: string } | null = null
+  let kencanaJawiTemplate: { id: string } | null = null
   for (const template of templates) {
     const exists = await prisma.template.findFirst({ where: { name: template.name } })
     if (!exists) {
@@ -103,6 +107,7 @@ async function main() {
       console.log(`✅ Template created: ${template.name}`)
       if (template.name === 'Elegant Rose') elegantRoseTemplate = t
       if (template.name === 'Nikahflix') nikahflixTemplate = t
+      if (template.name === 'Kencana Jawi') kencanaJawiTemplate = t
     } else {
       console.log(`⏩ Template exists: ${template.name}`)
       if (template.name === 'Elegant Rose') {
@@ -113,6 +118,10 @@ async function main() {
       if (template.name === 'Nikahflix') {
         nikahflixTemplate = exists
         await prisma.template.update({ where: { id: exists.id }, data: { themeConfig: nikahflixSchema as any } })
+      }
+      if (template.name === 'Kencana Jawi') {
+        kencanaJawiTemplate = exists
+        await prisma.template.update({ where: { id: exists.id }, data: { themeConfig: kencanaJawiSchema as unknown as Prisma.InputJsonValue } })
       }
     }
   }
@@ -271,6 +280,59 @@ async function main() {
     console.log(`✅ Nikahflix demo wedding created: /${nikahflixSlug}`)
   } else {
     console.log(`⏩ Nikahflix demo wedding exists (or template missing): /${nikahflixSlug}`)
+  }
+
+  // ─── Demo Wedding: Kencana Jawi ──────────────────────────────────────────
+  const kencanaSlug = 'raka-sekar-kencana'
+  const existingKencana = await prisma.wedding.findFirst({ where: { slug: kencanaSlug } })
+
+  if (!existingKencana && kencanaJawiTemplate) {
+    const wedding = await prisma.wedding.create({
+      data: {
+        resellerId: demoReseller.id,
+        slug: kencanaSlug,
+        brideName: 'Sekar Ayu Larasati',
+        groomName: 'Raka Pradipta',
+        timezone: 'Asia/Jakarta',
+        templateId: kencanaJawiTemplate.id,
+        status: 'PUBLISHED',
+        coverImage: KENCANA_JAWI_SAMPLE_IMAGES.hero,
+        metaTitle: 'Pawiwahan Raka & Sekar',
+        metaDescription: 'Dengan penuh syukur, kami mengundang Anda hadir di hari bahagia Raka & Sekar.',
+        gallery: [
+          { url: KENCANA_JAWI_SAMPLE_IMAGES.hero },
+          ...KENCANA_JAWI_SAMPLE_IMAGES.story.map((url) => ({ url })),
+          { url: KENCANA_JAWI_SAMPLE_IMAGES.closing },
+          { url: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?w=800' },
+        ],
+      },
+    })
+
+    await prisma.weddingEvent.createMany({
+      data: [
+        {
+          weddingId: wedding.id,
+          name: 'Akad Nikah',
+          startTime: new Date('2027-06-12T08:00:00+07:00'),
+          endTime: new Date('2027-06-12T10:00:00+07:00'),
+          location: 'Masjid Gedhe Kauman, Yogyakarta',
+          mapsUrl: 'https://maps.google.com/?q=Masjid+Gedhe+Kauman+Yogyakarta',
+        },
+        {
+          weddingId: wedding.id,
+          name: 'Resepsi',
+          startTime: new Date('2027-06-12T11:00:00+07:00'),
+          endTime: new Date('2027-06-12T14:00:00+07:00'),
+          location: 'Pendopo Agung, Jl. Malioboro, Yogyakarta',
+          mapsUrl: 'https://maps.google.com/?q=Malioboro+Yogyakarta',
+          dresscode: 'Batik / Kebaya',
+        },
+      ],
+    })
+
+    console.log(`✅ Kencana Jawi demo wedding created: /${kencanaSlug}`)
+  } else {
+    console.log(`⏩ Kencana Jawi demo wedding exists (or template missing): /${kencanaSlug}`)
   }
 
   console.log('✅ Seeding complete.')

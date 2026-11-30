@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { WIDGET_REGISTRY, WidgetType } from '../_widgets'
-import { Image as ImageIcon, Type, MoveVertical, Plus, Heart, Calendar, Clock, LayoutGrid, Gift, MailOpen, Search, BookOpen, Music, Clapperboard, ChevronDown, ChevronRight } from 'lucide-react'
+import { Image as ImageIcon, Type, MoveVertical, Plus, Heart, Calendar, Clock, LayoutGrid, Gift, MailOpen, Search, BookOpen, Music, Clapperboard, Quote, ChevronDown, ChevronRight } from 'lucide-react'
 
 // Simple icon map for now
 const ICONS: Record<string, React.ReactNode> = {
@@ -15,7 +15,8 @@ const ICONS: Record<string, React.ReactNode> = {
   MailOpen: <MailOpen className="w-5 h-5" />,
   BookOpen: <BookOpen className="w-5 h-5" />,
   Music: <Music className="w-5 h-5" />,
-  Clapperboard: <Clapperboard className="w-5 h-5" />
+  Clapperboard: <Clapperboard className="w-5 h-5" />,
+  Quote: <Quote className="w-5 h-5" />
 }
 
 export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) {
@@ -25,6 +26,7 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
     'Floral Garden': true,
     'Modern Minimalist': true,
     'Nikahflix': true,
+    'Kencana Jawi': true,
   })
 
   const filteredWidgets = Object.entries(WIDGET_REGISTRY).filter(([key, widget]) => {
@@ -44,7 +46,7 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
     },
     {
       name: 'Floral Garden',
-      items: filteredWidgets.filter(([key]) => !key.includes('_minimalist') && !key.includes('_nikahflix') && !generalKeys.includes(key))
+      items: filteredWidgets.filter(([key]) => !key.includes('_minimalist') && !key.includes('_nikahflix') && !key.includes('_kencana') && !generalKeys.includes(key))
     },
     {
       name: 'Modern Minimalist',
@@ -53,6 +55,10 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
     {
       name: 'Nikahflix',
       items: filteredWidgets.filter(([key]) => key.includes('_nikahflix'))
+    },
+    {
+      name: 'Kencana Jawi',
+      items: filteredWidgets.filter(([key]) => key.includes('_kencana'))
     }
   ]
 

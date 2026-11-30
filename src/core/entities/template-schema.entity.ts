@@ -62,6 +62,17 @@ export type SectionType =
   | 'rsvp_nikahflix'
   | 'gift_nikahflix'
   | 'closing_nikahflix'
+  // Kencana Jawi
+  | 'cover_kencana'
+  | 'hero_kencana'
+  | 'quote_kencana'
+  | 'couple_kencana'
+  | 'event_kencana'
+  | 'story_kencana'
+  | 'gallery_kencana'
+  | 'rsvp_kencana'
+  | 'gift_kencana'
+  | 'closing_kencana'
 
 // ─── Section Props — per-section configuration ─────────────────────────────────
 

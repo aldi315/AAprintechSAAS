@@ -32,6 +32,20 @@ import {
   ClosingNikahflixWidget, defaultClosingNikahflixProps,
 } from './nikahflix'
 
+// Kencana Jawi
+import {
+  CoverKencanaWidget, defaultCoverKencanaProps,
+  HeroKencanaWidget, defaultHeroKencanaProps,
+  QuoteKencanaWidget, defaultQuoteKencanaProps,
+  CoupleKencanaWidget, defaultCoupleKencanaProps,
+  EventKencanaWidget, defaultEventKencanaProps,
+  StoryKencanaWidget, defaultStoryKencanaProps,
+  GalleryKencanaWidget, defaultGalleryKencanaProps,
+  RsvpKencanaWidget, defaultRsvpKencanaProps,
+  GiftKencanaWidget, defaultGiftKencanaProps,
+  ClosingKencanaWidget, defaultClosingKencanaProps,
+} from './kencana-jawi'
+
 export type WidgetType = 
   // Base / Floral Garden
   | 'cover' | 'hero' | 'text' | 'spacer' | 'couple' | 'event' | 'countdown' | 'gallery' | 'gift' | 'music' | 'rsvp'
@@ -40,6 +54,9 @@ export type WidgetType =
   // Nikahflix
   | 'cover_nikahflix' | 'hero_nikahflix' | 'couple_nikahflix' | 'event_nikahflix' | 'gallery_nikahflix'
   | 'story_nikahflix' | 'rsvp_nikahflix' | 'gift_nikahflix' | 'closing_nikahflix'
+  // Kencana Jawi
+  | 'cover_kencana' | 'hero_kencana' | 'quote_kencana' | 'couple_kencana' | 'event_kencana'
+  | 'story_kencana' | 'gallery_kencana' | 'rsvp_kencana' | 'gift_kencana' | 'closing_kencana'
 
 export interface WidgetData {
   id: string
@@ -200,6 +217,67 @@ export const WIDGET_REGISTRY = {
     name: 'Penutup (Nikahflix)',
     component: ClosingNikahflixWidget,
     defaultProps: defaultClosingNikahflixProps,
+    icon: 'Type'
+  },
+  // --- KENCANA JAWI ---
+  cover_kencana: {
+    name: 'Cover (Kencana Jawi)',
+    component: CoverKencanaWidget,
+    defaultProps: defaultCoverKencanaProps,
+    icon: 'BookOpen'
+  },
+  hero_kencana: {
+    name: 'Hero Gapura (Kencana Jawi)',
+    component: HeroKencanaWidget,
+    defaultProps: defaultHeroKencanaProps,
+    icon: 'Image'
+  },
+  quote_kencana: {
+    name: 'Ayat / Kutipan (Kencana Jawi)',
+    component: QuoteKencanaWidget,
+    defaultProps: defaultQuoteKencanaProps,
+    icon: 'Quote'
+  },
+  couple_kencana: {
+    name: 'Mempelai (Kencana Jawi)',
+    component: CoupleKencanaWidget,
+    defaultProps: defaultCoupleKencanaProps,
+    icon: 'Heart'
+  },
+  event_kencana: {
+    name: 'Acara & Countdown (Kencana Jawi)',
+    component: EventKencanaWidget,
+    defaultProps: defaultEventKencanaProps,
+    icon: 'Calendar'
+  },
+  story_kencana: {
+    name: 'Kisah Kasih (Kencana Jawi)',
+    component: StoryKencanaWidget,
+    defaultProps: defaultStoryKencanaProps,
+    icon: 'BookOpen'
+  },
+  gallery_kencana: {
+    name: 'Galeri (Kencana Jawi)',
+    component: GalleryKencanaWidget,
+    defaultProps: defaultGalleryKencanaProps,
+    icon: 'LayoutGrid'
+  },
+  rsvp_kencana: {
+    name: 'RSVP & Ucapan (Kencana Jawi)',
+    component: RsvpKencanaWidget,
+    defaultProps: defaultRsvpKencanaProps,
+    icon: 'MailOpen'
+  },
+  gift_kencana: {
+    name: 'Amplop Digital (Kencana Jawi)',
+    component: GiftKencanaWidget,
+    defaultProps: defaultGiftKencanaProps,
+    icon: 'Gift'
+  },
+  closing_kencana: {
+    name: 'Penutup (Kencana Jawi)',
+    component: ClosingKencanaWidget,
+    defaultProps: defaultClosingKencanaProps,
     icon: 'Type'
   }
 }

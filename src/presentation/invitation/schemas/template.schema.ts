@@ -28,7 +28,9 @@ const SectionSchemaZod = z.object({
     'cover', 'hero', 'couple', 'event', 'countdown', 'gallery', 'rsvp', 'closing', 'text', 'spacer', 'gift', 'music',
     'cover_minimalist', 'hero_minimalist', 'couple_minimalist', 'event_minimalist', 'gallery_minimalist',
     'cover_nikahflix', 'hero_nikahflix', 'couple_nikahflix', 'event_nikahflix', 'gallery_nikahflix',
-    'story_nikahflix', 'rsvp_nikahflix', 'gift_nikahflix', 'closing_nikahflix'
+    'story_nikahflix', 'rsvp_nikahflix', 'gift_nikahflix', 'closing_nikahflix',
+    'cover_kencana', 'hero_kencana', 'quote_kencana', 'couple_kencana', 'event_kencana',
+    'story_kencana', 'gallery_kencana', 'rsvp_kencana', 'gift_kencana', 'closing_kencana',
   ]),
   enabled: z.boolean().default(true),
   props: z.record(z.string(), z.unknown()).default({}),

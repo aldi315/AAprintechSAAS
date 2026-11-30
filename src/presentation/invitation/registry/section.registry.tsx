@@ -141,6 +141,48 @@ const SECTION_REGISTRY: Record<string, SectionComponent> = {
     () => import('@/presentation/invitation/templates/nikahflix/ClosingSection').then((m) => m.ClosingSection),
     { loading: () => <SectionSkeleton />, ssr: true },
   ),
+
+  // --- KENCANA JAWI ---
+  'cover_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/CoverScreen').then((m) => m.CoverScreen),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'hero_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/HeroSection').then((m) => m.HeroSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'quote_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/QuoteSection').then((m) => m.QuoteSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'couple_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/CoupleSection').then((m) => m.CoupleSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'event_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/EventSection').then((m) => m.EventSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'story_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/StorySection').then((m) => m.StorySection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'gallery_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/GallerySection').then((m) => m.GallerySection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'rsvp_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/RSVPSection').then((m) => m.RSVPSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'gift_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/GiftSection').then((m) => m.GiftSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'closing_kencana': dynamic(
+    () => import('@/presentation/invitation/templates/kencana-jawi/ClosingSection').then((m) => m.ClosingSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
 }
 
 export function resolveSection(type: string): SectionComponent {
