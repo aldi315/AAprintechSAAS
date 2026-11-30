@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Proyek Remotion terpisah (punya package.json sendiri)
+    "konten-marketing/**",
   ]),
 ]);
 

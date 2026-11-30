@@ -1,0 +1,24 @@
+{
+  "name": "konten-marketing",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Video marketing aaprintech.com dibuat dengan Remotion",
+  "scripts": {
+    "dev": "remotion studio",
+    "render": "remotion render NikahflixPromo out/nikahflix-promo.mp4",
+    "still": "remotion still NikahflixPromo out/nikahflix-thumbnail.png --frame=260",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.540",
+    "@remotion/google-fonts": "4.0.540",
+    "@remotion/transitions": "4.0.540",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "remotion": "4.0.540"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "typescript": "^5"
+  }
+}
