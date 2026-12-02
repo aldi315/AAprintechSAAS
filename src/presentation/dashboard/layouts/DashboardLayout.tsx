@@ -1,5 +1,7 @@
 'use client'
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
+import { Plus } from 'lucide-react'
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { BackofficeTopbar } from '@/presentation/backoffice/BackofficeTopbar'
 import { Sidebar as DashboardSidebar } from './Sidebar'
 import { TrialBanner } from './TrialBanner'
 
@@ -14,14 +16,21 @@ interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children, userName, userEmail, resellerName, role, roleLabel, trialEndsAt }: DashboardLayoutProps) {
+  const isCustomer = role === 'MEMBER'
   return (
     <SidebarProvider>
-      <DashboardSidebar resellerName={resellerName} role={role} roleLabel={roleLabel} userName={userName} userEmail={userEmail} />
+      <DashboardSidebar role={role} roleLabel={roleLabel} />
 
-      <SidebarInset className="bg-background">
-        <SidebarTrigger className="fixed left-4 top-4 z-50 rounded-md border bg-card shadow-sm lg:hidden" />
+      <SidebarInset className="min-w-0 bg-background">
+        <BackofficeTopbar
+          userName={userName}
+          // Pelanggan tidak perlu melihat nama tenant (AA Printech / reseller) di bawah namanya
+          userEmail={isCustomer ? userEmail : (resellerName ?? userEmail)}
+          settingsHref={isCustomer ? undefined : '/dashboard/settings'}
+          action={{ label: 'Buat undangan', href: '/dashboard/weddings/new', icon: Plus }}
+        />
         {trialEndsAt && <TrialBanner endsAt={trialEndsAt} />}
-        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-10 pt-16 lg:px-10 lg:pt-8">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 lg:px-6">
           {children}
         </div>
       </SidebarInset>

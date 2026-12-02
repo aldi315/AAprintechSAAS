@@ -1,16 +1,18 @@
 'use client'
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
-import { AdminSidebar } from './AdminSidebar'
+import { Plus } from 'lucide-react'
 import { usePathname } from 'next/navigation'
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
+import { BackofficeTopbar } from '@/presentation/backoffice/BackofficeTopbar'
+import { AdminSidebar, type PaymentSummary } from './AdminSidebar'
 
 interface AdminLayoutProps {
   children: React.ReactNode
   userName?: string
   userEmail?: string
-  pageTitle?: string
+  payments: PaymentSummary
 }
 
-export function AdminLayout({ children, userName, userEmail }: AdminLayoutProps) {
+export function AdminLayout({ children, userName, userEmail, payments }: AdminLayoutProps) {
   const pathname = usePathname()
 
   // Editor template memakai layar penuh tanpa sidebar
@@ -20,10 +22,20 @@ export function AdminLayout({ children, userName, userEmail }: AdminLayoutProps)
 
   return (
     <SidebarProvider>
-      <AdminSidebar userName={userName} userEmail={userEmail} />
-      <SidebarInset className="bg-background">
-        <SidebarTrigger className="fixed left-4 top-4 z-50 rounded-md border bg-card shadow-sm lg:hidden" />
-        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-10 pt-16 lg:px-10 lg:pt-8">
+      <AdminSidebar payments={payments} />
+      <SidebarInset className="min-w-0 bg-background">
+        <BackofficeTopbar
+          userName={userName ?? 'Administrator'}
+          userEmail={userEmail}
+          settingsHref="/admin/settings"
+          status={
+            payments.unpaidCount > 0
+              ? { label: `${payments.unpaidCount} undangan menunggu pembayaran`, tone: 'warning', href: '/admin/invitations' }
+              : { label: 'Semua pembayaran lunas', tone: 'ok' }
+          }
+          action={{ label: 'Tambah pengguna', href: '/admin/users', icon: Plus }}
+        />
+        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 lg:px-6">
           {children}
         </div>
       </SidebarInset>

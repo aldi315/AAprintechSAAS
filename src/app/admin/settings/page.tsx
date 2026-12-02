@@ -3,6 +3,7 @@ import { authOptions } from '@/infrastructure/auth/authOptions'
 import { prisma } from '@/lib/prisma'
 import { redirect } from 'next/navigation'
 import { AdminSettingsView } from './_components/AdminSettingsView'
+import { getDashboardTheme } from '@/lib/dashboard-theme'
 
 export default async function AdminSettingsPage() {
   const session = await getServerSession(authOptions)
@@ -32,5 +33,7 @@ export default async function AdminSettingsPage() {
     role: user.role ?? 'SUPER_ADMIN'
   }
 
-  return <AdminSettingsView adminReseller={adminReseller} adminUser={adminUser} />
+  const theme = await getDashboardTheme()
+
+  return <AdminSettingsView adminReseller={adminReseller} adminUser={adminUser} theme={theme} />
 }

@@ -3,49 +3,57 @@ import {
   LayoutDashboard, Building2, Palette, Image as ImageIcon,
   CreditCard, Activity, Settings, Heart, Users, Tags,
 } from 'lucide-react'
-import { BackofficeSidebar, type NavGroup } from '@/presentation/backoffice/BackofficeSidebar'
-
-interface AdminSidebarProps {
-  userName?: string
-  userEmail?: string
-}
+import { BackofficeSidebar, SidebarStatusCard, type NavGroup } from '@/presentation/backoffice/BackofficeSidebar'
 
 const menuGroups: NavGroup[] = [
   {
-    items: [{ href: '/admin', label: 'Dashboard', icon: LayoutDashboard }],
-  },
-  {
     label: 'Kelola',
     items: [
+      { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/admin/resellers', label: 'Reseller', icon: Building2 },
       { href: '/admin/invitations', label: 'Undangan', icon: Heart },
       { href: '/admin/templates', label: 'Template', icon: Palette },
       { href: '/admin/templates/categories', label: 'Kategori Template', icon: Tags },
       { href: '/admin/media', label: 'Media', icon: ImageIcon },
+      { href: '/admin/revenue', label: 'Pendapatan', icon: CreditCard },
+      { href: '/admin/activity', label: 'Log Aktivitas', icon: Activity },
     ],
   },
   {
-    label: 'Keuangan',
-    items: [{ href: '/admin/revenue', label: 'Pendapatan', icon: CreditCard }],
-  },
-  {
-    label: 'Lainnya',
+    label: 'Akun',
     items: [
-      { href: '/admin/activity', label: 'Log Aktivitas', icon: Activity },
       { href: '/admin/users', label: 'Pengguna', icon: Users },
       { href: '/admin/settings', label: 'Pengaturan', icon: Settings },
     ],
   },
 ]
 
-export function AdminSidebar({ userName, userEmail }: AdminSidebarProps) {
+export interface PaymentSummary {
+  paidCount: number
+  paidTotal: number
+  unpaidCount: number
+}
+
+export function AdminSidebar({ payments }: { payments: PaymentSummary }) {
+  const totalPaidInvitations = payments.paidCount + payments.unpaidCount
   return (
     <BackofficeSidebar
       groups={menuGroups}
       rootHref="/admin"
       badge="ADMIN"
-      userName={userName ?? 'Administrator'}
-      userEmail={userEmail}
+      footerNote="Kelola undangan digital, reseller, dan pelanggan dalam satu tempat."
+      statusCard={
+        <SidebarStatusCard
+          title="Status pembayaran"
+          value={payments.paidCount}
+          total={totalPaidInvitations}
+          unit="undangan lunas"
+          note={payments.unpaidCount > 0 ? `${payments.unpaidCount} menunggu konfirmasi` : 'Semua pembayaran beres'}
+          tone={payments.unpaidCount > 0 ? 'warning' : 'default'}
+          actionHref="/admin/invitations"
+          actionLabel="Konfirmasi pembayaran"
+        />
+      }
     />
   )
 }

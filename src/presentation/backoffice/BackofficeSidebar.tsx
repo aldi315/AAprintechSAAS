@@ -2,13 +2,11 @@
 import Link from 'next/link'
 import { useBranding } from '@/presentation/components/BrandingProvider'
 import { usePathname } from 'next/navigation'
-import { useTheme } from 'next-themes'
 import { signOut } from 'next-auth/react'
-import { ChevronLeft, ChevronRight, ExternalLink, LogOut, Moon, Sun, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LogOut, type LucideIcon } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
@@ -18,6 +16,7 @@ import {
   SidebarRail,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { cn } from '@/lib/utils'
 
 export type NavGroup = {
   /** Tanpa label: item tampil paling atas tanpa judul grup */
@@ -30,20 +29,32 @@ interface Props {
   /** Halaman utama area ini, hanya aktif bila path sama persis */
   rootHref: string
   badge: string
-  userName?: string
-  userEmail?: string
-  subtitle?: string
+  /** Kartu ringkas di bawah menu (mis. status pembayaran). Disembunyikan saat sidebar diciutkan. */
+  statusCard?: React.ReactNode
+  /** Kalimat pendek di kaki sidebar */
+  footerNote?: string
 }
+
+const itemClass = cn(
+  // Baris menu selebar sidebar, seperti referensi cms-display
+  'relative h-10 rounded-none px-6 text-[13.5px] font-medium text-sidebar-foreground/75 transition-colors',
+  'hover:bg-transparent hover:text-sidebar-accent-foreground',
+  // Aktif: gradasi aksen yang memudar ke kanan + garis penanda di tepi kiri
+  'data-active:bg-transparent data-active:bg-linear-to-r data-active:from-sidebar-accent data-active:to-transparent',
+  'data-active:font-semibold data-active:text-(--bo-nav-active) data-active:hover:text-(--bo-nav-active)',
+  'data-active:before:absolute data-active:before:left-0 data-active:before:top-1.5 data-active:before:bottom-1.5',
+  'data-active:before:w-[3px] data-active:before:rounded-r-full data-active:before:bg-(--bo-nav-active)',
+  'group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:data-active:before:hidden',
+)
 
 /**
  * Sidebar gelap untuk area admin & dashboard pengguna.
  * Warna diambil dari token --sidebar-* (cokelat espresso + emas).
  */
-export function BackofficeSidebar({ groups, rootHref, badge, userName, userEmail, subtitle }: Props) {
+export function BackofficeSidebar({ groups, rootHref, badge, statusCard, footerNote }: Props) {
   const pathname = usePathname()
   const { logoUrl } = useBranding()
-  const { setTheme, theme } = useTheme()
-  const { state, toggleSidebar } = useSidebar()
+  const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar()
   const collapsed = state === 'collapsed'
 
   // Hanya item dengan href paling spesifik yang aktif (mis. /admin/templates vs /admin/templates/categories)
@@ -53,16 +64,19 @@ export function BackofficeSidebar({ groups, rootHref, badge, userName, userEmail
     .flatMap((g) => g.items.map((i) => i.href))
     .filter(matches)
     .sort((a, b) => b.length - a.length)[0]
-  const isActive = (href: string) => href === activeHref
+
+  const closeOnMobile = () => {
+    if (isMobile) setOpenMobile(false)
+  }
 
   return (
-    <Sidebar collapsible="icon" className="border-r-0">
-      <SidebarHeader className="border-b border-sidebar-border px-4 py-5 group-data-[collapsible=icon]:px-2">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+      <SidebarHeader className="h-16 justify-center px-6 group-data-[collapsible=icon]:px-2">
         <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
-          <Link href={rootHref} className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden">
+          <Link href={rootHref} onClick={closeOnMobile} className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logoUrl} alt="AA Printech" className="h-5 w-auto max-w-[150px] object-contain object-left" />
-            <span className="shrink-0 rounded bg-sidebar-primary px-1.5 py-0.5 text-[10px] font-bold text-sidebar-primary-foreground">
+            <img src={logoUrl} alt="AA Printech" className="h-5 w-auto max-w-[140px] object-contain object-left" />
+            <span className="shrink-0 rounded-md bg-sidebar-primary/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-sidebar-primary ring-1 ring-sidebar-primary/30">
               {badge}
             </span>
           </Link>
@@ -70,31 +84,31 @@ export function BackofficeSidebar({ groups, rootHref, badge, userName, userEmail
             type="button"
             onClick={toggleSidebar}
             aria-label={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
-            className="ml-auto hidden h-7 w-7 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:inline-flex group-data-[collapsible=icon]:ml-0"
+            className="ml-auto hidden size-7 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/50 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground md:inline-flex group-data-[collapsible=icon]:ml-0"
           >
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+            {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
           </button>
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="gap-0 py-2">
+      <SidebarContent className="gap-0 py-3 group-data-[collapsible=icon]:px-2">
         {groups.map((group, idx) => (
-          <SidebarGroup key={group.label ?? idx} className="py-1.5">
+          <SidebarGroup key={group.label ?? idx} className="px-0 py-2.5">
             {group.label && (
-              <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/45">
+              <SidebarGroupLabel className="h-7 px-6 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/40">
                 {group.label}
               </SidebarGroupLabel>
             )}
-            <SidebarMenu className="gap-0.5">
+            <SidebarMenu className="gap-0">
               {group.items.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
-                    render={<Link href={item.href} />}
-                    isActive={isActive(item.href)}
+                    render={<Link href={item.href} onClick={closeOnMobile} />}
+                    isActive={item.href === activeHref}
                     tooltip={item.label}
-                    className="h-9 rounded-lg text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-active:bg-sidebar-primary data-active:font-semibold data-active:text-sidebar-primary-foreground data-active:hover:bg-sidebar-primary data-active:hover:text-sidebar-primary-foreground"
+                    className={itemClass}
                   >
-                    <item.icon />
+                    <item.icon className="size-4" />
                     <span>{item.label}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -102,46 +116,82 @@ export function BackofficeSidebar({ groups, rootHref, badge, userName, userEmail
             </SidebarMenu>
           </SidebarGroup>
         ))}
+
+        <SidebarGroup className="px-0 pt-0">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="Keluar"
+                onClick={() => signOut({ callbackUrl: '/login' })}
+                className={itemClass}
+              >
+                <LogOut className="size-4" />
+                <span>Keluar</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+
+        {/* Ikut ter-scroll agar tidak menutupi menu di layar pendek; mt-auto mendorongnya ke bawah */}
+        {(statusCard || footerNote) && (
+          <div className="mt-auto pt-4 group-data-[collapsible=icon]:hidden">
+            {statusCard && <div className="px-5 pb-5">{statusCard}</div>}
+            {footerNote && (
+              <div className="border-t border-sidebar-border px-6 pb-5 pt-4">
+                <p className="text-xs font-semibold text-sidebar-accent-foreground">AA Printech</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-sidebar-foreground/50">{footerNote}</p>
+              </div>
+            )}
+          </div>
+        )}
       </SidebarContent>
 
-      <SidebarFooter className="gap-3 border-t border-sidebar-border p-3">
-        <Link
-          href="/"
-          target="_blank"
-          className="flex items-center gap-2 rounded-md px-2 py-1 text-xs font-medium text-sidebar-foreground/70 hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
-        >
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-          <span className="group-data-[collapsible=icon]:hidden">Lihat website</span>
-        </Link>
-
-        <div className="flex items-center gap-2.5 group-data-[collapsible=icon]:flex-col">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">
-            {(userName ?? 'A').charAt(0).toUpperCase()}
-          </span>
-          <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-            <p className="truncate text-sm font-semibold text-sidebar-accent-foreground">{userName ?? 'Pengguna'}</p>
-            <p className="truncate text-xs text-sidebar-foreground/60">{subtitle ?? userEmail}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label="Ganti tema terang/gelap"
-            className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          >
-            <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-            <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-          </button>
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: '/login' })}
-            aria-label="Keluar"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
+  )
+}
+
+/** Kartu status di kaki sidebar — angka besar, keterangan, dan satu tombol aksi. */
+export function SidebarStatusCard({
+  title,
+  value,
+  total,
+  unit,
+  note,
+  tone = 'default',
+  actionHref,
+  actionLabel,
+}: {
+  title: string
+  value: number | string
+  total?: number | string
+  unit: string
+  note?: string
+  tone?: 'default' | 'warning'
+  actionHref?: string
+  actionLabel?: string
+}) {
+  return (
+    <div className="rounded-2xl bg-(--bo-side-card) p-4">
+      <p className="text-xs font-semibold text-sidebar-accent-foreground">{title}</p>
+      <p className="mt-2 flex items-baseline gap-1">
+        <span className="text-2xl font-bold tabular-nums text-sidebar-accent-foreground">{value}</span>
+        <span className="text-xs text-sidebar-foreground/60">
+          {total !== undefined && <>/ {total} </>}
+          {unit}
+        </span>
+      </p>
+      {note && (
+        <p className={cn('mt-1 text-[11px]', tone === 'warning' ? 'text-(--bo-side-warn)' : 'text-sidebar-foreground/70')}>{note}</p>
+      )}
+      {actionHref && actionLabel && (
+        <Link
+          href={actionHref}
+          className="mt-3 flex h-9 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground shadow-sm transition-[filter] hover:brightness-110"
+        >
+          {actionLabel}
+        </Link>
+      )}
+    </div>
   )
 }

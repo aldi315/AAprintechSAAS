@@ -3,50 +3,97 @@ import { ArrowRight, Plus, type LucideIcon } from 'lucide-react'
 
 export function PageHeader({ title, description, action }: { title: string; description?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+    <div className="dash-rise flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {action}
+      {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
     </div>
   )
 }
 
-export function StatTile({ label, value, icon: Icon, note }: { label: string; value: string | number; icon: LucideIcon; note?: string }) {
+const TILE_TONES = {
+  primary: 'bg-accent text-accent-foreground',
+  green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
+  orange: 'bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400',
+  blue: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-400',
+  violet: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400',
+}
+
+/** Kartu angka ringkas: ikon berwarna di kiri, label kecil, angka besar (seperti referensi). */
+export function StatTile({
+  label,
+  value,
+  icon: Icon,
+  note,
+  suffix,
+  tone = 'primary',
+  delay = 0,
+}: {
+  label: string
+  value: string | number
+  icon: LucideIcon
+  note?: string
+  /** teks kecil setelah angka, mis. "/ 12" */
+  suffix?: string
+  /** warna ikon; seperti referensi, tiap kartu boleh punya warna lembut sendiri */
+  tone?: keyof typeof TILE_TONES
+  delay?: number
+}) {
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-          <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-        </span>
+    <div
+      style={{ ['--delay' as string]: `${delay}ms` }}
+      className="dash-rise group flex items-center gap-4 rounded-2xl bg-card p-4 ring-1 ring-black/[0.04] shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:ring-white/[0.06] transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-foreground/5 sm:p-5"
+    >
+      <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${TILE_TONES[tone]}`}>
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="mt-0.5 flex items-baseline gap-1 truncate text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+          {value}
+          {suffix && <span className="text-xs font-normal text-muted-foreground">{suffix}</span>}
+        </p>
+        {note && <p className="truncate text-xs font-medium text-(--bo-link)">{note}</p>}
       </div>
-      <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-foreground">{value}</p>
-      {note && <p className="mt-1 text-xs font-medium text-[#A6720F] dark:text-[#E2B21C]">{note}</p>}
     </div>
   )
 }
 
 export function Panel({
   title,
+  description,
   href,
   linkLabel = 'Semua',
+  action,
   className = '',
+  delay = 0,
   children,
 }: {
   title: string
+  description?: string
   href?: string
   linkLabel?: string
+  /** Kontrol di kanan judul (mis. tab rentang waktu) */
+  action?: React.ReactNode
   className?: string
+  delay?: number
   children: React.ReactNode
 }) {
   return (
-    <section className={`flex flex-col rounded-xl border border-border bg-card ${className}`}>
-      <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
-        <h2 className="font-semibold text-foreground">{title}</h2>
-        {href && (
-          <Link href={href} className="inline-flex items-center gap-1 text-sm font-semibold text-[#A6720F] hover:underline dark:text-[#E2B21C]">
+    <section
+      style={{ ['--delay' as string]: `${delay}ms` }}
+      className={`dash-rise flex min-w-0 flex-col rounded-2xl bg-card ring-1 ring-black/[0.04] shadow-[0_1px_2px_rgba(16,24,40,0.04)] dark:ring-white/[0.06] ${className}`}
+    >
+      <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
+        <div className="min-w-0">
+          <h2 className="font-semibold text-foreground">{title}</h2>
+          {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+        </div>
+        {action}
+        {href && !action && (
+          <Link href={href} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-(--bo-link) hover:underline">
             {linkLabel}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
