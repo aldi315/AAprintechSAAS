@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
-import { supabaseServerClient, BUCKET_NAME } from '@/infrastructure/storage/supabase'
+import { saveFile, STORAGE_PROVIDER } from '@/infrastructure/storage/files'
+import { removeMediaFile } from '@/infrastructure/storage/media'
 import { v4 as uuidv4 } from 'uuid'
 import path from 'path'
 
@@ -35,32 +36,9 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     if (!wedding) return { success: false, error: 'Wedding tidak ditemukan atau tidak berhak diakses.' }
 
     const ext = path.extname(file.name) || (file.type === 'image/webp' ? '.webp' : '.jpg')
-    const randomName = uuidv4()
-    
-    // Path: resellerSlug/weddingSlug/gallery/random.webp
-    const storagePath = `${tenant.slug}/${wedding.slug}/gallery/${randomName}${ext}`
-
-    // Upload to Supabase
-    const buffer = Buffer.from(await file.arrayBuffer())
-    
-    const { data: uploadData, error: uploadError } = await supabaseServerClient
-      .storage
-      .from(BUCKET_NAME)
-      .upload(storagePath, buffer, {
-        contentType: file.type,
-        upsert: false
-      })
-
-    if (uploadError) {
-      console.error('Supabase Upload Error:', uploadError)
-      return { success: false, error: 'Gagal mengunggah file ke storage.' }
-    }
-
-    // Get public URL
-    const { data: { publicUrl } } = supabaseServerClient
-      .storage
-      .from(BUCKET_NAME)
-      .getPublicUrl(storagePath)
+    // Bucket datar (tanpa folder): prefix slug tenant & undangan agar mudah ditelusuri
+    const filename = `${tenant.slug}-${wedding.slug}-${uuidv4()}${ext}`
+    const publicUrl = await saveFile(filename, Buffer.from(await file.arrayBuffer()), file.type)
 
     // Save to Prisma
     await (prisma as any).media.create({
@@ -69,7 +47,7 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
         // Media ikut pemilik undangan, supaya terlihat oleh pelanggan maupun resellernya
         customerId: wedding.customerId ?? null,
         weddingId: weddingId,
-        provider: 'supabase',
+        provider: STORAGE_PROVIDER,
         fileUrl: publicUrl,
         fileType: file.type,
         size: file.size,
@@ -94,21 +72,10 @@ export async function deleteMediaAction(mediaId: string): Promise<ActionResult> 
     
     if (!media) return { success: false, error: 'Media tidak ditemukan.' }
 
-    // Parse path from fileUrl
-    // Format URL Supabase public: https://<project>.supabase.co/storage/v1/object/public/<bucket>/<path>
-    const urlParts = media.fileUrl.split(`/public/${BUCKET_NAME}/`)
-    if (urlParts.length === 2 && media.provider === 'supabase') {
-      const storagePath = urlParts[1]
-      
-      const { error: deleteError } = await supabaseServerClient
-        .storage
-        .from(BUCKET_NAME)
-        .remove([storagePath])
-        
-      if (deleteError) {
-        console.error('Supabase Delete Error:', deleteError)
-        return { success: false, error: 'Gagal menghapus file di storage.' }
-      }
+    // File fisik dihapus sesuai provider (Garage/lokal/Supabase lama)
+    const removed = await removeMediaFile(media)
+    if (!removed && media.provider !== 'supabase') {
+      return { success: false, error: 'Gagal menghapus file di storage.' }
     }
 
     // Hapus dari Prisma

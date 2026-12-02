@@ -1,18 +1,32 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-// Always use service_role for server operations to bypass RLS and let our app's tenant guard handle isolation
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+/**
+ * Supabase Storage — hanya untuk media lama (provider 'supabase').
+ * Upload baru memakai infrastructure/storage/files (Garage / folder lokal).
+ *
+ * Client dibuat saat dibutuhkan: bila env Supabase tidak diisi, fungsi ini
+ * mengembalikan null alih-alih membuat modul gagal di-import.
+ */
+export const BUCKET_NAME = process.env.SUPABASE_BUCKET ?? 'undangandigital'
 
-if (!supabaseUrl || !supabaseServiceKey) {
-  throw new Error('Supabase environment variables are missing (URL or Service Role Key).')
+let client: SupabaseClient | null | undefined
+
+export function getSupabaseServerClient(): SupabaseClient | null {
+  if (client !== undefined) return client
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  // service_role untuk operasi server; isolasi tenant dijaga oleh guard aplikasi
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const configured = url && key && !url.includes('placeholder') && key !== 'build-placeholder'
+  client = configured ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null
+  return client
 }
 
-export const supabaseServerClient = createClient(supabaseUrl, supabaseServiceKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-  },
-})
-
-export const BUCKET_NAME = process.env.SUPABASE_BUCKET ?? 'undangandigital'
+/** Hapus file media lama dari Supabase. Return false bila gagal / tidak terkonfigurasi. */
+export async function removeSupabaseFile(fileUrl: string): Promise<boolean> {
+  const supabase = getSupabaseServerClient()
+  const [, storagePath] = fileUrl.split(`/public/${BUCKET_NAME}/`)
+  if (!supabase || !storagePath) return false
+  const { error } = await supabase.storage.from(BUCKET_NAME).remove([storagePath])
+  if (error) console.error('[removeSupabaseFile]', error)
+  return !error
+}

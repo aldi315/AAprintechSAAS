@@ -45,6 +45,12 @@ const s3 = S3_ENDPOINT
 // basename() mencegah path traversal (../) dari nama file input user.
 const safeName = (filename: string) => path.basename(filename)
 
+/** Nilai kolom Media.provider untuk file yang disimpan lewat modul ini */
+export const STORAGE_PROVIDER = s3 ? 's3' : 'local'
+
+/** Nama file dari URL publik yang dihasilkan saveFile (untuk deleteFile) */
+export const filenameFromUrl = (url: string) => safeName(decodeURIComponent(url.split('?')[0]))
+
 const publicUrl = (filename: string) =>
   s3 ? `${S3_PUBLIC_URL}/${filename}` : `${UPLOAD_PUBLIC_URL}/${filename}`
 
