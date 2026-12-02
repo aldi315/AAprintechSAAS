@@ -27,6 +27,7 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
     'Modern Minimalist': true,
     'Nikahflix': true,
     'Kencana Jawi': true,
+    'Spotiviw': true,
   })
 
   const filteredWidgets = Object.entries(WIDGET_REGISTRY).filter(([key, widget]) => {
@@ -46,7 +47,7 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
     },
     {
       name: 'Floral Garden',
-      items: filteredWidgets.filter(([key]) => !key.includes('_minimalist') && !key.includes('_nikahflix') && !key.includes('_kencana') && !generalKeys.includes(key))
+      items: filteredWidgets.filter(([key]) => !key.includes('_minimalist') && !key.includes('_nikahflix') && !key.includes('_kencana') && !key.includes('_spotiviw') && !generalKeys.includes(key))
     },
     {
       name: 'Modern Minimalist',
@@ -59,6 +60,10 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
     {
       name: 'Kencana Jawi',
       items: filteredWidgets.filter(([key]) => key.includes('_kencana'))
+    },
+    {
+      name: 'Spotiviw',
+      items: filteredWidgets.filter(([key]) => key.includes('_spotiviw'))
     }
   ]
 

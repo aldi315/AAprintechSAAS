@@ -73,6 +73,17 @@ export type SectionType =
   | 'rsvp_kencana'
   | 'gift_kencana'
   | 'closing_kencana'
+  // Spotiviw
+  | 'cover_spotiviw'
+  | 'hero_spotiviw'
+  | 'couple_spotiviw'
+  | 'event_spotiviw'
+  | 'story_spotiviw'
+  | 'gallery_spotiviw'
+  | 'rsvp_spotiviw'
+  | 'gift_spotiviw'
+  | 'closing_spotiviw'
+  | 'player_spotiviw'
 
 // ─── Section Props — per-section configuration ─────────────────────────────────
 

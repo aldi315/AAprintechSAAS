@@ -46,6 +46,20 @@ import {
   ClosingKencanaWidget, defaultClosingKencanaProps,
 } from './kencana-jawi'
 
+// Spotiviw
+import {
+  CoverSpotiviwWidget, defaultCoverSpotiviwProps,
+  HeroSpotiviwWidget, defaultHeroSpotiviwProps,
+  CoupleSpotiviwWidget, defaultCoupleSpotiviwProps,
+  EventSpotiviwWidget, defaultEventSpotiviwProps,
+  StorySpotiviwWidget, defaultStorySpotiviwProps,
+  GallerySpotiviwWidget, defaultGallerySpotiviwProps,
+  RsvpSpotiviwWidget, defaultRsvpSpotiviwProps,
+  GiftSpotiviwWidget, defaultGiftSpotiviwProps,
+  ClosingSpotiviwWidget, defaultClosingSpotiviwProps,
+  PlayerSpotiviwWidget, defaultPlayerSpotiviwProps,
+} from './spotiviw'
+
 export type WidgetType = 
   // Base / Floral Garden
   | 'cover' | 'hero' | 'text' | 'spacer' | 'couple' | 'event' | 'countdown' | 'gallery' | 'gift' | 'music' | 'rsvp'
@@ -57,6 +71,9 @@ export type WidgetType =
   // Kencana Jawi
   | 'cover_kencana' | 'hero_kencana' | 'quote_kencana' | 'couple_kencana' | 'event_kencana'
   | 'story_kencana' | 'gallery_kencana' | 'rsvp_kencana' | 'gift_kencana' | 'closing_kencana'
+  // Spotiviw
+  | 'cover_spotiviw' | 'hero_spotiviw' | 'couple_spotiviw' | 'event_spotiviw' | 'story_spotiviw'
+  | 'gallery_spotiviw' | 'rsvp_spotiviw' | 'gift_spotiviw' | 'closing_spotiviw' | 'player_spotiviw'
 
 export interface WidgetData {
   id: string
@@ -279,5 +296,67 @@ export const WIDGET_REGISTRY = {
     component: ClosingKencanaWidget,
     defaultProps: defaultClosingKencanaProps,
     icon: 'Type'
+  },
+
+  // --- SPOTIVIW ---
+  cover_spotiviw: {
+    name: 'Cover (Spotiviw)',
+    component: CoverSpotiviwWidget,
+    defaultProps: defaultCoverSpotiviwProps,
+    icon: 'Image'
+  },
+  hero_spotiviw: {
+    name: 'Now Playing & Countdown (Spotiviw)',
+    component: HeroSpotiviwWidget,
+    defaultProps: defaultHeroSpotiviwProps,
+    icon: 'Music'
+  },
+  couple_spotiviw: {
+    name: 'Mempelai (Spotiviw)',
+    component: CoupleSpotiviwWidget,
+    defaultProps: defaultCoupleSpotiviwProps,
+    icon: 'Users'
+  },
+  event_spotiviw: {
+    name: 'Waktu & Lokasi (Spotiviw)',
+    component: EventSpotiviwWidget,
+    defaultProps: defaultEventSpotiviwProps,
+    icon: 'Calendar'
+  },
+  story_spotiviw: {
+    name: 'Love Story Tracklist (Spotiviw)',
+    component: StorySpotiviwWidget,
+    defaultProps: defaultStorySpotiviwProps,
+    icon: 'Type'
+  },
+  gallery_spotiviw: {
+    name: 'Love Mix Galeri (Spotiviw)',
+    component: GallerySpotiviwWidget,
+    defaultProps: defaultGallerySpotiviwProps,
+    icon: 'Image'
+  },
+  rsvp_spotiviw: {
+    name: 'RSVP & Ucapan (Spotiviw)',
+    component: RsvpSpotiviwWidget,
+    defaultProps: defaultRsvpSpotiviwProps,
+    icon: 'MessageSquare'
+  },
+  gift_spotiviw: {
+    name: 'Digital Gift (Spotiviw)',
+    component: GiftSpotiviwWidget,
+    defaultProps: defaultGiftSpotiviwProps,
+    icon: 'Gift'
+  },
+  closing_spotiviw: {
+    name: 'Penutup & Live Streaming (Spotiviw)',
+    component: ClosingSpotiviwWidget,
+    defaultProps: defaultClosingSpotiviwProps,
+    icon: 'Type'
+  },
+  player_spotiviw: {
+    name: 'Mini Player & Navigasi (Spotiviw)',
+    component: PlayerSpotiviwWidget,
+    defaultProps: defaultPlayerSpotiviwProps,
+    icon: 'Music'
   }
 }

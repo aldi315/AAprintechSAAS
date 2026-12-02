@@ -13,6 +13,7 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import bcrypt from 'bcryptjs'
 import { nikahflixSchema, NIKAHFLIX_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/nikahflix'
 import { kencanaJawiSchema, KENCANA_JAWI_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/kencana-jawi'
+import { spotiviwSchema, SPOTIVIW_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/spotiviw'
 
 // Load env file for database credentials when run directly
 try {
@@ -95,11 +96,13 @@ async function main() {
     { name: 'Floral Garden', categoryId: categoryMap['Floral'], price: 50000, themeConfig: { version: 1, theme: { primaryColor: '#7B9E87', secondaryColor: '#FDF6EC', accentColor: '#D4A853', backgroundColor: '#FAFAF7', textColor: '#2D2D2D', fontHeading: 'cormorant', fontScript: 'great-vibes', fontBody: 'lato' }, sections: elegantRoseThemeConfig.sections } },
     { name: 'Nikahflix', categoryId: categoryMap['Modern'], price: 50000, themeConfig: nikahflixSchema },
     { name: 'Kencana Jawi', categoryId: categoryMap['Tradisional'], price: 50000, themeConfig: kencanaJawiSchema },
+    { name: 'Spotiviw', categoryId: categoryMap['Modern'], price: 50000, themeConfig: spotiviwSchema },
   ]
 
   let elegantRoseTemplate: { id: string } | null = null
   let nikahflixTemplate: { id: string } | null = null
   let kencanaJawiTemplate: { id: string } | null = null
+  let spotiviwTemplate: { id: string } | null = null
   for (const template of templates) {
     const exists = await prisma.template.findFirst({ where: { name: template.name } })
     if (!exists) {
@@ -108,6 +111,7 @@ async function main() {
       if (template.name === 'Elegant Rose') elegantRoseTemplate = t
       if (template.name === 'Nikahflix') nikahflixTemplate = t
       if (template.name === 'Kencana Jawi') kencanaJawiTemplate = t
+      if (template.name === 'Spotiviw') spotiviwTemplate = t
     } else {
       console.log(`⏩ Template exists: ${template.name}`)
       if (template.name === 'Elegant Rose') {
@@ -122,6 +126,10 @@ async function main() {
       if (template.name === 'Kencana Jawi') {
         kencanaJawiTemplate = exists
         await prisma.template.update({ where: { id: exists.id }, data: { themeConfig: kencanaJawiSchema as unknown as Prisma.InputJsonValue } })
+      }
+      if (template.name === 'Spotiviw') {
+        spotiviwTemplate = exists
+        await prisma.template.update({ where: { id: exists.id }, data: { themeConfig: spotiviwSchema as unknown as Prisma.InputJsonValue } })
       }
     }
   }
@@ -333,6 +341,54 @@ async function main() {
     console.log(`✅ Kencana Jawi demo wedding created: /${kencanaSlug}`)
   } else {
     console.log(`⏩ Kencana Jawi demo wedding exists (or template missing): /${kencanaSlug}`)
+  }
+
+  // ─── Demo Wedding: Spotiviw ──────────────────────────────────────────────
+  const spotiviwSlug = 'aulia-adit-spotiviw'
+  const existingSpotiviw = await prisma.wedding.findFirst({ where: { slug: spotiviwSlug } })
+
+  if (!existingSpotiviw && spotiviwTemplate) {
+    const wedding = await prisma.wedding.create({
+      data: {
+        resellerId: demoReseller.id,
+        slug: spotiviwSlug,
+        brideName: 'Natasya Aulia',
+        groomName: 'Aditia Lesmana',
+        timezone: 'Asia/Jakarta',
+        templateId: spotiviwTemplate.id,
+        status: 'PUBLISHED',
+        coverImage: SPOTIVIW_SAMPLE_IMAGES.cover,
+        metaTitle: 'The Wedding of Aulia & Adit',
+        metaDescription: 'Stream our love story — undangan pernikahan Aulia & Adit.',
+        gallery: SPOTIVIW_SAMPLE_IMAGES.gallery.map((url) => ({ url })),
+      },
+    })
+
+    await prisma.weddingEvent.createMany({
+      data: [
+        {
+          weddingId: wedding.id,
+          name: 'Akad Nikah',
+          startTime: new Date('2027-04-11T08:00:00+07:00'),
+          endTime: new Date('2027-04-11T09:30:00+07:00'),
+          location: 'Kediaman Mempelai Wanita, Jl. Melati No. 12, Bogor',
+          mapsUrl: 'https://maps.google.com/?q=Bogor',
+        },
+        {
+          weddingId: wedding.id,
+          name: 'Resepsi',
+          startTime: new Date('2027-04-11T10:00:00+07:00'),
+          endTime: new Date('2027-04-11T14:00:00+07:00'),
+          location: 'Kediaman Mempelai Wanita, Jl. Melati No. 12, Bogor',
+          mapsUrl: 'https://maps.google.com/?q=Bogor',
+          dresscode: 'Sage & Cream',
+        },
+      ],
+    })
+
+    console.log(`✅ Spotiviw demo wedding created: /${spotiviwSlug}`)
+  } else {
+    console.log(`⏩ Spotiviw demo wedding exists (or template missing): /${spotiviwSlug}`)
   }
 
   console.log('✅ Seeding complete.')

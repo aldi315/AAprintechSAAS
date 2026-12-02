@@ -183,6 +183,48 @@ const SECTION_REGISTRY: Record<string, SectionComponent> = {
     () => import('@/presentation/invitation/templates/kencana-jawi/ClosingSection').then((m) => m.ClosingSection),
     { loading: () => <SectionSkeleton />, ssr: true },
   ),
+
+  // --- SPOTIVIW ---
+  'cover_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/CoverScreen').then((m) => m.CoverScreen),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'hero_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/HeroSection').then((m) => m.HeroSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'couple_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/CoupleSection').then((m) => m.CoupleSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'event_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/EventSection').then((m) => m.EventSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'story_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/StorySection').then((m) => m.StorySection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'gallery_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/GallerySection').then((m) => m.GallerySection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'rsvp_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/RSVPSection').then((m) => m.RSVPSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'gift_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/GiftSection').then((m) => m.GiftSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'closing_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/ClosingSection').then((m) => m.ClosingSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'player_spotiviw': dynamic(
+    () => import('@/presentation/invitation/templates/spotiviw/MiniPlayer').then((m) => m.MiniPlayer),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
 }
 
 export function resolveSection(type: string): SectionComponent {
