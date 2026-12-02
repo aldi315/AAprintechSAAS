@@ -15,7 +15,7 @@ import {
 import { cn } from '@/lib/utils'
 
 export type TopbarStatus = { label: string; tone: 'ok' | 'warning' | 'neutral'; href?: string }
-export type TopbarAction = { label: string; href: string; icon?: LucideIcon }
+export type TopbarAction = { label: string; href: string; icon?: LucideIcon; newTab?: boolean }
 
 const TZ = 'Asia/Jakarta'
 
@@ -87,6 +87,7 @@ export function BackofficeTopbar({
         {action && (
           <Link
             href={action.href}
+            {...(action.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             className="hidden h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/25 transition-[filter] hover:brightness-105 sm:inline-flex"
           >
             {ActionIcon && <ActionIcon className="size-4" />}

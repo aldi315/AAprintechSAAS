@@ -1,5 +1,5 @@
 'use client'
-import { Plus } from 'lucide-react'
+import { Globe } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 import { BackofficeTopbar } from '@/presentation/backoffice/BackofficeTopbar'
@@ -31,9 +31,9 @@ export function AdminLayout({ children, userName, userEmail, payments }: AdminLa
           status={
             payments.unpaidCount > 0
               ? { label: `${payments.unpaidCount} undangan menunggu pembayaran`, tone: 'warning', href: '/admin/invitations' }
-              : { label: 'Semua pembayaran lunas', tone: 'ok' }
+              : undefined
           }
-          action={{ label: 'Tambah pengguna', href: '/admin/users', icon: Plus }}
+          action={{ label: 'Lihat website', href: '/', icon: Globe, newTab: true }}
         />
         <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 lg:px-6">
           {children}
