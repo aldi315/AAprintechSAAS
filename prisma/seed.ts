@@ -99,7 +99,7 @@ async function main() {
     { name: 'Nikahflix', categoryId: categoryMap['Modern'], price: 50000, themeConfig: nikahflixSchema },
     { name: 'Kencana Jawi', categoryId: categoryMap['Tradisional'], price: 50000, themeConfig: kencanaJawiSchema },
     { name: 'Spotiviw', categoryId: categoryMap['Modern'], price: 50000, themeConfig: spotiviwSchema },
-    ...PREMIUM_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Premium'], price: 70000, themeConfig: t.schema })),
+    ...PREMIUM_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Premium'], price: 70000, themeConfig: t.schema, previewImage: t.previewImage })),
   ]
 
   let elegantRoseTemplate: { id: string } | null = null
@@ -141,7 +141,13 @@ async function main() {
         // Selaraskan schema, harga & kategori dengan definisi terbaru
         await prisma.template.update({
           where: { id: exists.id },
-          data: { themeConfig: template.themeConfig as unknown as Prisma.InputJsonValue, price: template.price, categoryId: template.categoryId },
+          data: {
+            themeConfig: template.themeConfig as unknown as Prisma.InputJsonValue,
+            price: template.price,
+            categoryId: template.categoryId,
+            // Isi gambar pratinjau hanya bila kosong, agar gambar yang diunggah admin tidak tertimpa
+            ...(!exists.previewImage && 'previewImage' in template ? { previewImage: template.previewImage } : {}),
+          },
         })
       }
     }

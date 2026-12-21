@@ -329,10 +329,18 @@ export function buildPremiumSchema(presetId: string): TemplateSchemaV1 {
   }
 }
 
-/** Daftar semua tema Premium untuk seed: nama, preset & schema */
+/** Gambar pratinjau katalog (dari situs aaprintech.com): 01–11 di 2025/03, 12–19 di 2025/05 */
+export function premiumPreviewImage(presetId: string) {
+  const n = presetId.replace('premium-', '')
+  const folder = Number(n) <= 11 ? '2025/03' : '2025/05'
+  return `https://aaprintech.com/wp-content/uploads/${folder}/premium${n}.jpg`
+}
+
+/** Daftar semua tema Premium untuk seed: nama, preset, schema & gambar pratinjau */
 export const PREMIUM_TEMPLATES = PREMIUM_PRESET_IDS.map((id, index) => ({
   presetId: id,
   index,
   name: `Premium ${id.replace('premium-', '')}`,
   schema: buildPremiumSchema(id),
+  previewImage: premiumPreviewImage(id),
 }))
