@@ -22,7 +22,8 @@ export function ClosingSection({ data, props }: SectionComponentProps) {
   const brideFamily = (props.brideFamily as string) || ''
   const alsoInviting = (props.alsoInviting as string) || ''
   const salam = (props.salam as string) ?? "Wassalamu'alaikum Warahmatullahi Wabarakatuh"
-  const imageUrl = (props.imageUrl as string) || data.coverImage || ''
+  const art = preset.art
+  const imageUrl = (props.imageUrl as string) || art?.closing || art?.section || data.coverImage || ''
   const footerText = (props.footerText as string) || `Undangan Pernikahan Digital oleh ${data.reseller.businessName}`
 
   return (
@@ -30,10 +31,10 @@ export function ClosingSection({ data, props }: SectionComponentProps) {
       <div className="relative px-5 py-16 overflow-hidden">
         {imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover scale-110 blur-[3px]" />
+          <img src={imageUrl} alt="" className={`absolute inset-0 w-full h-full object-cover ${art ? '' : 'scale-110 blur-[3px]'}`} />
         )}
-        <div className="absolute inset-0" style={{ backgroundColor: `${c.overlay}99` }} />
-        <div className="absolute inset-0 bg-black/30" />
+        <div className="absolute inset-0" style={{ backgroundColor: art ? `${c.dark}8C` : `${c.overlay}99` }} />
+        {!art && <div className="absolute inset-0 bg-black/30" />}
         <FadeInView variants={staggerContainer} className="relative max-w-md mx-auto">
           <motion.div variants={fadeUp} className="px-6 py-12 text-center border-b-2 backdrop-blur-[2px]" style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderColor: c.primary, borderRadius: preset.radius }}>
             <h2

@@ -8,6 +8,7 @@ import {
   Josefin_Sans, Inria_Serif, Oleo_Script_Swash_Caps, Lora, Italiana, Abhaya_Libre,
   Poltawski_Nowy, Playfair_Display, Bodoni_Moda, Great_Vibes, Nunito_Sans, Fleur_De_Leah, Abril_Fatface,
   Questrial, DM_Serif_Display, Old_Standard_TT, Kaushan_Script, Barlow_Condensed, Grey_Qo, Roboto_Condensed,
+  Philosopher, Tenor_Sans, Antic_Didone, Montserrat, Alegreya,
 } from 'next/font/google'
 import { cormorantGaramond } from '@/presentation/invitation/fonts/cormorant-garamond'
 
@@ -39,6 +40,13 @@ const kaushan = Kaushan_Script({ subsets: ['latin'], weight: ['400'], display: '
 const barlow = Barlow_Condensed({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap' })
 const greyQo = Grey_Qo({ subsets: ['latin'], weight: ['400'], display: 'swap' })
 const robotoCondensed = Roboto_Condensed({ subsets: ['latin'], weight: ['400', '500', '700'], display: 'swap' })
+
+// Tambahan untuk Luxury 01–16 & TOP #1
+const philosopher = Philosopher({ subsets: ['latin'], weight: ['400', '700'], display: 'swap' })
+const tenorSans = Tenor_Sans({ subsets: ['latin'], weight: ['400'], display: 'swap' })
+const anticDidone = Antic_Didone({ subsets: ['latin'], weight: ['400'], display: 'swap' })
+const montserrat = Montserrat({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap' })
+const alegreya = Alegreya({ subsets: ['latin'], weight: ['400', '500', '700'], display: 'swap' })
 
 const f = (font: { style: { fontFamily: string } }, fallback: string) => `${font.style.fontFamily}, ${fallback}`
 const SERIF = 'Georgia, serif'
@@ -75,6 +83,11 @@ export const PREMIUM_FONTS = {
   barlow: f(barlow, SANS),
   greyQo: f(greyQo, SCRIPT),
   robotoCondensed: f(robotoCondensed, SANS),
+  philosopher: f(philosopher, SERIF),
+  tenorSans: f(tenorSans, SANS),
+  anticDidone: f(anticDidone, SERIF),
+  montserrat: f(montserrat, SANS),
+  alegreya: f(alegreya, SERIF),
   times: '"Times New Roman", Times, serif',
 } as const
 

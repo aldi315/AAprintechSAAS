@@ -18,6 +18,7 @@ import {
 import { SidebarLayerItem } from './SidebarLayerItem'
 import { ImagePickerField } from './ImagePickerField'
 import { PREMIUM_PRESETS } from '@/presentation/invitation/templates/premium/presets'
+import { LUXURY_PRESETS } from '@/presentation/invitation/templates/luxury/presets'
 
 interface SidebarRightProps {
   sections: WidgetData[]
@@ -183,7 +184,7 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
         )
       }
 
-      // Preset gaya keluarga Premium (Premium 01–19)
+      // Preset gaya keluarga Premium (Premium 01–19, Luxury 01–16, TOP #1)
       if (key === 'preset' && type.endsWith('_premium')) {
         return (
           <select
@@ -191,9 +192,16 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
             onChange={e => handleChange(key, e.target.value)}
             className="w-full px-3 py-2 border border-input bg-background rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           >
-            {Object.values(PREMIUM_PRESETS).map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
+            <optgroup label="Premium">
+              {Object.values(PREMIUM_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Luxury & TOP">
+              {Object.values(LUXURY_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
           </select>
         )
       }

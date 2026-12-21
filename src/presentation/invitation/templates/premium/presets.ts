@@ -6,11 +6,28 @@
  * File ini murni data (tanpa next/font) agar aman diimpor oleh seed.
  */
 import type { PremiumFontKey } from './fonts'
+import { LUXURY_PRESETS } from '../luxury/presets'
 
-export type CoverStyle = 'gradient' | 'dark' | 'circle' | 'framed' | 'editorial' | 'floral'
+export type CoverStyle = 'gradient' | 'dark' | 'circle' | 'framed' | 'editorial' | 'floral' | 'art'
 export type CoupleStyle = 'card' | 'split' | 'arch'
 export type EventStyle = 'card' | 'side'
 export type Ornament = 'leaf' | 'floral' | 'none'
+
+/** Gambar lukisan latar (tema Luxury) — URL penuh */
+export interface PresetArt {
+  cover: string          // latar layar pembuka
+  section: string        // latar section umum
+  alt?: string           // latar section selang-seling (galeri, kutipan)
+  closing?: string       // latar penutup
+  tint: string           // lapisan warna di atas lukisan section (#RRGGBBAA)
+  coverTint?: string     // lapisan warna di atas lukisan cover
+  coverText: string      // warna teks cover
+  card: string           // latar kartu tamu di cover
+  cardText: string       // warna teks kartu tamu
+  namesColor: string     // warna nama mempelai di cover
+  guestColor: string     // warna nama tamu di kartu cover
+  coverDecor?: { src: string; at: 'top' | 'bottom' | 'center'; width?: string }[] // hiasan PNG di cover
+}
 
 export interface PremiumPreset {
   id: string
@@ -33,7 +50,10 @@ export interface PremiumPreset {
     darkText: string
     overlay: string   // warna lapisan foto cover
     frame?: string    // bingkai halaman (opsional)
+    button?: string   // latar tombol bila beda dari aksen
+    onButton?: string // teks tombol
   }
+  art?: PresetArt
   cover: CoverStyle
   couple: CoupleStyle
   event: EventStyle
@@ -170,5 +190,5 @@ export const PREMIUM_PRESETS: Record<string, PremiumPreset> = {
 export const PREMIUM_PRESET_IDS = Object.keys(PREMIUM_PRESETS)
 
 export function getPreset(id: unknown): PremiumPreset {
-  return PREMIUM_PRESETS[String(id)] ?? PREMIUM_PRESETS['premium-01']
+  return PREMIUM_PRESETS[String(id)] ?? LUXURY_PRESETS[String(id)] ?? PREMIUM_PRESETS['premium-01']
 }

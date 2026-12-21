@@ -153,8 +153,8 @@ export function PButton({ s, children, onClick, href, icon, variant = 'solid', c
   const { c, preset } = s
   const cls = `inline-flex items-center justify-center gap-2.5 px-6 py-3 text-[11px] font-bold uppercase tracking-[0.2em] transition-opacity hover:opacity-90 ${className}`
   const style = variant === 'solid'
-    ? { backgroundColor: c.primary, color: c.onPrimary, borderRadius: preset.buttonRadius }
-    : { border: `1px solid ${c.primary}`, color: c.primary, borderRadius: preset.buttonRadius }
+    ? { backgroundColor: c.button ?? c.primary, color: c.onButton ?? c.onPrimary, borderRadius: preset.buttonRadius }
+    : { border: `1px solid ${c.button ?? c.primary}`, color: c.button ?? c.primary, borderRadius: preset.buttonRadius }
   if (href) {
     return <a href={href} target="_blank" rel="noopener noreferrer" className={cls} style={style}>{icon}{children}</a>
   }
@@ -228,15 +228,32 @@ export function PSection({ s, tone = 'bg', className = '', dataPm, children }: {
   const color = tone === 'dark' ? c.darkText : c.text
   const frame = c.frame ? { boxShadow: `inset 10px 0 0 ${c.frame}, inset -10px 0 0 ${c.frame}` } : {}
   return (
-    <section data-pm={dataPm} className={`relative w-full px-6 py-16 ${className}`} style={{ backgroundColor: bg, color, fontFamily: font.body, ...frame }}>
+    <section data-pm={dataPm} className={`relative w-full px-6 py-16 ${className}`} style={{ backgroundColor: bg, color, fontFamily: font.body, ...frame, ...artBackground(s, tone) }}>
       {children}
     </section>
   )
 }
 
-/** true bila warna hex (#RGB/#RRGGBB) tergolong gelap — untuk memilih warna teks/ikon kontras */
+/**
+ * Lukisan latar section (tema Luxury): lapisan warna `tint` di atas gambar.
+ * tone 'alt' memakai art.alt, 'dark' memakai warna gelap preset semi-transparan.
+ */
+export function artBackground(s: PremiumStyle, tone: 'bg' | 'alt' | 'dark' = 'bg'): React.CSSProperties {
+  const art = s.preset.art
+  if (!art) return {}
+  const url = tone === 'alt' ? (art.alt || art.section) : art.section
+  if (!url) return {}
+  const tint = tone === 'dark' ? `${s.c.dark}D9` : art.tint
+  return {
+    backgroundImage: `linear-gradient(${tint}, ${tint}), url("${url}")`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  }
+}
+
+/** true bila warna hex (#RGB/#RRGGBB/#RRGGBBAA) tergolong gelap — untuk memilih warna teks/ikon kontras */
 export function isDark(color: string) {
-  const m = color.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+  const m = color.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})(?:[0-9a-f]{2})?$/i)
   if (!m) return false
   const h = m[1].length === 3 ? m[1].split('').map((x) => x + x).join('') : m[1]
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))

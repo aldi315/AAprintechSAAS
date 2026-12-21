@@ -165,6 +165,47 @@ export function CoverPanel({ props, groomName, brideName, dateText, guestName, i
     )
   }
 
+  if (preset.cover === 'art' && preset.art) {
+    const art = preset.art
+    const coverUrl = (props.artUrl as string) || art.cover
+    return (
+      <div className={`relative overflow-hidden ${className}`} style={{ backgroundColor: c.bg, fontFamily: font.body, color: art.coverText }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {coverUrl && <img src={coverUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+        {art.coverTint && <div className="absolute inset-0" style={{ backgroundColor: art.coverTint }} />}
+        {art.coverDecor?.map((d, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={i}
+            src={d.src}
+            alt=""
+            className={`absolute left-1/2 -translate-x-1/2 pointer-events-none ${d.at === 'top' ? 'top-0' : d.at === 'bottom' ? 'bottom-0' : 'top-1/2 -translate-y-1/2'}`}
+            style={{ width: d.width ?? '100%' }}
+          />
+        ))}
+        <div className="relative h-full flex flex-col items-center justify-center text-center px-6 py-16">
+          <motion.p {...fade(0)} className={`${t.label.length > 24 ? 'text-[26px] leading-tight max-w-[18rem]' : 'text-[13px] uppercase tracking-[0.12em]'}`} style={{ fontFamily: t.label.length > 24 ? font.eyebrow : font.title, color: t.label.length > 24 ? c.primary : undefined }}>{t.label}</motion.p>
+          <motion.div {...fade(0.3)}>
+            <Names
+              s={s}
+              groom={groomName}
+              bride={brideName}
+              className={preset.uppercaseNames ? 'text-[clamp(44px,15vw,64px)] mt-3 mb-3 max-w-[18rem] mx-auto' : 'text-[clamp(40px,12vw,52px)] mt-3 mb-3 whitespace-nowrap'}
+              color={art.namesColor}
+            />
+          </motion.div>
+          {t.tagline && <p className="text-[11px] uppercase tracking-[0.12em] mb-8" style={{ fontFamily: font.title }}>{t.tagline}</p>}
+          <motion.div {...fade(0.6)} className="w-full max-w-sm px-5 py-6 rounded-md" style={{ backgroundColor: art.card, color: art.cardText }}>
+            <p className="text-[13px]" style={{ fontFamily: font.body }}>{t.greeting}</p>
+            <p className="text-lg mt-2 capitalize" style={{ fontFamily: font.title, color: art.guestColor }}>{guestName || 'Tamu Undangan'}</p>
+            {t.note && <p className="text-[12px] mt-3">{t.note}</p>}
+            <PButton s={s} onClick={onOpen} icon={Icon.envelope} className="mt-6 min-w-[180px] !normal-case !tracking-normal !text-[12px] !font-normal">{t.buttonText}</PButton>
+          </motion.div>
+        </div>
+      </div>
+    )
+  }
+
   if (preset.cover === 'dark') {
     return (
       <div className={`relative overflow-hidden ${className}`} style={{ fontFamily: font.body }}>
