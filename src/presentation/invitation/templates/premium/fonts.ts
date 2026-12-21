@@ -5,10 +5,11 @@
  */
 import {
   Elsie, Elsie_Swash_Caps, El_Messiri, Nunito, Imperial_Script, Raleway, Cormorant, Cormorant_Upright,
-  Cormorant_Garamond, Josefin_Sans, Inria_Serif, Oleo_Script_Swash_Caps, Lora, Italiana, Abhaya_Libre,
+  Josefin_Sans, Inria_Serif, Oleo_Script_Swash_Caps, Lora, Italiana, Abhaya_Libre,
   Poltawski_Nowy, Playfair_Display, Bodoni_Moda, Great_Vibes, Nunito_Sans, Fleur_De_Leah, Abril_Fatface,
   Questrial, DM_Serif_Display, Old_Standard_TT, Kaushan_Script, Barlow_Condensed, Grey_Qo, Roboto_Condensed,
 } from 'next/font/google'
+import { cormorantGaramond } from '@/presentation/invitation/fonts/cormorant-garamond'
 
 const elsie = Elsie({ subsets: ['latin'], weight: ['400', '900'], display: 'swap' })
 const elsieSwash = Elsie_Swash_Caps({ subsets: ['latin'], weight: ['400', '900'], display: 'swap' })
@@ -18,7 +19,6 @@ const imperial = Imperial_Script({ subsets: ['latin'], weight: ['400'], display:
 const raleway = Raleway({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap' })
 const cormorant = Cormorant({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], display: 'swap' })
 const cormorantUpright = Cormorant_Upright({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap' })
-const cormorantGaramond = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], display: 'swap' })
 const josefin = Josefin_Sans({ subsets: ['latin'], weight: ['400', '600'], display: 'swap' })
 const inriaSerif = Inria_Serif({ subsets: ['latin'], weight: ['400', '700'], display: 'swap' })
 const oleo = Oleo_Script_Swash_Caps({ subsets: ['latin'], weight: ['400', '700'], display: 'swap' })

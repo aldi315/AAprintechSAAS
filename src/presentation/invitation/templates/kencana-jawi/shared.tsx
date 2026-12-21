@@ -4,11 +4,11 @@
  * Gaya "Jawa modern / dark luxury": latar sogan gelap, aksen emas (kencana),
  * ornamen gunungan & motif kawung yang digambar sebagai SVG orisinal.
  */
-import { Cormorant_Garamond, Pinyon_Script } from 'next/font/google'
+import { Pinyon_Script } from 'next/font/google'
+import { cormorantGaramond as cormorant } from '@/presentation/invitation/fonts/cormorant-garamond'
 import type { SectionComponentProps } from '@/presentation/invitation/registry/section.registry'
 
 // Font di-load di sini agar juga tersedia di editor & preview template
-const cormorant = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], display: 'swap' })
 const pinyon = Pinyon_Script({ subsets: ['latin'], weight: ['400'], display: 'swap' })
 
 export const KJ_GOLD = '#C9A45C'
