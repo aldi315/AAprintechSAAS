@@ -60,6 +60,20 @@ import {
   PlayerSpotiviwWidget, defaultPlayerSpotiviwProps,
 } from './spotiviw'
 
+// Premium 01–19
+import {
+  CoverPremiumWidget, defaultCoverPremiumProps,
+  CouplePremiumWidget, defaultCouplePremiumProps,
+  StoryPremiumWidget, defaultStoryPremiumProps,
+  GalleryPremiumWidget, defaultGalleryPremiumProps,
+  QuotePremiumWidget, defaultQuotePremiumProps,
+  EventPremiumWidget, defaultEventPremiumProps,
+  RsvpPremiumWidget, defaultRsvpPremiumProps,
+  GiftPremiumWidget, defaultGiftPremiumProps,
+  ClosingPremiumWidget, defaultClosingPremiumProps,
+  NavPremiumWidget, defaultNavPremiumProps,
+} from './premium'
+
 export type WidgetType = 
   // Base / Floral Garden
   | 'cover' | 'hero' | 'text' | 'spacer' | 'couple' | 'event' | 'countdown' | 'gallery' | 'gift' | 'music' | 'rsvp'
@@ -74,6 +88,8 @@ export type WidgetType =
   // Spotiviw
   | 'cover_spotiviw' | 'hero_spotiviw' | 'couple_spotiviw' | 'event_spotiviw' | 'story_spotiviw'
   | 'gallery_spotiviw' | 'rsvp_spotiviw' | 'gift_spotiviw' | 'closing_spotiviw' | 'player_spotiviw'
+  // Premium 01–19
+  | 'cover_premium' | 'couple_premium' | 'story_premium' | 'gallery_premium' | 'quote_premium' | 'event_premium' | 'rsvp_premium' | 'gift_premium' | 'closing_premium' | 'nav_premium'
 
 export interface WidgetData {
   id: string
@@ -358,5 +374,67 @@ export const WIDGET_REGISTRY = {
     component: PlayerSpotiviwWidget,
     defaultProps: defaultPlayerSpotiviwProps,
     icon: 'Music'
+  },
+
+  // --- PREMIUM 01–19 (gaya via props.preset) ---
+  cover_premium: {
+    name: 'Cover (Premium)',
+    component: CoverPremiumWidget,
+    defaultProps: defaultCoverPremiumProps,
+    icon: 'Image'
+  },
+  couple_premium: {
+    name: 'Mempelai (Premium)',
+    component: CouplePremiumWidget,
+    defaultProps: defaultCouplePremiumProps,
+    icon: 'Users'
+  },
+  story_premium: {
+    name: 'Love Story (Premium)',
+    component: StoryPremiumWidget,
+    defaultProps: defaultStoryPremiumProps,
+    icon: 'Type'
+  },
+  gallery_premium: {
+    name: 'Galeri (Premium)',
+    component: GalleryPremiumWidget,
+    defaultProps: defaultGalleryPremiumProps,
+    icon: 'Image'
+  },
+  quote_premium: {
+    name: 'Kutipan Ayat (Premium)',
+    component: QuotePremiumWidget,
+    defaultProps: defaultQuotePremiumProps,
+    icon: 'Type'
+  },
+  event_premium: {
+    name: 'Acara & Countdown (Premium)',
+    component: EventPremiumWidget,
+    defaultProps: defaultEventPremiumProps,
+    icon: 'Calendar'
+  },
+  rsvp_premium: {
+    name: 'Doa & Ucapan (Premium)',
+    component: RsvpPremiumWidget,
+    defaultProps: defaultRsvpPremiumProps,
+    icon: 'MessageSquare'
+  },
+  gift_premium: {
+    name: 'Hadiah Pernikahan (Premium)',
+    component: GiftPremiumWidget,
+    defaultProps: defaultGiftPremiumProps,
+    icon: 'Gift'
+  },
+  closing_premium: {
+    name: 'Penutup (Premium)',
+    component: ClosingPremiumWidget,
+    defaultProps: defaultClosingPremiumProps,
+    icon: 'Type'
+  },
+  nav_premium: {
+    name: 'Navigasi Bawah (Premium)',
+    component: NavPremiumWidget,
+    defaultProps: defaultNavPremiumProps,
+    icon: 'Type'
   }
 }

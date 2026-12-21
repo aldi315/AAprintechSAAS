@@ -33,6 +33,7 @@ const SectionSchemaZod = z.object({
     'story_kencana', 'gallery_kencana', 'rsvp_kencana', 'gift_kencana', 'closing_kencana',
     'cover_spotiviw', 'hero_spotiviw', 'couple_spotiviw', 'event_spotiviw', 'story_spotiviw',
     'gallery_spotiviw', 'rsvp_spotiviw', 'gift_spotiviw', 'closing_spotiviw', 'player_spotiviw',
+    'cover_premium', 'couple_premium', 'story_premium', 'gallery_premium', 'quote_premium', 'event_premium', 'rsvp_premium', 'gift_premium', 'closing_premium', 'nav_premium',
   ]),
   enabled: z.boolean().default(true),
   props: z.record(z.string(), z.unknown()).default({}),

@@ -14,6 +14,7 @@ import bcrypt from 'bcryptjs'
 import { nikahflixSchema, NIKAHFLIX_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/nikahflix'
 import { kencanaJawiSchema, KENCANA_JAWI_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/kencana-jawi'
 import { spotiviwSchema, SPOTIVIW_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/spotiviw'
+import { PREMIUM_TEMPLATES, premiumSampleImages } from '../src/presentation/invitation/schemas/default-templates/premium'
 
 // Load env file for database credentials when run directly
 try {
@@ -76,6 +77,7 @@ async function main() {
     { name: 'Modern', slug: 'modern' },
     { name: 'Floral', slug: 'floral' },
     { name: 'Tradisional', slug: 'tradisional' },
+    { name: 'Premium', slug: 'premium' },
   ]
 
   let categoryMap: Record<string, string> = {}
@@ -97,12 +99,14 @@ async function main() {
     { name: 'Nikahflix', categoryId: categoryMap['Modern'], price: 50000, themeConfig: nikahflixSchema },
     { name: 'Kencana Jawi', categoryId: categoryMap['Tradisional'], price: 50000, themeConfig: kencanaJawiSchema },
     { name: 'Spotiviw', categoryId: categoryMap['Modern'], price: 50000, themeConfig: spotiviwSchema },
+    ...PREMIUM_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Premium'], price: 70000, themeConfig: t.schema })),
   ]
 
   let elegantRoseTemplate: { id: string } | null = null
   let nikahflixTemplate: { id: string } | null = null
   let kencanaJawiTemplate: { id: string } | null = null
   let spotiviwTemplate: { id: string } | null = null
+  const premiumTemplateIds: Record<string, string> = {}
   for (const template of templates) {
     const exists = await prisma.template.findFirst({ where: { name: template.name } })
     if (!exists) {
@@ -112,6 +116,7 @@ async function main() {
       if (template.name === 'Nikahflix') nikahflixTemplate = t
       if (template.name === 'Kencana Jawi') kencanaJawiTemplate = t
       if (template.name === 'Spotiviw') spotiviwTemplate = t
+      if (template.name.startsWith('Premium ')) premiumTemplateIds[template.name] = t.id
     } else {
       console.log(`⏩ Template exists: ${template.name}`)
       if (template.name === 'Elegant Rose') {
@@ -130,6 +135,14 @@ async function main() {
       if (template.name === 'Spotiviw') {
         spotiviwTemplate = exists
         await prisma.template.update({ where: { id: exists.id }, data: { themeConfig: spotiviwSchema as unknown as Prisma.InputJsonValue } })
+      }
+      if (template.name.startsWith('Premium ')) {
+        premiumTemplateIds[template.name] = exists.id
+        // Selaraskan schema, harga & kategori dengan definisi terbaru
+        await prisma.template.update({
+          where: { id: exists.id },
+          data: { themeConfig: template.themeConfig as unknown as Prisma.InputJsonValue, price: template.price, categoryId: template.categoryId },
+        })
       }
     }
   }
@@ -389,6 +402,53 @@ async function main() {
     console.log(`✅ Spotiviw demo wedding created: /${spotiviwSlug}`)
   } else {
     console.log(`⏩ Spotiviw demo wedding exists (or template missing): /${spotiviwSlug}`)
+  }
+
+  // ─── Demo Wedding: Premium 01–19 ───────────────────────────────────────────
+  for (const t of PREMIUM_TEMPLATES) {
+    const n = t.presetId.replace('premium-', '')
+    const slug = `andy-zhea-premium${n}`
+    const templateId = premiumTemplateIds[t.name]
+    const exists = await prisma.wedding.findFirst({ where: { slug } })
+    if (exists || !templateId) {
+      console.log(`⏩ ${t.name} demo wedding exists (or template missing): /invitation/${slug}`)
+      continue
+    }
+    const img = premiumSampleImages(t.index)
+    const wedding = await prisma.wedding.create({
+      data: {
+        resellerId: demoReseller.id,
+        slug,
+        brideName: 'Fauziah Ratnasari',
+        groomName: 'Andy Hermawan',
+        timezone: 'Asia/Makassar',
+        templateId,
+        status: 'PUBLISHED',
+        coverImage: img.cover,
+        metaTitle: 'The Wedding of Andy & Fauziah',
+        metaDescription: `Undangan pernikahan Andy & Fauziah — tema ${t.name}.`,
+        gallery: img.gallery.map((url) => ({ url })),
+      },
+    })
+    await prisma.weddingEvent.createMany({
+      data: [
+        {
+          weddingId: wedding.id,
+          name: 'Akad Nikah',
+          startTime: new Date('2027-12-10T08:00:00+08:00'),
+          location: 'Masjid Raya Sabilal Muhtadin, Jl. Jend. Sudirman No. 1, Banjarmasin',
+          mapsUrl: 'https://maps.google.com/?q=Masjid+Raya+Sabilal+Muhtadin',
+        },
+        {
+          weddingId: wedding.id,
+          name: 'Acara Resepsi',
+          startTime: new Date('2027-12-12T10:00:00+08:00'),
+          location: 'Gedung Aula Kayuh Baimbai, Jl. Lambung Mangkurat, Banjarmasin',
+          mapsUrl: 'https://maps.google.com/?q=Banjarmasin',
+        },
+      ],
+    })
+    console.log(`✅ ${t.name} demo wedding created: /invitation/${slug}`)
   }
 
   console.log('✅ Seeding complete.')

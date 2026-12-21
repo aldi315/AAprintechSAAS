@@ -225,6 +225,48 @@ const SECTION_REGISTRY: Record<string, SectionComponent> = {
     () => import('@/presentation/invitation/templates/spotiviw/MiniPlayer').then((m) => m.MiniPlayer),
     { loading: () => <SectionSkeleton />, ssr: true },
   ),
+
+  // --- PREMIUM 01–19 (gaya via props.preset) ---
+  'cover_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/CoverScreen').then((m) => m.CoverScreen),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'couple_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/CoupleSection').then((m) => m.CoupleSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'story_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/StorySection').then((m) => m.StorySection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'gallery_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/GallerySection').then((m) => m.GallerySection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'quote_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/QuoteSection').then((m) => m.QuoteSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'event_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/EventSection').then((m) => m.EventSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'rsvp_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/RSVPSection').then((m) => m.RSVPSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'gift_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/GiftSection').then((m) => m.GiftSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'closing_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/ClosingSection').then((m) => m.ClosingSection),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
+  'nav_premium': dynamic(
+    () => import('@/presentation/invitation/templates/premium/BottomNav').then((m) => m.BottomNav),
+    { loading: () => <SectionSkeleton />, ssr: true },
+  ),
 }
 
 export function resolveSection(type: string): SectionComponent {

@@ -84,6 +84,17 @@ export type SectionType =
   | 'gift_spotiviw'
   | 'closing_spotiviw'
   | 'player_spotiviw'
+  // Premium 01–19 (satu keluarga komponen, gaya via props.preset)
+  | 'cover_premium'
+  | 'couple_premium'
+  | 'story_premium'
+  | 'gallery_premium'
+  | 'quote_premium'
+  | 'event_premium'
+  | 'rsvp_premium'
+  | 'gift_premium'
+  | 'closing_premium'
+  | 'nav_premium'
 
 // ─── Section Props — per-section configuration ─────────────────────────────────
 
