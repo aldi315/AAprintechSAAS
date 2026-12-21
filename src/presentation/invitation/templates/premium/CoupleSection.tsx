@@ -4,6 +4,7 @@
  *  card  : kartu bergaris aksen, foto bulat berhias ornamen
  *  split : foto sudut membulat, nama depan besar (font nama) + nama belakang
  *  arch  : foto lengkung tinggi dengan nama di bawahnya
+ *  text  : tanpa foto (tema Faceless) — ilustrasi pasangan opsional + nama & orang tua
  */
 import { motion } from 'framer-motion'
 import type { SectionComponentProps } from '@/presentation/invitation/registry/section.registry'
@@ -102,6 +103,18 @@ function ArchPerson({ s, p }: { s: PremiumStyle; p: Person }) {
   )
 }
 
+function TextPerson({ s, p }: { s: PremiumStyle; p: Person }) {
+  const { c, font, preset } = s
+  return (
+    <motion.div variants={fadeUp} className="text-center">
+      <h3 className={`text-[32px] leading-tight ${preset.uppercaseNames ? 'uppercase' : ''}`} style={{ fontFamily: font.names, color: c.primary, fontWeight: preset.titleWeight }}>{p.fullName}</h3>
+      <span className="block h-px w-16 mx-auto my-3" style={{ backgroundColor: c.primary }} />
+      <p className="text-sm leading-relaxed whitespace-pre-line">{p.parents}</p>
+      <Socials s={s} p={p} onDark={isDark(c.bg)} />
+    </motion.div>
+  )
+}
+
 export function CoupleSection({ data, props }: SectionComponentProps) {
   const s = resolveStyle(props)
   const { c, font, preset } = s
@@ -152,6 +165,16 @@ export function CoupleSection({ data, props }: SectionComponentProps) {
             <ArchPerson s={s} p={groom} />
             {amp}
             <ArchPerson s={s} p={bride} />
+          </div>
+        )}
+        {preset.couple === 'text' && (
+          <div className="space-y-6">
+            {preset.art?.coupleArt && (
+              <motion.img variants={fadeUp} src={preset.art.coupleArt.src} alt="" className="mx-auto h-auto mb-4" style={{ width: preset.art.coupleArt.width ?? '240px' }} />
+            )}
+            <TextPerson s={s} p={groom} />
+            {amp}
+            <TextPerson s={s} p={bride} />
           </div>
         )}
       </FadeInView>

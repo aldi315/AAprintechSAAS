@@ -17,6 +17,11 @@ import { spotiviwSchema, SPOTIVIW_SAMPLE_IMAGES } from '../src/presentation/invi
 import { PREMIUM_TEMPLATES, premiumSampleImages } from '../src/presentation/invitation/schemas/default-templates/premium'
 import { LUXURY_TEMPLATES } from '../src/presentation/invitation/schemas/default-templates/luxury'
 import { ADAT_TEMPLATES } from '../src/presentation/invitation/schemas/default-templates/adat'
+import { FLORAL_TEMPLATES, isFloralTemplateName } from '../src/presentation/invitation/schemas/default-templates/floral'
+import { MINIMALIST_TEMPLATES, isMinimalistTemplateName } from '../src/presentation/invitation/schemas/default-templates/minimalist'
+import { FACELESS_TEMPLATES, isFacelessTemplateName } from '../src/presentation/invitation/schemas/default-templates/faceless'
+import { WATERCOLOR_TEMPLATES, isWatercolorTemplateName } from '../src/presentation/invitation/schemas/default-templates/watercolor'
+import { ENGAGEMENT_TEMPLATES, isEngagementTemplateName } from '../src/presentation/invitation/schemas/default-templates/engagement'
 
 // Load env file for database credentials when run directly
 try {
@@ -82,6 +87,11 @@ async function main() {
     { name: 'Premium', slug: 'premium' },
     { name: 'Luxury', slug: 'luxury' },
     { name: 'Tema Adat', slug: 'tema-adat' },
+    { name: 'Minimalist', slug: 'minimalist' },
+    { name: 'Tanpa Foto', slug: 'tanpa-foto' },
+    { name: 'Watercolor', slug: 'watercolor' },
+    { name: 'Engagement', slug: 'engagement' },
+    { name: 'Anniversary', slug: 'anniversary' },
   ]
 
   let categoryMap: Record<string, string> = {}
@@ -106,9 +116,15 @@ async function main() {
     ...PREMIUM_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Premium'], price: 70000, themeConfig: t.schema, previewImage: t.previewImage })),
     ...LUXURY_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Luxury'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...ADAT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Tema Adat'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...FLORAL_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Floral'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...MINIMALIST_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Minimalist'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...FACELESS_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Tanpa Foto'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...WATERCOLOR_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...ENGAGEMENT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
   ]
-  // Template keluarga Premium/Luxury/Adat: schema, harga & kategori selalu diselaraskan
-  const isPresetFamily = (name: string) => name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ')
+  // Template keluarga Premium/Luxury/Adat/Floral/Minimalist/Faceless/Watercolor/Engagement: schema, harga & kategori selalu diselaraskan
+  const isPresetFamily = (name: string) =>
+    name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ') || isFloralTemplateName(name) || isMinimalistTemplateName(name) || isFacelessTemplateName(name) || isWatercolorTemplateName(name) || isEngagementTemplateName(name)
 
   let elegantRoseTemplate: { id: string } | null = null
   let nikahflixTemplate: { id: string } | null = null
@@ -418,8 +434,8 @@ async function main() {
     console.log(`⏩ Spotiviw demo wedding exists (or template missing): /${spotiviwSlug}`)
   }
 
-  // ─── Demo Wedding: Premium 01–19, Luxury 01–16, TOP #1 & Tema Adat ─────────
-  for (const t of [...PREMIUM_TEMPLATES, ...LUXURY_TEMPLATES, ...ADAT_TEMPLATES]) {
+  // ─── Demo Wedding: Premium, Luxury, TOP #1, Adat, Floral, Minimalist, Faceless, Watercolor & Engagement
+  for (const t of [...PREMIUM_TEMPLATES, ...LUXURY_TEMPLATES, ...ADAT_TEMPLATES, ...FLORAL_TEMPLATES, ...MINIMALIST_TEMPLATES, ...FACELESS_TEMPLATES, ...WATERCOLOR_TEMPLATES, ...ENGAGEMENT_TEMPLATES]) {
     const slug = t.presetId.startsWith('adat-')
       ? `andy-zhea-${t.presetId}`
       : `andy-zhea-${t.presetId.replace('-', '').replace('top01', 'top1')}`
@@ -430,6 +446,12 @@ async function main() {
       continue
     }
     const img = premiumSampleImages(t.index)
+    // Acara pasangan selain pernikahan (lamaran / ulang tahun pernikahan) memakai judul & acara sendiri
+    const kind = t.presetId.startsWith('engagement-')
+      ? { title: 'The Engagement of', desc: 'Undangan lamaran', events: [{ name: 'Acara Lamaran', at: '2027-12-12T10:00:00+08:00' }] }
+      : t.presetId.startsWith('anniversary-')
+        ? { title: 'Wedding Anniversary', desc: 'Undangan ulang tahun pernikahan', events: [{ name: 'Anniversary Celebration', at: '2027-12-26T18:30:00+08:00' }] }
+        : { title: 'The Wedding of', desc: 'Undangan pernikahan', events: [{ name: 'Akad Nikah', at: '2027-12-10T08:00:00+08:00' }, { name: 'Acara Resepsi', at: '2027-12-12T10:00:00+08:00' }] }
     const wedding = await prisma.wedding.create({
       data: {
         resellerId: demoReseller.id,
@@ -440,28 +462,27 @@ async function main() {
         templateId,
         status: 'PUBLISHED',
         coverImage: img.cover,
-        metaTitle: 'The Wedding of Andy & Fauziah',
-        metaDescription: `Undangan pernikahan Andy & Fauziah — tema ${t.name}.`,
+        metaTitle: `${kind.title} Andy & Fauziah`,
+        metaDescription: `${kind.desc} Andy & Fauziah — tema ${t.name}.`,
         gallery: img.gallery.map((url) => ({ url })),
       },
     })
     await prisma.weddingEvent.createMany({
-      data: [
-        {
-          weddingId: wedding.id,
-          name: 'Akad Nikah',
-          startTime: new Date('2027-12-10T08:00:00+08:00'),
-          location: 'Masjid Raya Sabilal Muhtadin, Jl. Jend. Sudirman No. 1, Banjarmasin',
-          mapsUrl: 'https://maps.google.com/?q=Masjid+Raya+Sabilal+Muhtadin',
-        },
-        {
-          weddingId: wedding.id,
-          name: 'Acara Resepsi',
-          startTime: new Date('2027-12-12T10:00:00+08:00'),
-          location: 'Gedung Aula Kayuh Baimbai, Jl. Lambung Mangkurat, Banjarmasin',
-          mapsUrl: 'https://maps.google.com/?q=Banjarmasin',
-        },
-      ],
+      data: kind.events.map((e) => e.name === 'Akad Nikah'
+        ? {
+            weddingId: wedding.id,
+            name: e.name,
+            startTime: new Date(e.at),
+            location: 'Masjid Raya Sabilal Muhtadin, Jl. Jend. Sudirman No. 1, Banjarmasin',
+            mapsUrl: 'https://maps.google.com/?q=Masjid+Raya+Sabilal+Muhtadin',
+          }
+        : {
+            weddingId: wedding.id,
+            name: e.name,
+            startTime: new Date(e.at),
+            location: 'Gedung Aula Kayuh Baimbai, Jl. Lambung Mangkurat, Banjarmasin',
+            mapsUrl: 'https://maps.google.com/?q=Banjarmasin',
+          }),
     })
     console.log(`✅ ${t.name} demo wedding created: /invitation/${slug}`)
   }

@@ -16,21 +16,23 @@ const NAV: { key: string; label: string; icon: React.ReactNode }[] = [
   { key: 'wishes', label: 'Wishes', icon: <path d="M21 12a8 8 0 01-11.8 7L4 20l1.1-4.6A8 8 0 1121 12zM9 11h6M9 14h4" /> },
 ]
 
-export function BottomNavBar({ themeColor, fontFamily, active, onNav, fixed = true }: {
+export function BottomNavBar({ themeColor, fontFamily, active, onNav, fixed = true, keys }: {
   themeColor: string
   fontFamily?: string
   active: string
   onNav: (key: string) => void
   fixed?: boolean
+  keys?: string[] // menu yang ditampilkan (default semua)
 }) {
+  const items = keys ? NAV.filter((n) => keys.includes(n.key)) : NAV
   return (
     <nav
       className={`${fixed ? 'fixed inset-x-0 bottom-3 z-40' : 'relative py-3'} mx-auto w-[calc(100%-1.5rem)] max-w-sm`}
       style={{ fontFamily }}
       aria-label="Navigasi undangan"
     >
-      <div className="grid grid-cols-5 rounded-xl bg-white px-1 py-2 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.35)]">
-        {NAV.map((n) => {
+      <div className="grid rounded-xl bg-white px-1 py-2 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.35)]" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        {items.map((n) => {
           const isActive = active === n.key
           return (
             <button
@@ -58,9 +60,14 @@ export function BottomNav({ props }: SectionComponentProps) {
   const themeColor = c.primary
   const [visible, setVisible] = useState(false)
   const [active, setActive] = useState('home')
+  const [keys, setKeys] = useState<string[]>()
 
   useEffect(() => {
-    const onOpen = () => setVisible(true)
+    const onOpen = () => {
+      // Sembunyikan menu untuk section yang tidak ada (mis. galeri pada tema tanpa foto)
+      setKeys(NAV.filter((n) => n.key === 'home' || document.querySelector(`[data-pm="${n.key}"]`)).map((n) => n.key))
+      setVisible(true)
+    }
     window.addEventListener('invitation-opened', onOpen)
     return () => window.removeEventListener('invitation-opened', onOpen)
   }, [])
@@ -101,7 +108,7 @@ export function BottomNav({ props }: SectionComponentProps) {
     <>
       {/* Ruang kosong agar footer tidak tertutup bilah navigasi */}
       <div className="h-24" style={{ backgroundColor: c.dark }} aria-hidden />
-      <BottomNavBar themeColor={themeColor} fontFamily={font.body} active={active} onNav={onNav} />
+      <BottomNavBar themeColor={themeColor} fontFamily={font.body} active={active} onNav={onNav} keys={keys} />
     </>
   )
 }

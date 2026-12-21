@@ -12,7 +12,7 @@ import type { PremiumPreset } from '@/presentation/invitation/templates/premium/
 import { premiumSectionProps } from './premium'
 
 export type SectionKey = keyof ReturnType<typeof premiumSectionProps>
-export type Overrides = Partial<Record<SectionKey, Record<string, unknown>>> & { storyEnabled?: boolean }
+export type Overrides = Partial<Record<SectionKey, Record<string, unknown>>> & { storyEnabled?: boolean; galleryEnabled?: boolean }
 
 /** Teks bersama semua tema Luxury */
 export const LUXURY_BASE: Overrides = {
@@ -162,7 +162,7 @@ export function buildArtSchema({ preset, index, shared, overrides, musicUrl, idS
       { id: `couple-${n}`, type: 'couple_premium', enabled: true, props: p('couple') },
       { id: `story-${n}`, type: 'story_premium', enabled: !!overrides.storyEnabled, props: p('story') },
       { id: `event-${n}`, type: 'event_premium', enabled: true, props: p('event') },
-      { id: `gallery-${n}`, type: 'gallery_premium', enabled: true, props: p('gallery') },
+      { id: `gallery-${n}`, type: 'gallery_premium', enabled: overrides.galleryEnabled ?? true, props: p('gallery') },
       { id: `quote-${n}`, type: 'quote_premium', enabled: true, props: p('quote') },
       { id: `rsvp-${n}`, type: 'rsvp_premium', enabled: true, props: p('rsvp') },
       { id: `gift-${n}`, type: 'gift_premium', enabled: true, props: p('gift') },

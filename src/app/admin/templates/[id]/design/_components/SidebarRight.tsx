@@ -20,6 +20,11 @@ import { ImagePickerField } from './ImagePickerField'
 import { PREMIUM_PRESETS } from '@/presentation/invitation/templates/premium/presets'
 import { LUXURY_PRESETS } from '@/presentation/invitation/templates/luxury/presets'
 import { ADAT_PRESETS } from '@/presentation/invitation/templates/adat/presets'
+import { FLORAL_PRESETS } from '@/presentation/invitation/templates/floral/presets'
+import { MINIMALIST_PRESETS } from '@/presentation/invitation/templates/minimalist/presets'
+import { FACELESS_PRESETS } from '@/presentation/invitation/templates/faceless/presets'
+import { WATERCOLOR_PRESETS } from '@/presentation/invitation/templates/watercolor/presets'
+import { ENGAGEMENT_PRESETS } from '@/presentation/invitation/templates/engagement/presets'
 
 interface SidebarRightProps {
   sections: WidgetData[]
@@ -205,6 +210,31 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
             </optgroup>
             <optgroup label="Tema Adat">
               {Object.values(ADAT_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Tema Floral">
+              {Object.values(FLORAL_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Tema Minimalist">
+              {Object.values(MINIMALIST_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Tema Tanpa Foto">
+              {Object.values(FACELESS_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Watercolor & Elegant">
+              {Object.values(WATERCOLOR_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Engagement & Anniversary">
+              {Object.values(ENGAGEMENT_PRESETS).map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </optgroup>
