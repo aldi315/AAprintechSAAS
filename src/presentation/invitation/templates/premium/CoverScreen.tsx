@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { SectionComponentProps } from '@/presentation/invitation/registry/section.registry'
 import { resolveStyle, nickname, formatDate, mainEvent, PButton, Icon, FloralCluster, type PremiumStyle, type Props } from './shared'
+import type { CoverDecor } from './presets'
 
 interface CoverPanelProps {
   props: Props
@@ -61,6 +62,26 @@ function GuestBlock({ s, t, guestName, light = true }: { s: PremiumStyle; t: Ret
       {t.note && <p className="text-[11px] mt-3 opacity-80">{t.note}</p>}
     </>
   )
+}
+
+/** Kelas posisi untuk hiasan cover tema art (Luxury/Adat) */
+const DECOR_POSITION: Record<CoverDecor['at'], string> = {
+  top: 'top-0 left-1/2 -translate-x-1/2',
+  bottom: 'bottom-0 left-1/2 -translate-x-1/2',
+  center: 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
+  'top-left': 'top-0 left-0',
+  'top-right': 'top-0 right-0',
+  'bottom-left': 'bottom-0 left-0',
+  'bottom-right': 'bottom-0 right-0',
+  fill: 'inset-0 w-full h-full object-fill',
+}
+
+/** Geser hiasan sudut keluar layar sebagian (mis. mandala Bali terpotong di sudut) */
+const DECOR_BLEED: Partial<Record<CoverDecor['at'], string>> = {
+  'top-left': '-translate-x-1/3 -translate-y-1/3',
+  'top-right': 'translate-x-1/3 -translate-y-1/3',
+  'bottom-left': '-translate-x-1/3 translate-y-1/3',
+  'bottom-right': 'translate-x-1/3 translate-y-1/3',
 }
 
 export function CoverPanel({ props, groomName, brideName, dateText, guestName, imageUrl, secondImageUrl, onOpen, className = '' }: CoverPanelProps) {
@@ -179,11 +200,14 @@ export function CoverPanel({ props, groomName, brideName, dateText, guestName, i
             key={i}
             src={d.src}
             alt=""
-            className={`absolute left-1/2 -translate-x-1/2 pointer-events-none ${d.at === 'top' ? 'top-0' : d.at === 'bottom' ? 'bottom-0' : 'top-1/2 -translate-y-1/2'}`}
-            style={{ width: d.width ?? '100%' }}
+            className={`absolute pointer-events-none max-w-none ${DECOR_POSITION[d.at]} ${d.bleed ? DECOR_BLEED[d.at] ?? '' : ''}`}
+            style={{ width: d.at === 'fill' ? undefined : d.width ?? '100%', opacity: d.opacity }}
           />
         ))}
         <div className="relative h-full flex flex-col items-center justify-center text-center px-6 py-16">
+          {art.coverEmblem && (
+            <motion.img {...fade(0)} src={art.coverEmblem.src} alt="" className="mb-5 h-auto" style={{ width: art.coverEmblem.width ?? '140px' }} />
+          )}
           <motion.p {...fade(0)} className={`${t.label.length > 24 ? 'text-[26px] leading-tight max-w-[18rem]' : 'text-[13px] uppercase tracking-[0.12em]'}`} style={{ fontFamily: t.label.length > 24 ? font.eyebrow : font.title, color: t.label.length > 24 ? c.primary : undefined }}>{t.label}</motion.p>
           <motion.div {...fade(0.3)}>
             <Names

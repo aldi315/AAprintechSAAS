@@ -8,7 +8,7 @@ import {
   Josefin_Sans, Inria_Serif, Oleo_Script_Swash_Caps, Lora, Italiana, Abhaya_Libre,
   Poltawski_Nowy, Playfair_Display, Bodoni_Moda, Great_Vibes, Nunito_Sans, Fleur_De_Leah, Abril_Fatface,
   Questrial, DM_Serif_Display, Old_Standard_TT, Kaushan_Script, Barlow_Condensed, Grey_Qo, Roboto_Condensed,
-  Philosopher, Tenor_Sans, Antic_Didone, Montserrat, Alegreya,
+  Philosopher, Tenor_Sans, Antic_Didone, Montserrat, Alegreya, Prata, Poppins,
 } from 'next/font/google'
 import { cormorantGaramond } from '@/presentation/invitation/fonts/cormorant-garamond'
 
@@ -47,6 +47,9 @@ const tenorSans = Tenor_Sans({ subsets: ['latin'], weight: ['400'], display: 'sw
 const anticDidone = Antic_Didone({ subsets: ['latin'], weight: ['400'], display: 'swap' })
 const montserrat = Montserrat({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap' })
 const alegreya = Alegreya({ subsets: ['latin'], weight: ['400', '500', '700'], display: 'swap' })
+// Tema Adat
+const prata = Prata({ subsets: ['latin'], weight: ['400'], display: 'swap' })
+const poppins = Poppins({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap' })
 
 const f = (font: { style: { fontFamily: string } }, fallback: string) => `${font.style.fontFamily}, ${fallback}`
 const SERIF = 'Georgia, serif'
@@ -88,6 +91,8 @@ export const PREMIUM_FONTS = {
   anticDidone: f(anticDidone, SERIF),
   montserrat: f(montserrat, SANS),
   alegreya: f(alegreya, SERIF),
+  prata: f(prata, SERIF),
+  poppins: f(poppins, SANS),
   times: '"Times New Roman", Times, serif',
 } as const
 

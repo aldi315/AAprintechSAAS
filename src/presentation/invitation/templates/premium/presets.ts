@@ -7,6 +7,7 @@
  */
 import type { PremiumFontKey } from './fonts'
 import { LUXURY_PRESETS } from '../luxury/presets'
+import { ADAT_PRESETS } from '../adat/presets'
 
 export type CoverStyle = 'gradient' | 'dark' | 'circle' | 'framed' | 'editorial' | 'floral' | 'art'
 export type CoupleStyle = 'card' | 'split' | 'arch'
@@ -26,7 +27,17 @@ export interface PresetArt {
   cardText: string       // warna teks kartu tamu
   namesColor: string     // warna nama mempelai di cover
   guestColor: string     // warna nama tamu di kartu cover
-  coverDecor?: { src: string; at: 'top' | 'bottom' | 'center'; width?: string }[] // hiasan PNG di cover
+  coverDecor?: CoverDecor[] // hiasan PNG/SVG di cover
+  coverEmblem?: { src: string; width?: string } // emblem di atas judul cover (mis. gunungan wayang)
+}
+
+/** Posisi hiasan cover; 'fill' membentang memenuhi layar (mis. bingkai motif) */
+export interface CoverDecor {
+  src: string
+  at: 'top' | 'bottom' | 'center' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'fill'
+  width?: string
+  opacity?: number
+  bleed?: boolean // hiasan sudut sebagian keluar layar
 }
 
 export interface PremiumPreset {
@@ -190,5 +201,5 @@ export const PREMIUM_PRESETS: Record<string, PremiumPreset> = {
 export const PREMIUM_PRESET_IDS = Object.keys(PREMIUM_PRESETS)
 
 export function getPreset(id: unknown): PremiumPreset {
-  return PREMIUM_PRESETS[String(id)] ?? LUXURY_PRESETS[String(id)] ?? PREMIUM_PRESETS['premium-01']
+  return PREMIUM_PRESETS[String(id)] ?? LUXURY_PRESETS[String(id)] ?? ADAT_PRESETS[String(id)] ?? PREMIUM_PRESETS['premium-01']
 }

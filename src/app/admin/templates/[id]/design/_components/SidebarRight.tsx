@@ -19,6 +19,7 @@ import { SidebarLayerItem } from './SidebarLayerItem'
 import { ImagePickerField } from './ImagePickerField'
 import { PREMIUM_PRESETS } from '@/presentation/invitation/templates/premium/presets'
 import { LUXURY_PRESETS } from '@/presentation/invitation/templates/luxury/presets'
+import { ADAT_PRESETS } from '@/presentation/invitation/templates/adat/presets'
 
 interface SidebarRightProps {
   sections: WidgetData[]
@@ -199,6 +200,11 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
             </optgroup>
             <optgroup label="Luxury & TOP">
               {Object.values(LUXURY_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Tema Adat">
+              {Object.values(ADAT_PRESETS).map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </optgroup>

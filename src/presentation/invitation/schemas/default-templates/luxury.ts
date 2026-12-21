@@ -8,13 +8,14 @@
  */
 import type { TemplateSchemaV1, SectionProps } from '@/core/entities/template-schema.entity'
 import { LUXURY_PRESETS, LUXURY_PRESET_IDS } from '@/presentation/invitation/templates/luxury/presets'
+import type { PremiumPreset } from '@/presentation/invitation/templates/premium/presets'
 import { premiumSectionProps } from './premium'
 
-type SectionKey = keyof ReturnType<typeof premiumSectionProps>
-type Overrides = Partial<Record<SectionKey, Record<string, unknown>>> & { storyEnabled?: boolean }
+export type SectionKey = keyof ReturnType<typeof premiumSectionProps>
+export type Overrides = Partial<Record<SectionKey, Record<string, unknown>>> & { storyEnabled?: boolean }
 
 /** Teks bersama semua tema Luxury */
-const LUXURY_BASE: Overrides = {
+export const LUXURY_BASE: Overrides = {
   cover: {
     label: 'The Wedding Of',
     tagline: 'We Invite You To Celebrate Our Wedding',
@@ -131,14 +132,18 @@ export function luxuryPreviewImage(presetId: string) {
 
 const asProps = (props: Record<string, unknown>) => props as SectionProps
 
-/** Bangun schema lengkap satu tema Luxury / TOP */
-export function buildLuxurySchema(presetId: string): TemplateSchemaV1 {
-  const preset = LUXURY_PRESETS[presetId] ?? LUXURY_PRESETS['luxury-01']
-  const index = Math.max(0, LUXURY_PRESET_IDS.indexOf(preset.id))
+/** Bangun schema lengkap tema berbasis preset art (Luxury, TOP, Adat) */
+export function buildArtSchema({ preset, index, shared, overrides, musicUrl, idSuffix }: {
+  preset: PremiumPreset
+  index: number
+  shared: Overrides
+  overrides: Overrides
+  musicUrl: string
+  idSuffix: string
+}): TemplateSchemaV1 {
   const base = premiumSectionProps(preset.id, index)
-  const o = LUXURY_TEXT_OVERRIDES[preset.id] ?? {}
-  const p = (k: SectionKey) => asProps({ ...base[k], ...(LUXURY_BASE[k] ?? {}), ...(o[k] ?? {}) })
-  const n = preset.id.replace('luxury-', 'l').replace('top-', 't')
+  const p = (k: SectionKey) => asProps({ ...base[k], ...(shared[k] ?? {}), ...(overrides[k] ?? {}) })
+  const n = idSuffix
 
   return {
     version: 1,
@@ -155,7 +160,7 @@ export function buildLuxurySchema(presetId: string): TemplateSchemaV1 {
     sections: [
       { id: `cover-${n}`, type: 'cover_premium', enabled: true, props: p('cover') },
       { id: `couple-${n}`, type: 'couple_premium', enabled: true, props: p('couple') },
-      { id: `story-${n}`, type: 'story_premium', enabled: !!o.storyEnabled, props: p('story') },
+      { id: `story-${n}`, type: 'story_premium', enabled: !!overrides.storyEnabled, props: p('story') },
       { id: `event-${n}`, type: 'event_premium', enabled: true, props: p('event') },
       { id: `gallery-${n}`, type: 'gallery_premium', enabled: true, props: p('gallery') },
       { id: `quote-${n}`, type: 'quote_premium', enabled: true, props: p('quote') },
@@ -163,9 +168,22 @@ export function buildLuxurySchema(presetId: string): TemplateSchemaV1 {
       { id: `gift-${n}`, type: 'gift_premium', enabled: true, props: p('gift') },
       { id: `closing-${n}`, type: 'closing_premium', enabled: true, props: p('closing') },
       { id: `nav-${n}`, type: 'nav_premium', enabled: true, props: p('nav') },
-      { id: `music-${n}`, type: 'music', enabled: true, props: asProps({ themeColor: preset.colors.button ?? preset.colors.primary, musicUrl: luxuryMusicUrl(preset.id), bottomOffset: 92 }) },
+      { id: `music-${n}`, type: 'music', enabled: true, props: asProps({ themeColor: preset.colors.button ?? preset.colors.primary, musicUrl, bottomOffset: 92 }) },
     ],
   }
+}
+
+/** Bangun schema lengkap satu tema Luxury / TOP */
+export function buildLuxurySchema(presetId: string): TemplateSchemaV1 {
+  const preset = LUXURY_PRESETS[presetId] ?? LUXURY_PRESETS['luxury-01']
+  return buildArtSchema({
+    preset,
+    index: Math.max(0, LUXURY_PRESET_IDS.indexOf(preset.id)),
+    shared: LUXURY_BASE,
+    overrides: LUXURY_TEXT_OVERRIDES[preset.id] ?? {},
+    musicUrl: luxuryMusicUrl(preset.id),
+    idSuffix: preset.id.replace('luxury-', 'l').replace('top-', 't'),
+  })
 }
 
 /** Daftar tema Luxury & TOP untuk seed: nama, harga, schema & gambar pratinjau */

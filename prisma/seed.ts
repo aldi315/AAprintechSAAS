@@ -16,6 +16,7 @@ import { kencanaJawiSchema, KENCANA_JAWI_SAMPLE_IMAGES } from '../src/presentati
 import { spotiviwSchema, SPOTIVIW_SAMPLE_IMAGES } from '../src/presentation/invitation/schemas/default-templates/spotiviw'
 import { PREMIUM_TEMPLATES, premiumSampleImages } from '../src/presentation/invitation/schemas/default-templates/premium'
 import { LUXURY_TEMPLATES } from '../src/presentation/invitation/schemas/default-templates/luxury'
+import { ADAT_TEMPLATES } from '../src/presentation/invitation/schemas/default-templates/adat'
 
 // Load env file for database credentials when run directly
 try {
@@ -80,6 +81,7 @@ async function main() {
     { name: 'Tradisional', slug: 'tradisional' },
     { name: 'Premium', slug: 'premium' },
     { name: 'Luxury', slug: 'luxury' },
+    { name: 'Tema Adat', slug: 'tema-adat' },
   ]
 
   let categoryMap: Record<string, string> = {}
@@ -103,9 +105,10 @@ async function main() {
     { name: 'Spotiviw', categoryId: categoryMap['Modern'], price: 50000, themeConfig: spotiviwSchema },
     ...PREMIUM_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Premium'], price: 70000, themeConfig: t.schema, previewImage: t.previewImage })),
     ...LUXURY_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Luxury'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...ADAT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Tema Adat'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
   ]
-  // Template keluarga Premium/Luxury: schema, harga & kategori selalu diselaraskan
-  const isPresetFamily = (name: string) => name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1'
+  // Template keluarga Premium/Luxury/Adat: schema, harga & kategori selalu diselaraskan
+  const isPresetFamily = (name: string) => name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ')
 
   let elegantRoseTemplate: { id: string } | null = null
   let nikahflixTemplate: { id: string } | null = null
@@ -415,9 +418,11 @@ async function main() {
     console.log(`⏩ Spotiviw demo wedding exists (or template missing): /${spotiviwSlug}`)
   }
 
-  // ─── Demo Wedding: Premium 01–19, Luxury 01–16 & TOP #1 ─────────────────────
-  for (const t of [...PREMIUM_TEMPLATES, ...LUXURY_TEMPLATES]) {
-    const slug = `andy-zhea-${t.presetId.replace('-', '').replace('top01', 'top1')}`
+  // ─── Demo Wedding: Premium 01–19, Luxury 01–16, TOP #1 & Tema Adat ─────────
+  for (const t of [...PREMIUM_TEMPLATES, ...LUXURY_TEMPLATES, ...ADAT_TEMPLATES]) {
+    const slug = t.presetId.startsWith('adat-')
+      ? `andy-zhea-${t.presetId}`
+      : `andy-zhea-${t.presetId.replace('-', '').replace('top01', 'top1')}`
     const templateId = premiumTemplateIds[t.name]
     const exists = await prisma.wedding.findFirst({ where: { slug } })
     if (exists || !templateId) {
