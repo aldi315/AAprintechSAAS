@@ -9,6 +9,7 @@ import { Eye, Pencil, ExternalLink, Trash2, Globe, GlobeLock, Loader2 } from 'lu
 import Link from 'next/link'
 import { Button } from "@/components/ui/button"
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
+import { invitationPath } from '@/lib/wedding-meta'
 
 interface Props {
   weddingId: string
@@ -48,7 +49,7 @@ export function WeddingActions({ weddingId, slug, status }: Props) {
       {/* Preview */}
       <Button variant="ghost" size="icon" asChild title="Preview">
         <a
-          href={`/${slug}`}
+          href={invitationPath(slug)}
           target="_blank"
           rel="noopener noreferrer"
         >

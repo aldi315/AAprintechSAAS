@@ -1,3 +1,4 @@
+import { joinNames } from '@/lib/event-kinds'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingsByReseller } from '@/application/queries/wedding.queries'
 import { getMediaByReseller } from '@/application/queries/media.queries'
@@ -28,7 +29,7 @@ export default async function MediaLibraryPage({ searchParams }: PageProps) {
       </div>
 
       {/* Uploader Section */}
-      <MediaUploader weddings={weddingsData.items.map(w => ({ id: w.id, label: `${w.brideName} & ${w.groomName} (/${w.slug})` }))} />
+      <MediaUploader weddings={weddingsData.items.map(w => ({ id: w.id, label: `${joinNames(w.groomName, w.brideName)} (/${w.slug})` }))} />
 
       {/* Media Grid Section */}
       <div>

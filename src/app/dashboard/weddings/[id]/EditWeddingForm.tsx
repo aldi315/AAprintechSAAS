@@ -6,6 +6,8 @@ import { Input, Textarea } from '@/presentation/dashboard/components/ui/Input'
 import { Button } from '@/presentation/dashboard/components/ui/Button'
 import { Card } from '@/presentation/dashboard/components/ui/Card'
 import type { WeddingDetail } from '@/application/queries/wedding.queries'
+import { SlugField } from '../new/SlugField'
+import { eventKindOf } from '@/lib/event-kinds'
 
 interface Props {
   wedding: WeddingDetail
@@ -17,6 +19,10 @@ export function EditWeddingForm({ wedding, templates }: Props) {
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [brideName, setBrideName] = useState(wedding.brideName)
+  const [groomName, setGroomName] = useState(wedding.groomName)
+  const kind = eventKindOf(wedding.template?.name)
+  const [slug, setSlug] = useState(wedding.slug)
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -40,11 +46,13 @@ export function EditWeddingForm({ wedding, templates }: Props) {
     <Card>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input name="brideName" label="Nama Mempelai Wanita" defaultValue={wedding.brideName} required />
-          <Input name="groomName" label="Nama Mempelai Pria" defaultValue={wedding.groomName} required />
+          <Input name="groomName" label={kind.nameLabel} value={groomName} onChange={(e) => setGroomName(e.target.value)} required />
+          {kind.single
+            ? <input type="hidden" name="brideName" value="" />
+            : <Input name="brideName" label={kind.name2Label} value={brideName} onChange={(e) => setBrideName(e.target.value)} required />}
         </div>
 
-        <Input name="slug" label="Slug URL" defaultValue={wedding.slug} helperText="URL: domain.com/slug" />
+        <SlugField groomName={groomName} brideName={kind.single ? '' : brideName} value={slug} onChange={(s) => setSlug(s)} excludeId={wedding.id} />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input name="coverImage" label="Cover Image URL" defaultValue={wedding.coverImage ?? ''} />
@@ -57,10 +65,16 @@ export function EditWeddingForm({ wedding, templates }: Props) {
         </div>
 
         <hr className="border-slate-100" />
-        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">SEO & Social Sharing</p>
-
-        <Input name="metaTitle" label="Meta Title" defaultValue={wedding.metaTitle ?? ''} helperText="Judul saat dibagikan via WhatsApp" />
-        <Input name="metaDescription" label="Meta Description" defaultValue={wedding.metaDescription ?? ''} helperText="Deskripsi saat dibagikan via WhatsApp" />
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">SEO & Social Sharing</p>
+          <p className="text-xs text-slate-500">Dibuat otomatis dari nama mempelai setiap kali disimpan.</p>
+          {wedding.metaTitle && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+              <p className="font-semibold text-slate-800">{wedding.metaTitle}</p>
+              {wedding.metaDescription && <p className="text-xs text-slate-500 mt-0.5">{wedding.metaDescription}</p>}
+            </div>
+          )}
+        </div>
 
         {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">{error}</div>}
         {success && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-600">Perubahan berhasil disimpan ✓</div>}

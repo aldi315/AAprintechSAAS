@@ -9,6 +9,7 @@ import {
   Poltawski_Nowy, Playfair_Display, Bodoni_Moda, Great_Vibes, Nunito_Sans, Fleur_De_Leah, Abril_Fatface,
   Questrial, DM_Serif_Display, Old_Standard_TT, Kaushan_Script, Barlow_Condensed, Grey_Qo, Roboto_Condensed,
   Philosopher, Tenor_Sans, Antic_Didone, Montserrat, Alegreya, Prata, Poppins,
+  Englebert, Grandstander, Cinzel, Chonburi, Niconne, Corinthia,
 } from 'next/font/google'
 import { cormorantGaramond } from '@/presentation/invitation/fonts/cormorant-garamond'
 
@@ -50,6 +51,13 @@ const alegreya = Alegreya({ subsets: ['latin'], weight: ['400', '500', '700'], d
 // Tema Adat
 const prata = Prata({ subsets: ['latin'], weight: ['400'], display: 'swap' })
 const poppins = Poppins({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap' })
+// Tema acara (ulang tahun, khitan, aqiqah, bridal shower)
+const englebert = Englebert({ subsets: ['latin'], weight: '400', display: 'swap' })
+const grandstander = Grandstander({ subsets: ['latin'], weight: ['400', '700'], display: 'swap' })
+const cinzel = Cinzel({ subsets: ['latin'], weight: ['400', '600'], display: 'swap' })
+const chonburi = Chonburi({ subsets: ['latin'], weight: '400', display: 'swap' })
+const niconne = Niconne({ subsets: ['latin'], weight: '400', display: 'swap' })
+const corinthia = Corinthia({ subsets: ['latin'], weight: '400', display: 'swap' })
 
 const f = (font: { style: { fontFamily: string } }, fallback: string) => `${font.style.fontFamily}, ${fallback}`
 const SERIF = 'Georgia, serif'
@@ -93,6 +101,12 @@ export const PREMIUM_FONTS = {
   alegreya: f(alegreya, SERIF),
   prata: f(prata, SERIF),
   poppins: f(poppins, SANS),
+  englebert: f(englebert, SANS),
+  grandstander: f(grandstander, SANS),
+  cinzel: f(cinzel, SERIF),
+  chonburi: f(chonburi, SERIF),
+  niconne: f(niconne, SCRIPT),
+  corinthia: f(corinthia, SCRIPT),
   times: '"Times New Roman", Times, serif',
 } as const
 

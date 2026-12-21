@@ -14,6 +14,7 @@ export interface WeddingListItem {
   eventsCount: number
   guestsCount: number
   templateName: string
+  templatePreview: string | null
   customerName: string | null
   price: number
   paidAt: string | null
@@ -77,7 +78,7 @@ export async function getWeddingsByReseller(
       take: perPage,
       orderBy: { createdAt: 'desc' },
       include: {
-        template: { select: { name: true } },
+        template: { select: { name: true, previewImage: true } },
         customer: { select: { name: true } },
         _count: { select: { events: true, guests: true } },
       },
@@ -96,6 +97,7 @@ export async function getWeddingsByReseller(
       eventsCount: w._count.events,
       guestsCount: w._count.guests,
       templateName: w.template?.name ?? '-',
+      templatePreview: w.template?.previewImage ?? null,
       customerName: w.customer?.name ?? null,
       price: w.price,
       paidAt: w.paidAt?.toISOString() ?? null,
@@ -157,7 +159,7 @@ export async function getTemplateOptions(resellerId?: string) {
   const [templates, isPlatform] = await Promise.all([
     (prisma as any).template.findMany({
       where: { active: true },
-      select: { id: true, name: true, category: true, price: true, resellerPrice: true },
+      select: { id: true, name: true, category: true, price: true, resellerPrice: true, previewImage: true },
       orderBy: { name: 'asc' },
     }),
     resellerId ? isPlatformTenant(resellerId) : Promise.resolve(true),

@@ -22,6 +22,8 @@ import { MINIMALIST_TEMPLATES, isMinimalistTemplateName } from '../src/presentat
 import { FACELESS_TEMPLATES, isFacelessTemplateName } from '../src/presentation/invitation/schemas/default-templates/faceless'
 import { WATERCOLOR_TEMPLATES, isWatercolorTemplateName } from '../src/presentation/invitation/schemas/default-templates/watercolor'
 import { ENGAGEMENT_TEMPLATES, isEngagementTemplateName } from '../src/presentation/invitation/schemas/default-templates/engagement'
+import { EVENT_TEMPLATES, EVENT_DEMO, EVENT_DEMO_NAME, isEventTemplateName } from '../src/presentation/invitation/schemas/default-templates/event'
+import { autoMeta } from '../src/lib/wedding-meta'
 
 // Load env file for database credentials when run directly
 try {
@@ -92,6 +94,10 @@ async function main() {
     { name: 'Watercolor', slug: 'watercolor' },
     { name: 'Engagement', slug: 'engagement' },
     { name: 'Anniversary', slug: 'anniversary' },
+    { name: 'Birthday', slug: 'birthday' },
+    { name: 'Khitanan', slug: 'khitanan' },
+    { name: 'Aqiqah', slug: 'aqiqah' },
+    { name: 'Bridal Shower', slug: 'bridal-shower' },
   ]
 
   let categoryMap: Record<string, string> = {}
@@ -121,10 +127,11 @@ async function main() {
     ...FACELESS_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Tanpa Foto'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...WATERCOLOR_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...ENGAGEMENT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...EVENT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
   ]
   // Template keluarga Premium/Luxury/Adat/Floral/Minimalist/Faceless/Watercolor/Engagement: schema, harga & kategori selalu diselaraskan
   const isPresetFamily = (name: string) =>
-    name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ') || isFloralTemplateName(name) || isMinimalistTemplateName(name) || isFacelessTemplateName(name) || isWatercolorTemplateName(name) || isEngagementTemplateName(name)
+    name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ') || isFloralTemplateName(name) || isMinimalistTemplateName(name) || isFacelessTemplateName(name) || isWatercolorTemplateName(name) || isEngagementTemplateName(name) || isEventTemplateName(name)
 
   let elegantRoseTemplate: { id: string } | null = null
   let nikahflixTemplate: { id: string } | null = null
@@ -485,6 +492,43 @@ async function main() {
           }),
     })
     console.log(`✅ ${t.name} demo wedding created: /invitation/${slug}`)
+  }
+
+  // ─── Demo: acara satu orang (Birthday, Khitanan, Aqiqah, Bridal Shower)
+  for (const t of EVENT_TEMPLATES) {
+    const demo = EVENT_DEMO[t.family]
+    const name = EVENT_DEMO_NAME[t.presetId] ?? demo.name
+    const slug = `${name.split(' ')[0].toLowerCase()}-${t.presetId.replace(/-/g, '')}`
+    const templateId = premiumTemplateIds[t.name]
+    const exists = await prisma.wedding.findFirst({ where: { slug } })
+    if (exists || !templateId) {
+      console.log(`⏩ ${t.name} demo exists (or template missing): /invitation/${slug}`)
+      continue
+    }
+    const wedding = await prisma.wedding.create({
+      data: {
+        resellerId: demoReseller.id,
+        slug,
+        groomName: name,
+        brideName: '',
+        timezone: 'Asia/Makassar',
+        templateId,
+        status: 'PUBLISHED',
+        coverImage: demo.gallery[0],
+        ...autoMeta(name, '', t.name),
+        gallery: demo.gallery.map((url) => ({ url })),
+      },
+    })
+    await prisma.weddingEvent.create({
+      data: {
+        weddingId: wedding.id,
+        name: demo.event,
+        startTime: new Date(demo.at),
+        location: 'Rumah Bpk. Dio Achmad, Jl. Lambung Mangkurat No. 21, Banjarmasin',
+        mapsUrl: 'https://maps.google.com/?q=Banjarmasin',
+      },
+    })
+    console.log(`✅ ${t.name} demo created: /invitation/${slug}`)
   }
 
   console.log('✅ Seeding complete.')

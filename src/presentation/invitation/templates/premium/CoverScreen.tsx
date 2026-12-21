@@ -49,7 +49,7 @@ function Names({ s, groom, bride, className = '', color }: { s: PremiumStyle; gr
       className={`leading-tight ${s.preset.uppercaseNames ? 'uppercase' : ''} ${className}`}
       style={{ fontFamily: s.font.names, color, fontWeight: s.preset.titleWeight }}
     >
-      {groom} &amp; {bride}
+      {groom}{bride && <> &amp; {bride}</>}
     </h1>
   )
 }
@@ -214,7 +214,7 @@ export function CoverPanel({ props, groomName, brideName, dateText, guestName, i
               s={s}
               groom={groomName}
               bride={brideName}
-              className={preset.uppercaseNames ? 'text-[clamp(44px,15vw,64px)] mt-3 mb-3 max-w-[18rem] mx-auto' : 'text-[clamp(40px,12vw,52px)] mt-3 mb-3 whitespace-nowrap'}
+              className={!brideName ? 'text-[clamp(38px,12vw,54px)] leading-[1.05] mt-3 mb-3 max-w-[20rem] mx-auto' : preset.uppercaseNames ? 'text-[clamp(44px,15vw,64px)] mt-3 mb-3 max-w-[18rem] mx-auto' : 'text-[clamp(40px,12vw,52px)] mt-3 mb-3 whitespace-nowrap'}
               color={art.namesColor}
             />
           </motion.div>
@@ -301,7 +301,8 @@ export function CoverScreen({ data, props, guestName }: SectionComponentProps) {
         <motion.div key="cover" className="fixed inset-0 z-[9999]" exit={{ y: '-100%' }} transition={{ duration: 1, ease: [0.65, 0, 0.35, 1] }}>
           <CoverPanel
             props={props}
-            groomName={(props.groomName as string) || nickname(data.groomName)}
+            // Acara satu orang (brideName kosong) menampilkan nama lengkap
+            groomName={(props.groomName as string) || (data.brideName.trim() ? nickname(data.groomName) : data.groomName)}
             brideName={(props.brideName as string) || nickname(data.brideName)}
             dateText={dateText}
             guestName={guestName}

@@ -1,8 +1,9 @@
 'use client'
+import { invitationPath } from '@/lib/wedding-meta'
 
 export function LivePreview({ slug }: { slug: string }) {
   // Gunakan timestamp cache-buster agar iframe refresh jika diperlukan
-  const previewUrl = `/${slug}`
+  const previewUrl = invitationPath(slug)
 
   return (
     <div className="bg-slate-200 rounded-2xl p-4 flex justify-center sticky top-20">

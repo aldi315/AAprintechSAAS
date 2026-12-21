@@ -1,4 +1,5 @@
 'use client'
+import { invitationPath } from '@/lib/wedding-meta'
 
 import React, { useState, useTransition } from 'react'
 import { ArrowLeft, Save, Loader2, Smartphone, Monitor, PanelLeft, PanelRight, Layers, Settings2, Trash2, Globe, FileEdit } from 'lucide-react'
@@ -337,7 +338,7 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
           </button>
 
           <button
-            onClick={() => window.open(`/invitation/${weddingSlug}`, '_blank')}
+            onClick={() => window.open(invitationPath(weddingSlug), '_blank')}
             className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg font-medium text-sm transition-colors"
           >
             Preview Live

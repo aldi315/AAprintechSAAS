@@ -1,3 +1,4 @@
+import { joinNames } from '@/lib/event-kinds'
 import { notFound } from 'next/navigation'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingById } from '@/application/queries/wedding.queries'
@@ -33,7 +34,7 @@ export default async function EditorPage({ params }: PageProps) {
       <div>
         <h1 className="text-2xl font-bold text-slate-800">Editor Undangan</h1>
         <p className="text-sm text-slate-500 mt-1">
-          {wedding.brideName} & {wedding.groomName} — Template: {template?.name ?? '-'}
+          {joinNames(wedding.groomName, wedding.brideName)} — Template: {template?.name ?? '-'}
         </p>
       </div>
       <SchemaEditor

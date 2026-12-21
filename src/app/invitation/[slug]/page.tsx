@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const dto = InvitationRenderMapper.toDTO(wedding)
-  const title = dto.seoMeta.title ?? `Undangan Pernikahan ${dto.brideName} & ${dto.groomName}`
-  const description = dto.seoMeta.description ?? `Dengan penuh kebahagiaan, kami mengundang Anda untuk hadir di pernikahan ${dto.brideName} & ${dto.groomName}.`
+  const title = dto.seoMeta.title ?? `Undangan ${dto.groomName}${dto.brideName ? ` & ${dto.brideName}` : ''}`
+  const description = dto.seoMeta.description ?? `Dengan penuh kebahagiaan, kami mengundang Anda untuk hadir di acara ${dto.groomName}${dto.brideName ? ` & ${dto.brideName}` : ''}.`
   const ogImage = dto.seoMeta.ogImage ?? dto.coverImage
 
   return {

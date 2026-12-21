@@ -17,14 +17,14 @@ export function ClosingSection({ data, props }: SectionComponentProps) {
   const subheading = (props.subheading as string) || 'Atas Kehadiran & Doa Restunya'
   const message = (props.message as string) || ''
   const signature = (props.signature as string) || 'Sampai Jumpa di Hari Bahagia Kami,'
-  const names = (props.names as string) || `${nickname(data.groomName)} & ${nickname(data.brideName)}`
+  const names = (props.names as string) || (data.brideName.trim() ? `${nickname(data.groomName)} & ${nickname(data.brideName)}` : data.groomName)
   const groomFamily = (props.groomFamily as string) || ''
   const brideFamily = (props.brideFamily as string) || ''
   const alsoInviting = (props.alsoInviting as string) || ''
   const salam = (props.salam as string) ?? "Wassalamu'alaikum Warahmatullahi Wabarakatuh"
   const art = preset.art
   const imageUrl = (props.imageUrl as string) || art?.closing || art?.section || data.coverImage || ''
-  const footerText = (props.footerText as string) || `Undangan Pernikahan Digital oleh ${data.reseller.businessName}`
+  const footerText = (props.footerText as string) || `${(props.footerLabel as string) || 'Undangan Pernikahan Digital'} oleh ${data.reseller.businessName}`
 
   return (
     <section className="relative w-full text-white" style={{ fontFamily: font.body }}>

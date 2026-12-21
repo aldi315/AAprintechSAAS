@@ -102,7 +102,7 @@ function EventDetails({ s, event, timezone, showDresscode, ink }: { s: PremiumSt
   )
 }
 
-function EventCard({ s, event, timezone, showDresscode, index }: { s: PremiumStyle; event: WeddingEventDTO; timezone: string; showDresscode: boolean; index: number }) {
+function EventCard({ s, event, timezone, showDresscode, index, icon = 'rings' }: { s: PremiumStyle; event: WeddingEventDTO; timezone: string; showDresscode: boolean; index: number; icon?: string }) {
   const { c, font, preset } = s
   const cardBg = c.surface
   const ink = isDark(cardBg) ? '#FFFFFF' : c.text
@@ -128,7 +128,7 @@ function EventCard({ s, event, timezone, showDresscode, index }: { s: PremiumSty
       style={{ backgroundColor: cardBg, borderColor: c.primary, color: ink, borderRadius: preset.radius }}
     >
       <div className="w-14 h-14 mx-auto flex items-center justify-center mb-3" style={{ backgroundColor: c.primary, color: c.onPrimary, borderRadius: Math.min(preset.radius * 2, 14) }}>
-        {Icon.rings}
+        {icon === 'calendar' ? Icon.calendarLg : Icon.rings}
       </div>
       <h3 className="text-[28px] mb-6" style={{ fontFamily: font.title, color: isDark(cardBg) ? c.primary : c.heading, fontWeight: preset.titleWeight }}>{event.name}</h3>
       <EventDetails s={s} event={event} timezone={timezone} showDresscode={showDresscode} ink={ink} />
@@ -150,7 +150,8 @@ export function EventSection({ data, props }: SectionComponentProps) {
   if (data.events.length === 0) return null
   const main = mainEvent(data)
   const targetISO = (props.targetDate as string) || main.startTime
-  const coupleTitle = `Pernikahan ${data.groomName} & ${data.brideName}`
+  const calendarPrefix = (props.calendarPrefix as string) || 'Pernikahan'
+  const coupleTitle = `${calendarPrefix} ${data.groomName}${data.brideName.trim() ? ` & ${data.brideName}` : ''}`
   const mapEvent = [...data.events].reverse().find((e) => e.location)
 
   return (
@@ -177,7 +178,7 @@ export function EventSection({ data, props }: SectionComponentProps) {
 
         <div className="space-y-10">
           {data.events.map((event, i) => (
-            <EventCard key={event.id} s={s} event={event} timezone={data.timezone} showDresscode={showDresscode} index={i} />
+            <EventCard key={event.id} s={s} event={event} timezone={data.timezone} showDresscode={showDresscode} index={i} icon={(props.icon as string) || 'rings'} />
           ))}
         </div>
 

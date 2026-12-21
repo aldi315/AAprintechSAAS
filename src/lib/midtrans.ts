@@ -1,0 +1,147 @@
+/**
+ * Midtrans (Snap) — pembayaran undangan.
+ *
+ * ENV:
+ *   MIDTRANS_SERVER_KEY            server key (rahasia, hanya di server)
+ *   NEXT_PUBLIC_MIDTRANS_CLIENT_KEY client key (dipakai snap.js di browser)
+ *   MIDTRANS_IS_PRODUCTION          "true" untuk produksi, selain itu sandbox
+ *
+ * Alur: server membuat transaksi Snap → browser membuka popup snap.pay(token)
+ * → Midtrans memanggil webhook /api/payments/midtrans → undangan ditandai lunas.
+ * Status juga bisa dicek langsung (checkStatus) bila webhook belum sampai.
+ */
+import { createHash } from 'crypto'
+import { prisma } from '@/lib/prisma'
+
+const isProduction = () => process.env.MIDTRANS_IS_PRODUCTION === 'true'
+const serverKey = () => process.env.MIDTRANS_SERVER_KEY ?? ''
+
+export const midtransConfigured = () => Boolean(serverKey() && process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY)
+
+export const snapScriptUrl = () =>
+  isProduction() ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js'
+
+const snapBase = () => (isProduction() ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com')
+const apiBase = () => (isProduction() ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com')
+const authHeader = () => `Basic ${Buffer.from(`${serverKey()}:`).toString('base64')}`
+
+/** order_id = WED-<weddingId>-<waktu>; weddingId (cuid) tidak mengandung "-" */
+export const weddingOrderId = (weddingId: string) => `WED-${weddingId}-${Date.now().toString(36)}`
+export const weddingIdFromOrder = (orderId: string) => (orderId.startsWith('WED-') ? orderId.split('-')[1] ?? null : null)
+
+export interface SnapTransactionInput {
+  orderId: string
+  amount: number
+  itemName: string
+  customer: { name?: string | null; email?: string | null }
+  finishUrl: string
+}
+
+export async function createSnapTransaction(input: SnapTransactionInput): Promise<{ token: string; redirect_url: string }> {
+  const res = await fetch(`${snapBase()}/snap/v1/transactions`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: authHeader() },
+    body: JSON.stringify({
+      transaction_details: { order_id: input.orderId, gross_amount: input.amount },
+      item_details: [{ id: input.orderId.slice(0, 50), price: input.amount, quantity: 1, name: input.itemName.slice(0, 50) }],
+      customer_details: {
+        first_name: input.customer.name ?? undefined,
+        email: input.customer.email ?? undefined,
+      },
+      callbacks: { finish: input.finishUrl },
+    }),
+    cache: 'no-store',
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok || !data.token) {
+    const msg = Array.isArray(data.error_messages) ? data.error_messages.join(', ') : `HTTP ${res.status}`
+    throw new Error(`Midtrans: ${msg}`)
+  }
+  return data
+}
+
+export interface MidtransStatus {
+  order_id: string
+  status_code: string
+  gross_amount: string
+  transaction_status: string
+  fraud_status?: string
+  payment_type?: string
+  signature_key?: string
+  [key: string]: unknown
+}
+
+export async function fetchTransactionStatus(orderId: string): Promise<MidtransStatus | null> {
+  const res = await fetch(`${apiBase()}/v2/${encodeURIComponent(orderId)}/status`, {
+    headers: { Accept: 'application/json', Authorization: authHeader() },
+    cache: 'no-store',
+  })
+  const data = await res.json().catch(() => null)
+  // 404 = transaksi belum dibuat di Midtrans (popup ditutup sebelum memilih metode)
+  if (!data || data.status_code === '404') return null
+  return data as MidtransStatus
+}
+
+/** signature_key = SHA512(order_id + status_code + gross_amount + server_key) */
+export function verifySignature(n: MidtransStatus): boolean {
+  if (!n.signature_key) return false
+  const expected = createHash('sha512')
+    .update(`${n.order_id}${n.status_code}${n.gross_amount}${serverKey()}`)
+    .digest('hex')
+  return expected === n.signature_key
+}
+
+type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED'
+
+export function mapStatus(n: Pick<MidtransStatus, 'transaction_status' | 'fraud_status'>): PaymentStatus {
+  switch (n.transaction_status) {
+    case 'settlement':
+      return 'PAID'
+    case 'capture':
+      return n.fraud_status === 'challenge' ? 'PENDING' : 'PAID'
+    case 'deny':
+    case 'cancel':
+    case 'expire':
+    case 'failure':
+      return 'FAILED'
+    case 'refund':
+    case 'partial_refund':
+      return 'REFUNDED'
+    default:
+      return 'PENDING'
+  }
+}
+
+/**
+ * Simpan status transaksi ke tabel Payment dan tandai undangan lunas bila PAID.
+ * Aman dipanggil berulang (webhook bisa datang lebih dari sekali).
+ */
+export async function applyTransactionStatus(n: MidtransStatus): Promise<PaymentStatus> {
+  const status = mapStatus(n)
+  const db = prisma as any
+  const payment = await db.payment.findFirst({ where: { provider: 'midtrans', externalId: n.order_id } })
+  if (!payment) return status
+
+  // Nominal harus sama dengan yang dicatat saat transaksi dibuat
+  if (Math.round(Number(n.gross_amount)) !== Math.round(Number(payment.amount))) {
+    await db.payment.update({ where: { id: payment.id }, data: { status: 'FAILED', payload: { ...payment.payload, last: n, note: 'amount mismatch' } } })
+    return 'FAILED'
+  }
+
+  // Jangan turunkan status yang sudah lunas karena notifikasi lama datang terlambat
+  const next = payment.status === 'PAID' && status === 'PENDING' ? 'PAID' : status
+  await db.payment.update({
+    where: { id: payment.id },
+    data: { status: next, payload: { ...(payment.payload ?? {}), last: n } },
+  })
+
+  const weddingId = (payment.payload?.weddingId as string | undefined) ?? weddingIdFromOrder(n.order_id)
+  if (weddingId) {
+    if (next === 'PAID') {
+      await db.wedding.updateMany({ where: { id: weddingId, paidAt: null }, data: { paidAt: new Date() } })
+    } else if (next === 'REFUNDED') {
+      await db.wedding.updateMany({ where: { id: weddingId }, data: { paidAt: null } })
+    }
+  }
+  return next
+}

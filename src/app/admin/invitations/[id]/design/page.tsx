@@ -1,3 +1,4 @@
+import { joinNames } from '@/lib/event-kinds'
 import { prisma } from '@/lib/prisma'
 import { notFound } from 'next/navigation'
 import { WeddingDesignEditor } from './_components/WeddingDesignEditor'
@@ -46,7 +47,7 @@ export default async function WeddingDesignPage({ params }: { params: Promise<{ 
     <div className="h-screen w-full bg-slate-100 flex flex-col overflow-hidden">
       <WeddingDesignEditor 
         weddingId={wedding.id} 
-        weddingName={`${wedding.brideName} & ${wedding.groomName}`}
+        weddingName={joinNames(wedding.brideName, wedding.groomName)}
         weddingSlug={wedding.slug}
         status={wedding.status}
         templateConfig={templateConfig} 

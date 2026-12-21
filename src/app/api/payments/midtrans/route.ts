@@ -1,0 +1,29 @@
+/**
+ * Webhook notifikasi Midtrans.
+ * Daftarkan di Midtrans Dashboard → Settings → Payment → Notification URL:
+ *   https://<domain>/api/payments/midtrans
+ */
+import { NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
+import { applyTransactionStatus, fetchTransactionStatus, verifySignature, type MidtransStatus } from '@/lib/midtrans'
+
+export async function POST(request: Request) {
+  let body: MidtransStatus
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ ok: false, error: 'invalid json' }, { status: 400 })
+  }
+
+  if (!body?.order_id || !verifySignature(body)) {
+    return NextResponse.json({ ok: false, error: 'invalid signature' }, { status: 403 })
+  }
+
+  // Konfirmasi ulang ke API Midtrans agar status yang dipakai adalah yang terbaru
+  const latest = (await fetchTransactionStatus(body.order_id)) ?? body
+  const status = await applyTransactionStatus(latest)
+
+  revalidatePath('/dashboard/weddings')
+  revalidatePath('/admin/invitations')
+  return NextResponse.json({ ok: true, status })
+}

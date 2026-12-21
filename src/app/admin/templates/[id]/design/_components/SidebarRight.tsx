@@ -25,6 +25,7 @@ import { MINIMALIST_PRESETS } from '@/presentation/invitation/templates/minimali
 import { FACELESS_PRESETS } from '@/presentation/invitation/templates/faceless/presets'
 import { WATERCOLOR_PRESETS } from '@/presentation/invitation/templates/watercolor/presets'
 import { ENGAGEMENT_PRESETS } from '@/presentation/invitation/templates/engagement/presets'
+import { EVENT_PRESETS } from '@/presentation/invitation/templates/event/presets'
 
 interface SidebarRightProps {
   sections: WidgetData[]
@@ -235,6 +236,11 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
             </optgroup>
             <optgroup label="Engagement & Anniversary">
               {Object.values(ENGAGEMENT_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Birthday, Khitanan, Aqiqah & Bridal Shower">
+              {Object.values(EVENT_PRESETS).map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </optgroup>

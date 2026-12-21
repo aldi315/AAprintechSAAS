@@ -138,6 +138,8 @@ export function CoupleSection({ data, props }: SectionComponentProps) {
     whatsapp: (props.brideWhatsapp as string) || '',
   }
 
+  // Acara satu orang (ulang tahun, khitan, aqiqah, …): hanya profil utama
+  const single = !bride.fullName.trim()
   const amp = <motion.p variants={fadeUp} className="text-center text-5xl my-2" style={{ fontFamily: font.names, color: c.primary }}>&amp;</motion.p>
 
   return (
@@ -150,21 +152,19 @@ export function CoupleSection({ data, props }: SectionComponentProps) {
         {preset.couple === 'card' && (
           <div className="space-y-10">
             <CardPerson s={s} p={groom} />
-            <CardPerson s={s} p={bride} />
+            {!single && <CardPerson s={s} p={bride} />}
           </div>
         )}
         {preset.couple === 'split' && (
           <div className="space-y-6">
             <SplitPerson s={s} p={groom} />
-            {amp}
-            <SplitPerson s={s} p={bride} flip />
+            {!single && <>{amp}<SplitPerson s={s} p={bride} flip /></>}
           </div>
         )}
         {preset.couple === 'arch' && (
           <div className="space-y-6">
             <ArchPerson s={s} p={groom} />
-            {amp}
-            <ArchPerson s={s} p={bride} />
+            {!single && <>{amp}<ArchPerson s={s} p={bride} /></>}
           </div>
         )}
         {preset.couple === 'text' && (
@@ -173,8 +173,7 @@ export function CoupleSection({ data, props }: SectionComponentProps) {
               <motion.img variants={fadeUp} src={preset.art.coupleArt.src} alt="" className="mx-auto h-auto mb-4" style={{ width: preset.art.coupleArt.width ?? '240px' }} />
             )}
             <TextPerson s={s} p={groom} />
-            {amp}
-            <TextPerson s={s} p={bride} />
+            {!single && <>{amp}<TextPerson s={s} p={bride} /></>}
           </div>
         )}
       </FadeInView>

@@ -1,3 +1,4 @@
+import { invitationPath } from '@/lib/wedding-meta'
 /**
  * APPLICATION QUERIES — Guest & RSVP Queries (reseller-scoped)
  */
@@ -75,7 +76,7 @@ export async function getGuestsByReseller(
       phone: g.phone,
       attendanceStatus: g.attendanceStatus,
       weddingSlug: g.wedding?.slug ?? '',
-      invitationUrl: `${BASE_URL}/${g.wedding?.slug ?? ''}?to=${encodeURIComponent(g.guestName)}&code=${g.guestCode}`,
+      invitationUrl: `${BASE_URL}${invitationPath(g.wedding?.slug ?? '')}?to=${encodeURIComponent(g.guestName)}&code=${g.guestCode}`,
     })),
     total,
     totalPages: Math.ceil(total / perPage),

@@ -6,9 +6,13 @@ import { Input } from '@/presentation/dashboard/components/ui/Input'
 import { Select } from '@/presentation/dashboard/components/ui/Input'
 import { Button } from '@/presentation/dashboard/components/ui/Button'
 import { Card } from '@/presentation/dashboard/components/ui/Card'
+import { baseSlug } from '@/lib/wedding-meta'
+import { eventKindOf } from '@/lib/event-kinds'
+import { SlugField } from './SlugField'
+import { TemplatePicker, type TemplateOption } from './TemplatePicker'
 
 interface Props {
-  templates: { id: string; name: string; category: { name: string } | null; price: number }[]
+  templates: TemplateOption[]
   /** Diisi untuk reseller: undangan wajib dibuat untuk salah satu pelanggannya */
   customers?: { id: string; name: string; email: string }[]
 }
@@ -17,18 +21,37 @@ export function CreateWeddingForm({ templates, customers }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
+  const [brideName, setBrideName] = useState('')
+  const [groomName, setGroomName] = useState('')
+  const [slug, setSlug] = useState('')
+  // Slug mengikuti nama mempelai sampai pengguna mengubahnya sendiri
+  const [slugTouched, setSlugTouched] = useState(false)
+  const [templateId, setTemplateId] = useState('')
+
+  // Jenis acara mengikuti template: acara satu orang (ulang tahun, khitan, …) hanya butuh satu nama
+  const kind = eventKindOf(templates.find((t) => t.id === templateId)?.name)
+  const secondName = kind.single ? '' : brideName
+
+  const autoSlug = (groom: string, bride: string) => {
+    if (!slugTouched) setSlug(baseSlug(groom, bride))
+  }
+
+  const pickTemplate = (id: string) => {
+    setTemplateId(id)
+    const next = eventKindOf(templates.find((t) => t.id === id)?.name)
+    autoSlug(groomName, next.single ? '' : brideName)
+  }
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError('')
-    const formData = new FormData(e.currentTarget)
-
-    // Auto-generate slug from names
-    const bride = (formData.get('brideName') as string).toLowerCase().split(' ')[0]
-    const groom = (formData.get('groomName') as string).toLowerCase().split(' ')[0]
-    if (!formData.get('slug')) {
-      formData.set('slug', `${groom}-${bride}`)
+    if (!templateId) {
+      setError('Pilih template terlebih dahulu.')
+      return
     }
+    const formData = new FormData(e.currentTarget)
+    formData.set('brideName', secondName)
+    formData.set('slug', (slug || baseSlug(groomName, secondName)).replace(/^-+|-+$/g, ''))
 
     startTransition(async () => {
       const result = await createWeddingAction(formData)
@@ -40,19 +63,39 @@ export function CreateWeddingForm({ templates, customers }: Props) {
     })
   }
 
-  const formatPrice = (price: number) => (price > 0 ? `Rp ${price.toLocaleString('id-ID')}` : 'Gratis')
-  const templateOptions = templates.map((t) => ({
-    value: t.id,
-    label: `${t.name} (${t.category?.name ?? 'Lainnya'}) — ${formatPrice(t.price)}`,
-  }))
   const customerOptions = (customers ?? []).map((c) => ({ value: c.id, label: `${c.name} (${c.email})` }))
 
   return (
     <Card>
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input name="brideName" label="Nama Mempelai Wanita" placeholder="Sinta Maharani" required />
-          <Input name="groomName" label="Nama Mempelai Pria" placeholder="Andi Pratama" required />
+        <TemplatePicker templates={templates} value={templateId} onChange={pickTemplate} />
+
+        {templateId && kind.key !== 'wedding' && (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            Jenis acara: <strong className="text-slate-800">{kind.label}</strong>
+            {kind.single && ' — cukup isi satu nama.'}
+          </p>
+        )}
+
+        <div className={`grid grid-cols-1 gap-4 ${kind.single ? '' : 'sm:grid-cols-2'}`}>
+          <Input
+            name="groomName"
+            label={kind.nameLabel}
+            placeholder={kind.namePlaceholder}
+            required
+            value={groomName}
+            onChange={(e) => { setGroomName(e.target.value); autoSlug(e.target.value, secondName) }}
+          />
+          {!kind.single && (
+            <Input
+              name="brideName"
+              label={kind.name2Label}
+              placeholder={kind.name2Placeholder}
+              required
+              value={brideName}
+              onChange={(e) => { setBrideName(e.target.value); autoSlug(groomName, e.target.value) }}
+            />
+          )}
         </div>
 
         {customers && (
@@ -64,14 +107,16 @@ export function CreateWeddingForm({ templates, customers }: Props) {
           />
         )}
 
-        <Input name="slug" label="Slug URL" placeholder="andi-sinta" helperText="URL undangan: domain.com/slug" />
-
-        <Select
-          name="templateId"
-          label="Template"
-          options={[{ value: '', label: '— Pilih template —' }, ...templateOptions]}
-          required
+        <SlugField
+          groomName={groomName}
+          brideName={secondName}
+          value={slug}
+          onChange={(s, byUser) => { setSlug(s); if (byUser) setSlugTouched(s !== '') }}
         />
+
+        <p className="text-xs text-slate-500">
+          Judul & deskripsi untuk SEO dan pratinjau WhatsApp dibuat otomatis dari nama & jenis acara.
+        </p>
 
         <input type="hidden" name="timezone" value="Asia/Jakarta" />
 

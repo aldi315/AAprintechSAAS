@@ -1,0 +1,111 @@
+import { joinNames } from '@/lib/event-kinds'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { getServerSession } from 'next-auth'
+import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { authOptions } from '@/infrastructure/auth/authOptions'
+import { prisma } from '@/lib/prisma'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
+import { midtransConfigured, snapScriptUrl } from '@/lib/midtrans'
+import { invitationPath } from '@/lib/wedding-meta'
+import { PaymentPanel } from './PaymentPanel'
+
+export const metadata = { title: 'Pembayaran Undangan | AA Printech' }
+
+interface PageProps {
+  params: Promise<{ id: string }>
+}
+
+const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`
+
+export default async function PaymentPage({ params }: PageProps) {
+  const { id } = await params
+  const ctx = await requireReseller()
+  const session = await getServerSession(authOptions)
+
+  const wedding = await (prisma as any).wedding.findFirst({
+    where: { id, deletedAt: null, ...weddingScope(ctx) },
+    select: {
+      id: true, slug: true, brideName: true, groomName: true, price: true, paidAt: true,
+      template: { select: { name: true, previewImage: true, category: { select: { name: true } } } },
+    },
+  })
+  if (!wedding) notFound()
+
+  // Transaksi terakhir yang masih menunggu (agar status bisa dicek ulang)
+  const lastPayment = await (prisma as any).payment.findFirst({
+    where: { provider: 'midtrans', externalId: { startsWith: `WED-${wedding.id}-` } },
+    orderBy: { createdAt: 'desc' },
+    select: { externalId: true, status: true, createdAt: true },
+  })
+
+  const paid = Boolean(wedding.paidAt)
+  const free = !(wedding.price > 0)
+
+  return (
+    <div className="max-w-4xl space-y-6">
+      <div>
+        <Link href={`/dashboard/weddings/${wedding.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="w-4 h-4" /> Kembali ke undangan
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold text-foreground">Pembayaran Undangan</h1>
+        <p className="text-sm text-muted-foreground mt-1">Bayar sekali untuk menerbitkan undangan {joinNames(wedding.groomName, wedding.brideName)}.</p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        {/* Ringkasan pesanan */}
+        <section className="rounded-xl border bg-card p-5 space-y-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Ringkasan Pesanan</h2>
+          <div className="flex gap-4">
+            <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-lg bg-muted">
+              {wedding.template?.previewImage && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={wedding.template.previewImage} alt={wedding.template.name} className="absolute inset-0 h-full w-full object-cover" />
+              )}
+            </div>
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold text-foreground">{joinNames(wedding.groomName, wedding.brideName)}</p>
+              <p className="text-sm text-muted-foreground">Template {wedding.template?.name ?? '-'}{wedding.template?.category?.name ? ` · ${wedding.template.category.name}` : ''}</p>
+              <Link href={invitationPath(wedding.slug)} target="_blank" className="font-mono text-xs text-muted-foreground hover:underline">
+                {invitationPath(wedding.slug)}
+              </Link>
+            </div>
+          </div>
+
+          <dl className="space-y-2 border-t pt-4 text-sm">
+            <div className="flex justify-between"><dt className="text-muted-foreground">Undangan digital</dt><dd className="text-foreground">{rupiah(wedding.price)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">Biaya layanan</dt><dd className="text-foreground">Rp 0</dd></div>
+            <div className="flex justify-between border-t pt-3 text-base font-semibold"><dt className="text-foreground">Total</dt><dd className="text-foreground">{rupiah(wedding.price)}</dd></div>
+          </dl>
+
+          <ul className="space-y-1.5 border-t pt-4 text-sm text-muted-foreground">
+            {['Undangan aktif & bisa dibagikan ke tamu', 'Tamu, RSVP & ucapan tanpa batas', 'Edit isi undangan kapan saja'].map((f) => (
+              <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" />{f}</li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Pembayaran */}
+        <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Pembayaran</h2>
+          <PaymentPanel
+            weddingId={wedding.id}
+            amount={wedding.price}
+            paid={paid}
+            free={free}
+            paidAt={wedding.paidAt ? new Date(wedding.paidAt).toISOString() : null}
+            payer={{ name: session?.user?.name ?? '', email: session?.user?.email ?? '' }}
+            enabled={midtransConfigured()}
+            snapUrl={snapScriptUrl()}
+            clientKey={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? ''}
+            pendingOrderId={lastPayment?.status === 'PENDING' ? lastPayment.externalId : null}
+          />
+          <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-500" />
+            Pembayaran diproses aman oleh Midtrans: QRIS, GoPay, ShopeePay, transfer Virtual Account (BCA, BNI, BRI, Mandiri, Permata), kartu kredit, dan minimarket.
+          </p>
+        </section>
+      </div>
+    </div>
+  )
+}

@@ -1,4 +1,6 @@
 'use client'
+import { joinNames } from '@/lib/event-kinds'
+import { invitationPath } from '@/lib/wedding-meta'
 
 import { useMemo, useState } from 'react'
 import { Plus, Search, Edit2, Trash2, ExternalLink, Users, Palette, X } from 'lucide-react'
@@ -39,7 +41,7 @@ const SORT_OPTIONS = [
 ]
 
 const isAAPrintech = (w: any) => w.reseller?.owner?.role === 'SUPER_ADMIN'
-const coupleName = (w: any) => `${w.brideName} & ${w.groomName}`
+const coupleName = (w: any) => joinNames(w.brideName, w.groomName)
 
 export function WeddingsView({ weddings, resellers, templates }: { weddings: any[], resellers: any[], templates: any[] }) {
   const { showAlert } = useAlert()
@@ -128,8 +130,8 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
     showAlert(
       paid ? 'Konfirmasi pembayaran' : 'Batalkan konfirmasi',
       paid
-        ? `Tandai undangan ${wedding.brideName} & ${wedding.groomName} sudah dibayar ${amount}? Setelah itu pemiliknya bisa menerbitkan undangan.`
-        : `Batalkan status lunas undangan ${wedding.brideName} & ${wedding.groomName}?`,
+        ? `Tandai undangan ${coupleName(wedding)} sudah dibayar ${amount}? Setelah itu pemiliknya bisa menerbitkan undangan.`
+        : `Batalkan status lunas undangan ${coupleName(wedding)}?`,
       'confirm',
       async () => {
         setPayingId(wedding.id)
@@ -231,8 +233,8 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
                 <TableRow key={wedding.id}>
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-medium">{wedding.brideName} & {wedding.groomName}</span>
-                      <Link href={`/invitation/${wedding.slug}`} target="_blank" className="text-sm text-primary hover:underline flex items-center gap-1 mt-0.5">
+                      <span className="font-medium">{coupleName(wedding)}</span>
+                      <Link href={invitationPath(wedding.slug)} target="_blank" className="text-sm text-primary hover:underline flex items-center gap-1 mt-0.5">
                         /invitation/{wedding.slug} <ExternalLink className="w-3 h-3" />
                       </Link>
                     </div>

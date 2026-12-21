@@ -1,4 +1,5 @@
 'use client'
+import { invitationPath } from '@/lib/wedding-meta'
 /**
  * SchemaEditor — Main editor wrapper: section list + theme panel + live preview
  */
@@ -111,7 +112,7 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema }: Props) {
             Simpan
           </Button>
           <a
-            href={`/${weddingSlug}`}
+            href={invitationPath(weddingSlug)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
