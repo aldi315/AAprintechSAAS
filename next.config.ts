@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   reactCompiler: true,
+  // Dev only: izinkan membuka dev server dari HP lewat Tailscale / Wi-Fi lokal
+  allowedDevOrigins: ['100.97.181.122', '192.168.0.105'],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",

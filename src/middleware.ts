@@ -25,12 +25,15 @@ export async function middleware(request: NextRequest) {
   const hostname = headers.get('host') || ''
   const mainDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
   const isLocalhost = hostname === 'localhost:3000' || hostname.endsWith('.localhost:3000')
+  // Akses lewat alamat IP (mis. Tailscale/Wi-Fi saat dev dari HP) bukan subdomain reseller
+  const isIpHost = /^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(hostname)
 
   // ─── 1. Subdomain Detection ───────────────────────────────────────────────
   const isRootDomain =
     hostname === mainDomain ||
     hostname === `www.${mainDomain}` ||
-    hostname === 'localhost:3000'
+    hostname === 'localhost:3000' ||
+    isIpHost
 
   if (!isRootDomain && !isLocalhost) {
     // Subdomain request: reseller.aaprintech.com → /reseller/[subdomain]
