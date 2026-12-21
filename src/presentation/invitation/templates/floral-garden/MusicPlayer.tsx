@@ -11,8 +11,11 @@ import type { SectionComponentProps } from '@/presentation/invitation/registry/s
 export function MusicPlayer({ data, props }: SectionComponentProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
-  const musicUrl = (props.musicUrl as string) || data.musicUrl
+  // Lagu pilihan undangan diutamakan; props.musicUrl dari template hanya cadangan
+  const musicUrl = data.musicUrl || (props.musicUrl as string) || null
   const themeColor = (props.themeColor as string) || 'var(--inv-primary)'
+  // Jarak dari bawah layar (px) — dinaikkan bila template punya navigasi bawah
+  const bottomOffset = (props.bottomOffset as number) || 24
 
   useEffect(() => {
     if (!musicUrl) return
@@ -65,8 +68,8 @@ export function MusicPlayer({ data, props }: SectionComponentProps) {
     <button
       onClick={toggle}
       aria-label={isPlaying ? 'Pause musik' : 'Play musik'}
-      className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.15)] flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 border border-white/20"
-      style={{ backgroundColor: themeColor }}
+      className="fixed right-6 z-40 w-12 h-12 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.15)] flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 border border-white/20"
+      style={{ backgroundColor: themeColor, bottom: bottomOffset }}
     >
       {/* Pulse ring saat playing */}
       {isPlaying && (

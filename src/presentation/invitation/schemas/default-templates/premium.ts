@@ -289,6 +289,16 @@ export const PREMIUM_TEXT_OVERRIDES: Record<string, Overrides> = {
   },
 }
 
+/** Lagu latar per tema — sama dengan demo di aaprintech.com (dipakai bila undangan belum memilih lagu sendiri) */
+const SONG_BEAUTIFUL_IN_WHITE = 'https://aaprintech.com/wp-content/uploads/2025/02/Video-undangan-digital-song-by-west-life-beautiful-in-white-gr_invitation-Gemilang-Printing-Packaging.mp3'
+const SONG_LESUNG_PIPI = 'https://aaprintech.com/wp-content/uploads/2025/05/Raim-Laode-Lesung-Pipi-video-lirik-official-.mp3'
+export function premiumMusicUrl(presetId: string) {
+  const n = Number(presetId.replace('premium-', ''))
+  if (n === 10) return 'https://aaprintech.com/wp-content/uploads/2025/01/AUDIO-UNDANGAN-1.mp3'
+  if (n === 11) return 'https://aaprintech.com/wp-content/uploads/2025/05/Tiara-Andini-ft.-Arsy-Widianto-Lagu-Pernikahan-Kita-cover-ver.-saxophone.mp3'
+  return n >= 13 ? SONG_LESUNG_PIPI : SONG_BEAUTIFUL_IN_WHITE
+}
+
 /** Props widget bersifat bebas (JSON), lebih luas dari union SectionProps bawaan */
 const asProps = (props: Record<string, unknown>) => props as SectionProps
 
@@ -324,7 +334,7 @@ export function buildPremiumSchema(presetId: string): TemplateSchemaV1 {
       { id: `gift-p${n}`, type: 'gift_premium', enabled: true, props: p('gift') },
       { id: `closing-p${n}`, type: 'closing_premium', enabled: true, props: p('closing') },
       { id: `nav-p${n}`, type: 'nav_premium', enabled: true, props: p('nav') },
-      { id: `music-p${n}`, type: 'music', enabled: true, props: asProps({ themeColor: preset.colors.primary }) },
+      { id: `music-p${n}`, type: 'music', enabled: true, props: asProps({ themeColor: preset.colors.primary, musicUrl: premiumMusicUrl(preset.id), bottomOffset: 92 }) },
     ],
   }
 }
