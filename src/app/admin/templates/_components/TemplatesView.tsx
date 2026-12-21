@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { Plus, Edit2, Trash2, Layers, Tag } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Plus, Edit2, Trash2, Layers, Tag, Search, X } from 'lucide-react'
 import { TemplateCard } from './TemplateCard'
 import { TemplateModal } from './TemplateModal'
 import { CategoryModal } from '../categories/_components/CategoryModal'
@@ -12,6 +12,29 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Input } from "@/components/ui/input"
+import { FilterSelect, naturalCompare } from '@/presentation/backoffice/FilterSelect'
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Terbaru' },
+  { value: 'oldest', label: 'Terlama' },
+  { value: 'name-asc', label: 'Nama A–Z' },
+  { value: 'name-desc', label: 'Nama Z–A' },
+  { value: 'price-asc', label: 'Harga termurah' },
+  { value: 'price-desc', label: 'Harga termahal' },
+]
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'Semua status' },
+  { value: 'active', label: 'Aktif' },
+  { value: 'disabled', label: 'Nonaktif' },
+]
+
+const PRICE_OPTIONS = [
+  { value: 'all', label: 'Semua harga' },
+  { value: 'free', label: 'Gratis' },
+  { value: 'paid', label: 'Berbayar' },
+]
 
 interface TemplatesViewProps {
   templates: any[]
@@ -24,6 +47,53 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<any | null>(null)
   const { showAlert } = useAlert()
+
+  // ---- Filter & Sort ----
+  const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [priceFilter, setPriceFilter] = useState('all')
+  const [sort, setSort] = useState('newest')
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: 'all', label: 'Semua kategori' },
+      ...initialCategories.map((c) => ({ value: c.id, label: c.name })),
+    ],
+    [initialCategories]
+  )
+
+  const filteredTemplates = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const list = templates.filter((t) => {
+      if (q && !t.name.toLowerCase().includes(q) && !(t.category?.name ?? '').toLowerCase().includes(q)) return false
+      if (categoryFilter !== 'all' && t.categoryId !== categoryFilter) return false
+      if (statusFilter === 'active' && !t.active) return false
+      if (statusFilter === 'disabled' && t.active) return false
+      if (priceFilter === 'free' && t.price > 0) return false
+      if (priceFilter === 'paid' && t.price <= 0) return false
+      return true
+    })
+    const time = (t: any) => new Date(t.createdAt).getTime()
+    return [...list].sort((a, b) => {
+      switch (sort) {
+        case 'oldest': return time(a) - time(b)
+        case 'name-asc': return naturalCompare(a.name, b.name)
+        case 'name-desc': return naturalCompare(b.name, a.name)
+        case 'price-asc': return a.price - b.price || naturalCompare(a.name, b.name)
+        case 'price-desc': return b.price - a.price || naturalCompare(a.name, b.name)
+        default: return time(b) - time(a)
+      }
+    })
+  }, [templates, search, categoryFilter, statusFilter, priceFilter, sort])
+
+  const hasFilter = search !== '' || categoryFilter !== 'all' || statusFilter !== 'all' || priceFilter !== 'all'
+  const resetFilters = () => {
+    setSearch('')
+    setCategoryFilter('all')
+    setStatusFilter('all')
+    setPriceFilter('all')
+  }
 
   // ---- Template Handlers ----
   const handleOpenCreateTemplate = () => {
@@ -131,12 +201,41 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
         {/* ---- TEMPLATES TAB ---- */}
         <TabsContent value="templates">
           <div className="flex flex-col gap-6">
-            <div className="flex justify-end">
-              <Button onClick={handleOpenCreateTemplate}>
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Cari nama template atau kategori..."
+                  className="pl-9"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+                <FilterSelect label="Kategori" value={categoryFilter} onChange={setCategoryFilter} options={categoryOptions} />
+                <FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={STATUS_OPTIONS} className="sm:w-36" />
+                <FilterSelect label="Harga" value={priceFilter} onChange={setPriceFilter} options={PRICE_OPTIONS} className="sm:w-36" />
+                <FilterSelect label="Urutkan" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+              </div>
+              <Button onClick={handleOpenCreateTemplate} className="shrink-0">
                 <Plus className="w-4 h-4 mr-2" />
                 Tambah Template
               </Button>
             </div>
+
+            {templates.length > 0 && (
+              <div className="-mt-3 flex items-center gap-3 text-sm text-muted-foreground">
+                <span>
+                  Menampilkan <span className="font-semibold text-foreground">{filteredTemplates.length}</span> dari {templates.length} template
+                </span>
+                {hasFilter && (
+                  <button type="button" onClick={resetFilters} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                    <X className="w-3.5 h-3.5" />
+                    Reset filter
+                  </button>
+                )}
+              </div>
+            )}
 
             {templates.length === 0 ? (
               <div className="bg-card border border-border rounded-2xl p-12 text-center shadow-sm">
@@ -147,9 +246,17 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
                   Tambah Template
                 </Button>
               </div>
+            ) : filteredTemplates.length === 0 ? (
+              <div className="bg-card border border-border rounded-2xl p-12 text-center shadow-sm">
+                <Search className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-30" />
+                <p className="text-muted-foreground">Tidak ada template yang cocok dengan filter.</p>
+                <Button onClick={resetFilters} variant="outline" className="mt-4">
+                  Reset filter
+                </Button>
+              </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {templates.map((tpl) => (
+                {filteredTemplates.map((tpl) => (
                   <TemplateCard
                     key={tpl.id}
                     template={tpl}

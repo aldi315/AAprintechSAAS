@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { Plus, Search, Edit2, Trash2, ExternalLink, Users, Palette } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Plus, Search, Edit2, Trash2, ExternalLink, Users, Palette, X } from 'lucide-react'
 import { WeddingModal } from './WeddingModal'
 import { deleteWedding, setWeddingPaid } from '@/application/actions/wedding.actions'
 import { PaymentBadge } from '@/presentation/backoffice/ui'
@@ -12,6 +12,34 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { FilterSelect, naturalCompare } from '@/presentation/backoffice/FilterSelect'
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'Semua status' },
+  { value: 'PUBLISHED', label: 'Published' },
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'ARCHIVED', label: 'Archived' },
+]
+
+const PAYMENT_OPTIONS = [
+  { value: 'all', label: 'Semua pembayaran' },
+  { value: 'unpaid', label: 'Menunggu pembayaran' },
+  { value: 'paid', label: 'Lunas' },
+  { value: 'free', label: 'Gratis' },
+]
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Terbaru' },
+  { value: 'oldest', label: 'Terlama' },
+  { value: 'name-asc', label: 'Nama A–Z' },
+  { value: 'name-desc', label: 'Nama Z–A' },
+  { value: 'views-desc', label: 'Paling banyak dilihat' },
+  { value: 'price-desc', label: 'Harga termahal' },
+  { value: 'price-asc', label: 'Harga termurah' },
+]
+
+const isAAPrintech = (w: any) => w.reseller?.owner?.role === 'SUPER_ADMIN'
+const coupleName = (w: any) => `${w.brideName} & ${w.groomName}`
 
 export function WeddingsView({ weddings, resellers, templates }: { weddings: any[], resellers: any[], templates: any[] }) {
   const { showAlert } = useAlert()
@@ -21,11 +49,72 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
   const [editingWedding, setEditingWedding] = useState<any>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  const filteredWeddings = weddings.filter(w =>
-    w.brideName.toLowerCase().includes(search.toLowerCase()) ||
-    w.groomName.toLowerCase().includes(search.toLowerCase()) ||
-    w.slug.toLowerCase().includes(search.toLowerCase())
-  )
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [paymentFilter, setPaymentFilter] = useState('all')
+  const [ownerFilter, setOwnerFilter] = useState('all')
+  const [templateFilter, setTemplateFilter] = useState('all')
+  const [sort, setSort] = useState('newest')
+
+  const ownerOptions = useMemo(() => {
+    const names = new Set<string>()
+    weddings.forEach(w => { if (!isAAPrintech(w) && w.reseller?.businessName) names.add(w.reseller.businessName) })
+    return [
+      { value: 'all', label: 'Semua pemilik' },
+      { value: 'aaprintech', label: 'AA Printech' },
+      ...[...names].sort(naturalCompare).map(n => ({ value: `r:${n}`, label: `Reseller: ${n}` })),
+    ]
+  }, [weddings])
+
+  const templateOptions = useMemo(() => {
+    const used = new Set(weddings.map(w => w.templateId))
+    return [
+      { value: 'all', label: 'Semua template' },
+      ...templates
+        .filter(t => used.has(t.id))
+        .sort((a, b) => naturalCompare(a.name, b.name))
+        .map(t => ({ value: t.id, label: t.name })),
+    ]
+  }, [weddings, templates])
+
+  const filteredWeddings = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const list = weddings.filter(w => {
+      if (q) {
+        const haystack = [w.brideName, w.groomName, w.slug, w.customer?.name, w.customer?.email, w.reseller?.businessName, w.template?.name]
+          .filter(Boolean).join(' ').toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
+      if (statusFilter !== 'all' && w.status !== statusFilter) return false
+      if (paymentFilter === 'free' && w.price > 0) return false
+      if (paymentFilter === 'paid' && !(w.price > 0 && w.paidAt)) return false
+      if (paymentFilter === 'unpaid' && !(w.price > 0 && !w.paidAt)) return false
+      if (ownerFilter === 'aaprintech' && !isAAPrintech(w)) return false
+      if (ownerFilter.startsWith('r:') && (isAAPrintech(w) || w.reseller?.businessName !== ownerFilter.slice(2))) return false
+      if (templateFilter !== 'all' && w.templateId !== templateFilter) return false
+      return true
+    })
+    const time = (w: any) => new Date(w.createdAt).getTime()
+    return [...list].sort((a, b) => {
+      switch (sort) {
+        case 'oldest': return time(a) - time(b)
+        case 'name-asc': return naturalCompare(coupleName(a), coupleName(b))
+        case 'name-desc': return naturalCompare(coupleName(b), coupleName(a))
+        case 'views-desc': return (b.viewCount ?? 0) - (a.viewCount ?? 0) || time(b) - time(a)
+        case 'price-desc': return b.price - a.price || time(b) - time(a)
+        case 'price-asc': return a.price - b.price || time(b) - time(a)
+        default: return time(b) - time(a)
+      }
+    })
+  }, [weddings, search, statusFilter, paymentFilter, ownerFilter, templateFilter, sort])
+
+  const hasFilter = search !== '' || statusFilter !== 'all' || paymentFilter !== 'all' || ownerFilter !== 'all' || templateFilter !== 'all'
+  const resetFilters = () => {
+    setSearch('')
+    setStatusFilter('all')
+    setPaymentFilter('all')
+    setOwnerFilter('all')
+    setTemplateFilter('all')
+  }
 
   const handleEdit = (wedding: any) => {
     setEditingWedding(wedding)
@@ -93,17 +182,36 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
       </div>
 
       <div className="flex flex-col gap-4">
-        <div className="flex items-center">
-          <div className="relative max-w-sm w-full">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               type="text"
-              placeholder="Cari nama atau slug..."
+              placeholder="Cari mempelai, slug, pelanggan, reseller..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
             />
           </div>
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+            <FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={STATUS_OPTIONS} className="sm:w-36" />
+            <FilterSelect label="Pembayaran" value={paymentFilter} onChange={setPaymentFilter} options={PAYMENT_OPTIONS} className="sm:w-48" />
+            <FilterSelect label="Pemilik" value={ownerFilter} onChange={setOwnerFilter} options={ownerOptions} />
+            <FilterSelect label="Template" value={templateFilter} onChange={setTemplateFilter} options={templateOptions} />
+            <FilterSelect label="Urutkan" value={sort} onChange={setSort} options={SORT_OPTIONS} className="sm:w-48" />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <span>
+            Menampilkan <span className="font-semibold text-foreground">{filteredWeddings.length}</span> dari {weddings.length} undangan
+          </span>
+          {hasFilter && (
+            <button type="button" onClick={resetFilters} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+              <X className="w-3.5 h-3.5" />
+              Reset filter
+            </button>
+          )}
         </div>
 
         <div className="rounded-md border bg-card">
