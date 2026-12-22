@@ -69,7 +69,7 @@ export function MediaUploader({ weddings }: Props) {
       <CardContent className="space-y-4">
         <div className="max-w-md space-y-2">
           <Label>Pilih Undangan</Label>
-          <Select value={weddingId} onValueChange={(val) => setWeddingId(val ?? '')} disabled={isPending}>
+          <Select value={weddingId} onValueChange={(val) => setWeddingId(val ?? '')} disabled={isPending} items={weddingOptions}>
             <SelectTrigger>
               <SelectValue placeholder="— Pilih Undangan —" />
             </SelectTrigger>

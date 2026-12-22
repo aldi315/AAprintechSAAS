@@ -34,7 +34,7 @@ function LoginForm() {
       return
     }
 
-    // Tanpa callbackUrl khusus, biarkan middleware mengarahkan sesuai role
+    // Tanpa callbackUrl khusus, biarkan proxy mengarahkan sesuai role
     if (!searchParams.get('callbackUrl') || searchParams.get('callbackUrl') === '/dashboard') {
       window.location.href = '/login'
     } else {

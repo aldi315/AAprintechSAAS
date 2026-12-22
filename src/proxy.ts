@@ -1,14 +1,13 @@
 /**
- * Next.js Middleware — Auth + Subdomain Routing
+ * Next.js Proxy (dulu "middleware") — Auth + Subdomain Routing
  *
  * Dua tanggung jawab:
  * 1. Auth Guard: Proteksi /admin/* dan /dashboard/* dari akses tanpa login
  * 2. Subdomain Routing: Rewrite tenant.aaprintech.com → /tenant/[subdomain]
  *
- * CATATAN PENTING (NextAuth v4 di Middleware):
- * Middleware berjalan di Edge Runtime — tidak bisa import authOptions langsung
- * karena bcrypt tidak kompatibel dengan Edge. Solusi: decode JWT secara manual
- * menggunakan getToken() dari next-auth/jwt yang ringan dan Edge-compatible.
+ * CATATAN: proxy hanya membaca JWT lewat getToken() (ringan, tanpa query database).
+ * Pemeriksaan role ke database tetap dilakukan di authOptions / lib/session,
+ * karena proxy berjalan di setiap request.
  */
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
@@ -20,7 +19,7 @@ const PROTECTED_PREFIXES = ['/admin', '/dashboard', '/billing']
 // Route yang hanya boleh diakses SUPER_ADMIN
 const SUPER_ADMIN_ONLY = ['/admin']
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { nextUrl, headers } = request
   const hostname = headers.get('host') || ''
   const mainDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
