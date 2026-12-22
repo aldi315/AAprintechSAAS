@@ -3,7 +3,7 @@
 import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
-import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
+import { sniffMedia, sizeError, MEDIA_FORMAT_ERROR, MAX_AUDIO_SIZE } from '@/lib/audio-sniff'
 import { v4 as uuidv4 } from 'uuid'
 import { deleteFile, saveFile, STORAGE_PROVIDER } from '@/infrastructure/storage/files'
 import { removeMediaFile } from '@/infrastructure/storage/media'
@@ -45,14 +45,16 @@ export async function uploadGlobalMediaAction(formData: FormData) {
     if (!file) return { success: false, error: 'File tidak ditemukan.' }
     if (!resellerId) return { success: false, error: 'Reseller tidak dipilih.' }
 
-    if (file.size > 5 * 1024 * 1024) return { success: false, error: 'Ukuran file maksimal 5MB.' }
+    if (file.size > MAX_AUDIO_SIZE) return { success: false, error: 'Ukuran file maksimal 15MB.' }
 
     const reseller = await (prisma as any).reseller.findUnique({ where: { id: resellerId }, select: { slug: true } })
     if (!reseller) return { success: false, error: 'Reseller tidak ditemukan.' }
 
     const buffer = Buffer.from(await file.arrayBuffer())
-    const image = sniffImage(buffer)
-    if (!image || !PHOTO_MIMES.includes(image.mime)) return { success: false, error: 'Format file tidak diizinkan. Gunakan JPG, PNG, WEBP, atau GIF.' }
+    const image = sniffMedia(buffer)
+    if (!image) return { success: false, error: MEDIA_FORMAT_ERROR }
+    const tooBig = sizeError(image.kind, file.size)
+    if (tooBig) return { success: false, error: tooBig }
     // Bucket datar (tanpa folder): prefix slug reseller agar mudah ditelusuri
     const filename = `${reseller.slug}-global-${uuidv4()}.${image.ext}`
 

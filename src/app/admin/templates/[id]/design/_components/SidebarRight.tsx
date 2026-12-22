@@ -17,6 +17,7 @@ import {
 } from '@dnd-kit/sortable'
 import { SidebarLayerItem } from './SidebarLayerItem'
 import { ImagePickerField } from './ImagePickerField'
+import { MusicPickerField } from './MusicPickerField'
 import { PREMIUM_PRESETS } from '@/presentation/invitation/templates/premium/presets'
 import { LUXURY_PRESETS } from '@/presentation/invitation/templates/luxury/presets'
 import { ADAT_PRESETS } from '@/presentation/invitation/templates/adat/presets'
@@ -132,6 +133,11 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
     }
 
     const renderField = (key: string, value: any) => {
+      // Lagu: upload, pilih dari galeri, atau URL (nilai awal bisa null)
+      if ((value === null || typeof value === 'string') && /music|audio|song/i.test(key)) {
+        return <MusicPickerField value={value} onChange={(url) => handleChange(key, url)} />
+      }
+
       if (typeof value === 'boolean') {
         return (
           <label className="flex items-center gap-2 cursor-pointer mt-2">

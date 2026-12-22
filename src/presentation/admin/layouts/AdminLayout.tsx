@@ -29,9 +29,11 @@ export function AdminLayout({ children, userName, userEmail, payments }: AdminLa
           userEmail={userEmail}
           settingsHref="/admin/settings"
           status={
-            payments.unpaidCount > 0
-              ? { label: `${payments.unpaidCount} undangan menunggu pembayaran`, tone: 'warning', href: '/admin/invitations' }
-              : undefined
+            payments.proofCount
+              ? { label: `${payments.proofCount} bukti transfer perlu dicek`, tone: 'warning', href: '/admin/invitations?pay=proof' }
+              : payments.unpaidCount > 0
+                ? { label: `${payments.unpaidCount} undangan menunggu pembayaran`, tone: 'warning', href: '/admin/invitations' }
+                : undefined
           }
           action={{ label: 'Lihat website', href: '/', icon: Globe, newTab: true }}
         />

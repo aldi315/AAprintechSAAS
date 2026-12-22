@@ -1,16 +1,19 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X, Loader2, Image as ImageIcon } from 'lucide-react'
+import { X, Loader2, Image as ImageIcon, Music } from 'lucide-react'
+import { isAudioUrl } from '@/lib/media-accept'
 import { getPublicUploads } from '@/application/actions/upload.actions'
 
 interface MediaLibraryModalProps {
   isOpen: boolean
   onClose: () => void
   onSelect: (url: string) => void
+  /** 'image' (default) hanya foto, 'audio' hanya lagu */
+  kind?: 'image' | 'audio'
 }
 
-export function MediaLibraryModal({ isOpen, onClose, onSelect }: MediaLibraryModalProps) {
+export function MediaLibraryModal({ isOpen, onClose, onSelect, kind = 'image' }: MediaLibraryModalProps) {
   const [images, setImages] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -25,7 +28,7 @@ export function MediaLibraryModal({ isOpen, onClose, onSelect }: MediaLibraryMod
     try {
       const res = await getPublicUploads()
       if (res.success && res.data) {
-        setImages(res.data)
+        setImages(res.data.filter((url: string) => (kind === 'audio') === isAudioUrl(url)))
       }
     } catch (e) {
       console.error(e)
@@ -44,7 +47,7 @@ export function MediaLibraryModal({ isOpen, onClose, onSelect }: MediaLibraryMod
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
           <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
             <ImageIcon className="w-5 h-5 text-indigo-500" />
-            Media Library
+            {kind === 'audio' ? 'Pilih Lagu' : 'Media Library'}
           </h2>
           <button 
             onClick={onClose}
@@ -63,7 +66,24 @@ export function MediaLibraryModal({ isOpen, onClose, onSelect }: MediaLibraryMod
           ) : images.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-48 text-slate-400">
               <ImageIcon className="w-12 h-12 mb-3 opacity-20" />
-              <p>Belum ada gambar yang diunggah.</p>
+              <p>{kind === 'audio' ? 'Belum ada lagu yang diunggah.' : 'Belum ada gambar yang diunggah.'}</p>
+            </div>
+          ) : kind === 'audio' ? (
+            <div className="space-y-2">
+              {images.map((url) => (
+                <div key={url} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                  <Music className="w-5 h-5 shrink-0 text-indigo-500" />
+                  <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{url.split('/').pop()}</span>
+                  <audio controls preload="none" src={url} className="h-8 w-56 shrink-0" />
+                  <button
+                    type="button"
+                    onClick={() => { onSelect(url); onClose() }}
+                    className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+                  >
+                    Pilih
+                  </button>
+                </div>
+              ))}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">

@@ -154,7 +154,7 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
         {/* Left Sidebar */}
         <div className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${leftOpen ? 'w-64 opacity-100' : 'w-0 opacity-0'}`}>
           <div className="w-64 h-full">
-            <SidebarLeft onAddWidget={addWidget} />
+            <SidebarLeft onAddWidget={addWidget} sections={sections} />
           </div>
         </div>
 

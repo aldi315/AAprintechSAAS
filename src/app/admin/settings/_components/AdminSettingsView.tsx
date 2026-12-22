@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Building2, Globe, Save, Loader2, Check, Shield, AlertTriangle, User, Bell, Lock, Plus } from 'lucide-react'
+import { Building2, Globe, Save, Loader2, Check, Shield, AlertTriangle, User, Lock, Plus } from 'lucide-react'
 import { updateAdminResellerSettings, createAdminResellerAction } from '../_actions/settings.actions'
 import { BrandingSettings } from './BrandingSettings'
 import { DashboardThemeSettings } from './DashboardThemeSettings'
+import { BankAccountsSettings } from './BankAccountsSettings'
+import type { BankAccount } from '@/lib/bank-transfer.shared'
 import type { DashboardTheme } from '@/lib/dashboard-theme.shared'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { signOut } from 'next-auth/react'
@@ -29,16 +31,16 @@ interface AdminSettingsViewProps {
     role: string
   } | null
   theme: DashboardTheme
+  bankAccounts: BankAccount[]
 }
 
-export function AdminSettingsView({ adminReseller, adminUser, theme }: AdminSettingsViewProps) {
+export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts }: AdminSettingsViewProps) {
   const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
 
   // Feature flags (UI state only — could persist to DB via a SystemSetting model)
   const [maintenanceMode, setMaintenanceMode] = useState(false)
-  const [allowRegistration, setAllowRegistration] = useState(true)
   const [debugMode, setDebugMode] = useState(false)
 
   const handleBusinessSave = (e: React.FormEvent<HTMLFormElement>) => {
@@ -63,6 +65,8 @@ export function AdminSettingsView({ adminReseller, adminUser, theme }: AdminSett
         <h1 className="text-2xl font-bold text-foreground">Pengaturan</h1>
         <p className="text-sm text-muted-foreground mt-1">Konfigurasi global platform dan profil bisnis Super Admin.</p>
       </div>
+
+      <BankAccountsSettings initial={bankAccounts} />
 
       <DashboardThemeSettings current={theme} />
 
@@ -180,20 +184,6 @@ export function AdminSettingsView({ adminReseller, adminUser, theme }: AdminSett
               </div>
             </div>
             <Switch checked={maintenanceMode} onCheckedChange={setMaintenanceMode} />
-          </div>
-
-          <hr className="border-border" />
-
-          {/* Allow Registration */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Bell className={`w-5 h-5 ${allowRegistration ? 'text-primary' : 'text-muted-foreground'}`} />
-              <div className="space-y-0.5">
-                <Label>Izinkan Pendaftaran Tenant</Label>
-                <p className="text-xs text-muted-foreground">Buka atau tutup pendaftaran tenant baru.</p>
-              </div>
-            </div>
-            <Switch checked={allowRegistration} onCheckedChange={setAllowRegistration} />
           </div>
 
           <hr className="border-border" />

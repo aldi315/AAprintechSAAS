@@ -3,6 +3,7 @@ import React from 'react'
 import { CoverWidget, defaultCoverProps } from './floral-garden/CoverWidget'
 import { HeroWidget, defaultHeroProps } from './floral-garden/HeroWidget'
 import { TextWidget, defaultTextProps } from './floral-garden/TextWidget'
+import { ClosingWidget, defaultClosingProps } from './floral-garden/ClosingWidget'
 import { SpacerWidget, defaultSpacerProps } from './floral-garden/SpacerWidget'
 import { CoupleWidget, defaultCoupleProps } from './floral-garden/CoupleWidget'
 import { EventWidget, defaultEventProps } from './floral-garden/EventWidget'
@@ -76,7 +77,7 @@ import {
 
 export type WidgetType = 
   // Base / Floral Garden
-  | 'cover' | 'hero' | 'text' | 'spacer' | 'couple' | 'event' | 'countdown' | 'gallery' | 'gift' | 'music' | 'rsvp'
+  | 'cover' | 'hero' | 'text' | 'spacer' | 'couple' | 'event' | 'countdown' | 'gallery' | 'gift' | 'music' | 'rsvp' | 'closing'
   // Modern Minimalist
   | 'cover_minimalist' | 'hero_minimalist' | 'couple_minimalist' | 'event_minimalist' | 'gallery_minimalist'
   // Nikahflix
@@ -163,6 +164,12 @@ export const WIDGET_REGISTRY = {
     component: RsvpWidget,
     defaultProps: defaultRsvpProps,
     icon: 'MailOpen' // MailOpen or MessageSquare
+  },
+  closing: {
+    name: 'Penutup (Closing)',
+    component: ClosingWidget,
+    defaultProps: defaultClosingProps,
+    icon: 'Heart'
   },
 
   // --- MODERN MINIMALIST ---

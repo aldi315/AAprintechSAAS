@@ -6,9 +6,12 @@ const nextConfig: NextConfig = {
   // Dev only: izinkan membuka dev server dari HP lewat Tailscale / Wi-Fi lokal
   allowedDevOrigins: ['100.97.181.122', '192.168.0.105'],
   experimental: {
+    // Upload lagu (maks 15MB) lewat server action. Proxy ikut menyangga body,
+    // jadi batasnya harus sama agar file tidak terpotong diam-diam.
     serverActions: {
-      bodySizeLimit: "10mb",
+      bodySizeLimit: "16mb",
     },
+    proxyClientMaxBodySize: "16mb",
   },
   images: {
     remotePatterns: [

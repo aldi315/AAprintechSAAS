@@ -1,10 +1,22 @@
-import { getAllWeddings, getAllResellers, getAllTemplates } from '@/application/queries/admin.queries'
+import { getAllWeddings, getAllResellers, getAllTemplates, getPendingTransfers } from '@/application/queries/admin.queries'
 import { WeddingsView } from './_components/WeddingsView'
 
-export default async function AdminWeddingsPage() {
-  const weddings = await getAllWeddings()
-  const resellers = await getAllResellers()
-  const templates = await getAllTemplates()
+export default async function AdminWeddingsPage({ searchParams }: { searchParams: Promise<{ pay?: string }> }) {
+  const [{ pay }, weddings, resellers, templates, pendingTransfers] = await Promise.all([
+    searchParams,
+    getAllWeddings(),
+    getAllResellers(),
+    getAllTemplates(),
+    getPendingTransfers(),
+  ])
 
-  return <WeddingsView weddings={weddings} resellers={resellers} templates={templates} />
+  return (
+    <WeddingsView
+      weddings={weddings}
+      resellers={resellers}
+      templates={templates}
+      pendingTransfers={pendingTransfers}
+      initialPayment={pay === 'proof' ? 'proof' : 'all'}
+    />
+  )
 }

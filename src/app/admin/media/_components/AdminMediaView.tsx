@@ -1,7 +1,8 @@
 'use client'
 
+import { MEDIA_ACCEPT } from '@/lib/media-accept'
 import { useState, useMemo } from 'react'
-import { Trash2, Image as ImageIcon, ExternalLink, Loader2, Upload, Search, LayoutGrid, Film, FileText, X, Copy, Check, Eye } from 'lucide-react'
+import { Trash2, Image as ImageIcon, ExternalLink, Loader2, Upload, Search, LayoutGrid, Film, FileText, X, Copy, Check, Eye, Music } from 'lucide-react'
 import { deleteMediaGlobal, uploadGlobalMediaAction } from '@/application/actions/admin.actions'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { Button } from "@/components/ui/button"
@@ -21,6 +22,7 @@ function formatBytes(bytes: number) {
 function getFileIcon(fileType: string) {
   if (fileType.startsWith('image/')) return <ImageIcon className="w-8 h-8" />
   if (fileType.startsWith('video/')) return <Film className="w-8 h-8" />
+  if (fileType.startsWith('audio/')) return <Music className="w-8 h-8" />
   return <FileText className="w-8 h-8" />
 }
 
@@ -58,7 +60,7 @@ export function AdminMediaView({ initialMedia, resellers }: { initialMedia: any[
 
   const totalSize = mediaFiles.reduce((acc: number, m: any) => acc + m.size, 0)
   const imageCount = mediaFiles.filter((m: any) => m.fileType.startsWith('image/')).length
-  const videoCount = mediaFiles.filter((m: any) => m.fileType.startsWith('video/')).length
+  const audioCount = mediaFiles.filter((m: any) => m.fileType.startsWith('audio/')).length
 
   const filteredMedia = useMemo(() => {
     return mediaFiles.filter((m: any) => {
@@ -136,7 +138,7 @@ export function AdminMediaView({ initialMedia, resellers }: { initialMedia: any[
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard label="Total Storage" value={formatBytes(totalSize)} icon={<ImageIcon className="w-5 h-5" />} />
         <StatCard label="Total Files" value={String(mediaFiles.length)} icon={<LayoutGrid className="w-5 h-5" />} />
-        <StatCard label="Images / Videos" value={`${imageCount} / ${videoCount}`} icon={<Film className="w-5 h-5" />} />
+        <StatCard label="Foto / Lagu" value={`${imageCount} / ${audioCount}`} icon={<Music className="w-5 h-5" />} />
       </div>
 
       {/* Filters & View Toggle */}
@@ -194,6 +196,10 @@ export function AdminMediaView({ initialMedia, resellers }: { initialMedia: any[
                 <div className="w-full aspect-square flex flex-col items-center justify-center text-muted-foreground gap-2">
                   {getFileIcon(media.fileType)}
                   <span className="text-[10px] uppercase tracking-wider">{media.fileType.split('/')[1]}</span>
+                  {media.fileType.startsWith('audio/') && (
+                    // z-10 agar tombol play tetap bisa diklik di atas overlay hover
+                    <audio controls preload="none" src={media.fileUrl} className="relative z-10 w-[92%] h-8" onClick={(e) => e.stopPropagation()} />
+                  )}
                 </div>
               )}
 
@@ -264,11 +270,11 @@ export function AdminMediaView({ initialMedia, resellers }: { initialMedia: any[
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">File Media (Max 5MB)</label>
+              <label className="text-sm font-medium">Foto (maks 5MB) atau lagu MP3/M4A/OGG/WAV (maks 15MB)</label>
               <Input
                 type="file"
                 required
-                accept="image/jpeg,image/png,image/webp"
+                accept={MEDIA_ACCEPT}
                 onChange={e => setUploadData({ ...uploadData, file: e.target.files?.[0] || null })}
               />
             </div>

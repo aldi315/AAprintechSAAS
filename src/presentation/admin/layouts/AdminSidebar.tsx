@@ -32,6 +32,7 @@ export interface PaymentSummary {
   paidCount: number
   paidTotal: number
   unpaidCount: number
+  proofCount?: number
 }
 
 export function AdminSidebar({ payments }: { payments: PaymentSummary }) {

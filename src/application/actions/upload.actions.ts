@@ -3,6 +3,7 @@
 import { requireSuperAdmin } from '@/lib/session'
 import { listFiles, saveFile } from '@/infrastructure/storage/files'
 import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
+import { sniffAudio, MAX_AUDIO_SIZE } from '@/lib/audio-sniff'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 
@@ -30,6 +31,27 @@ export async function uploadImage(formData: FormData) {
   } catch (error: any) {
     console.error('Error uploading image:', error)
     return { success: false, error: error.message || 'Failed to upload image' }
+  }
+}
+
+/** Upload lagu (MP3/M4A/OGG/WAV, maks 15MB) untuk komponen musik di halaman desain */
+export async function uploadAudio(formData: FormData) {
+  await requireSuperAdmin()
+  try {
+    const file = formData.get('file') as File | null
+    if (!file) return { success: false, error: 'File tidak ditemukan.' }
+    if (file.size > MAX_AUDIO_SIZE) return { success: false, error: 'Ukuran lagu maksimal 15MB.' }
+
+    const buffer = Buffer.from(await file.arrayBuffer())
+    const audio = sniffAudio(buffer)
+    if (!audio) return { success: false, error: 'Format lagu tidak dikenali. Gunakan MP3, M4A, OGG, atau WAV.' }
+    const filename = `music-${Date.now()}-${Math.round(Math.random() * 1E9)}.${audio.ext}`
+
+    const url = await saveFile(filename, buffer, audio.mime)
+    return { success: true, url }
+  } catch (error) {
+    console.error('Error uploading audio:', error)
+    return { success: false, error: 'Gagal mengunggah lagu.' }
   }
 }
 

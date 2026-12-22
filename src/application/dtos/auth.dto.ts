@@ -11,7 +11,7 @@ export const LoginInputSchema = z.object({
 })
 export type LoginInput = z.infer<typeof LoginInputSchema>
 
-const PasswordSchema = z
+export const PasswordSchema = z
   .string()
   .min(8, 'Password minimal 8 karakter.')
   .regex(/[A-Z]/, 'Password harus memiliki minimal 1 huruf kapital.')

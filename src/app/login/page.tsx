@@ -60,7 +60,12 @@ function LoginForm() {
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="password" className={authLabelClass}>Password</label>
+        <div className="flex items-baseline justify-between">
+          <label htmlFor="password" className={authLabelClass}>Password</label>
+          <Link href="/lupa-password" className="text-xs font-medium text-[#6B5A40] underline underline-offset-4 hover:text-[#3A2508]">
+            Lupa password?
+          </Link>
+        </div>
         <input
           id="password"
           type="password"

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { FilterSelect, naturalCompare } from '@/presentation/backoffice/FilterSelect'
+import { TransferReviewDialog, type PendingTransfer } from './TransferReviewDialog'
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'Semua status' },
@@ -25,6 +26,7 @@ const STATUS_OPTIONS = [
 
 const PAYMENT_OPTIONS = [
   { value: 'all', label: 'Semua pembayaran' },
+  { value: 'proof', label: 'Bukti transfer perlu dicek' },
   { value: 'unpaid', label: 'Menunggu pembayaran' },
   { value: 'paid', label: 'Lunas' },
   { value: 'free', label: 'Gratis' },
@@ -43,7 +45,7 @@ const SORT_OPTIONS = [
 const isAAPrintech = (w: any) => w.reseller?.owner?.role === 'SUPER_ADMIN'
 const coupleName = (w: any) => joinNames(w.brideName, w.groomName)
 
-export function WeddingsView({ weddings, resellers, templates }: { weddings: any[], resellers: any[], templates: any[] }) {
+export function WeddingsView({ weddings, resellers, templates, pendingTransfers = {}, initialPayment = 'all' }: { weddings: any[], resellers: any[], templates: any[], pendingTransfers?: Record<string, PendingTransfer>, initialPayment?: string }) {
   const { showAlert } = useAlert()
   const router = useRouter()
   const [search, setSearch] = useState('')
@@ -52,7 +54,8 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const [statusFilter, setStatusFilter] = useState('all')
-  const [paymentFilter, setPaymentFilter] = useState('all')
+  const [paymentFilter, setPaymentFilter] = useState(initialPayment)
+  const [reviewing, setReviewing] = useState<any>(null)
   const [ownerFilter, setOwnerFilter] = useState('all')
   const [templateFilter, setTemplateFilter] = useState('all')
   const [sort, setSort] = useState('newest')
@@ -88,6 +91,7 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
       }
       if (statusFilter !== 'all' && w.status !== statusFilter) return false
       if (paymentFilter === 'free' && w.price > 0) return false
+      if (paymentFilter === 'proof' && !(pendingTransfers[w.id] && !w.paidAt)) return false
       if (paymentFilter === 'paid' && !(w.price > 0 && w.paidAt)) return false
       if (paymentFilter === 'unpaid' && !(w.price > 0 && !w.paidAt)) return false
       if (ownerFilter === 'aaprintech' && !isAAPrintech(w)) return false
@@ -107,7 +111,7 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
         default: return time(b) - time(a)
       }
     })
-  }, [weddings, search, statusFilter, paymentFilter, ownerFilter, templateFilter, sort])
+  }, [weddings, search, statusFilter, paymentFilter, ownerFilter, templateFilter, sort, pendingTransfers])
 
   const hasFilter = search !== '' || statusFilter !== 'all' || paymentFilter !== 'all' || ownerFilter !== 'all' || templateFilter !== 'all'
   const resetFilters = () => {
@@ -262,6 +266,15 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
                   <TableCell>
                     <div className="flex flex-col items-start gap-1.5">
                       <PaymentBadge price={wedding.price} paidAt={wedding.paidAt} />
+                      {!wedding.paidAt && pendingTransfers[wedding.id] && (
+                        <button
+                          type="button"
+                          onClick={() => setReviewing(wedding)}
+                          className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800 hover:bg-sky-200 dark:bg-sky-500/15 dark:text-sky-300"
+                        >
+                          Cek bukti transfer
+                        </button>
+                      )}
                       {wedding.price > 0 && (
                         <button
                           type="button"
@@ -324,6 +337,15 @@ export function WeddingsView({ weddings, resellers, templates }: { weddings: any
         resellers={resellers}
         templates={templates}
       />
+
+      {reviewing && pendingTransfers[reviewing.id] && (
+        <TransferReviewDialog
+          transfer={pendingTransfers[reviewing.id]}
+          weddingName={coupleName(reviewing)}
+          price={reviewing.price}
+          onClose={() => setReviewing(null)}
+        />
+      )}
     </div>
   )
 }

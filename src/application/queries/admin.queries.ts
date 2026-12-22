@@ -5,6 +5,8 @@
 import { prisma } from '@/lib/prisma'
 import path from 'path'
 import { listFiles } from '@/infrastructure/storage/files'
+import { TRANSFER_PROVIDER, type TransferPayload } from '@/lib/bank-transfer.shared'
+import type { PendingTransfer } from '@/app/admin/invitations/_components/TransferReviewDialog'
 
 export interface AdminSystemStats {
   resellerCount: number
@@ -108,6 +110,31 @@ export async function getAllWeddings() {
       }
     }
   })
+}
+
+/** Bukti transfer bank yang menunggu diperiksa, dikelompokkan per undangan */
+export async function getPendingTransfers(): Promise<Record<string, PendingTransfer>> {
+  const rows = await (prisma as any).payment.findMany({
+    where: { provider: TRANSFER_PROVIDER, status: 'PENDING' },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, amount: true, createdAt: true, payload: true },
+  })
+  const byWedding: Record<string, PendingTransfer> = {}
+  for (const r of rows) {
+    const p = r.payload as TransferPayload
+    if (!p?.weddingId || byWedding[p.weddingId]) continue
+    byWedding[p.weddingId] = {
+      id: r.id,
+      amount: Number(r.amount),
+      createdAt: new Date(r.createdAt).toISOString(),
+      proofUrl: p.proofUrl,
+      senderName: p.senderName,
+      senderBank: p.senderBank,
+      note: p.note,
+      submittedBy: p.submittedBy ?? null,
+    }
+  }
+  return byWedding
 }
 
 export async function getWeddingDetails(id: string) {

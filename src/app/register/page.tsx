@@ -8,16 +8,25 @@ import { signIn } from 'next-auth/react'
 import { Loader2 } from 'lucide-react'
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from '@/presentation/components/auth/AuthShell'
 import type { RegisterCustomerInput } from '@/application/dtos/auth.dto'
-import { registerCustomerAction } from './_actions/register.actions'
+import { registerResendAction, registerStartAction, registerVerifyAction } from './_actions/register.actions'
 
 export default function RegisterPage() {
   const [form, setForm] = useState<RegisterCustomerInput>({ name: '', email: '', password: '' })
-  const [error, setError] = useState<{ message: string; field?: keyof RegisterCustomerInput } | null>(null)
+  const [error, setError] = useState<{ message: string; field?: keyof RegisterCustomerInput | 'code' } | null>(null)
   const [loading, setLoading] = useState(false)
+  // Langkah 2: kode OTP sudah dikirim ke email
+  const [step, setStep] = useState<'form' | 'code'>('form')
+  const [code, setCode] = useState('')
+  const [notice, setNotice] = useState('')
 
   const update = (field: keyof RegisterCustomerInput, value: string) => {
     setForm((f) => ({ ...f, [field]: value }))
     if (error?.field === field) setError(null)
+  }
+
+  const finish = async () => {
+    const login = await signIn('credentials', { email: form.email, password: form.password, redirect: false })
+    window.location.href = login?.error ? '/login' : '/dashboard'
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -25,18 +34,86 @@ export default function RegisterPage() {
     setError(null)
     setLoading(true)
 
-    const result = await registerCustomerAction(form)
+    const result = await registerStartAction(form)
     if (!result.success) {
       setError({ message: result.error ?? 'Pendaftaran gagal.', field: result.field })
       setLoading(false)
       return
     }
+    if (!result.needsCode) return finish()
 
-    const login = await signIn('credentials', { email: form.email, password: form.password, redirect: false })
-    window.location.href = login?.error ? '/login' : '/dashboard'
+    setStep('code')
+    setNotice(`Kode 6 digit sudah dikirim ke ${form.email}. Cek juga folder spam.`)
+    setLoading(false)
   }
 
-  const invalid = (field: keyof RegisterCustomerInput) => error?.field === field
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
+    const result = await registerVerifyAction({ ...form, code })
+    if (!result.success) {
+      setError({ message: result.error ?? 'Verifikasi gagal.', field: result.field })
+      setLoading(false)
+      return
+    }
+    await finish()
+  }
+
+  const resend = async () => {
+    setError(null)
+    setNotice('')
+    const result = await registerResendAction(form.email)
+    if (!result.success) setError({ message: result.error ?? 'Kode gagal dikirim.', field: result.field })
+    else setNotice(`Kode baru sudah dikirim ke ${form.email}.`)
+  }
+
+  const invalid = (field: keyof RegisterCustomerInput | 'code') => error?.field === field
+
+  if (step === 'code') {
+    return (
+      <AuthShell title="Verifikasi email" subtitle={notice || `Masukkan kode yang kami kirim ke ${form.email}.`}>
+        <form onSubmit={handleVerify} className="space-y-5" noValidate>
+          <div className="space-y-2">
+            <label htmlFor="code" className={authLabelClass}>Kode verifikasi</label>
+            <input
+              id="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); if (error) setError(null) }}
+              placeholder="••••••"
+              required
+              autoFocus
+              aria-invalid={invalid('code')}
+              className={`${authInputClass} text-center font-mono text-2xl tracking-[0.5em]`}
+            />
+            <p className="text-xs text-[#7A6A50]">Kode berlaku 10 menit.</p>
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-xl bg-[#FBE9E4] px-4 py-3 text-sm text-[#8E2F1E]">
+              {error.message}
+            </p>
+          )}
+
+          <button type="submit" disabled={loading || code.length !== 6} className={`${authButtonClass} mt-2`}>
+            {loading ? (<><Loader2 className="h-4 w-4 animate-spin" />Memverifikasi...</>) : 'Verifikasi & buat akun'}
+          </button>
+        </form>
+
+        <div className="mt-6 flex items-center justify-between text-sm text-[#6B5A40]">
+          <button type="button" onClick={() => { setStep('form'); setCode(''); setError(null) }} className="underline underline-offset-4">
+            Ubah email
+          </button>
+          <button type="button" onClick={resend} className="font-semibold text-[#3A2508] underline decoration-[#E2B21C] decoration-2 underline-offset-4">
+            Kirim ulang kode
+          </button>
+        </div>
+      </AuthShell>
+    )
+  }
 
   return (
     <AuthShell
@@ -100,10 +177,10 @@ export default function RegisterPage() {
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Membuat akun...
+              Memproses...
             </>
           ) : (
-            'Buat akun'
+            'Lanjut'
           )}
         </button>
       </form>

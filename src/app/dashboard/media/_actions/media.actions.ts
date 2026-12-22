@@ -7,9 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { saveFile, STORAGE_PROVIDER } from '@/infrastructure/storage/files'
 import { removeMediaFile } from '@/infrastructure/storage/media'
 import { v4 as uuidv4 } from 'uuid'
-import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
+import { sniffMedia, sizeError, MEDIA_FORMAT_ERROR, MAX_AUDIO_SIZE } from '@/lib/audio-sniff'
 
 interface ActionResult { success: boolean; error?: string }
 
@@ -22,10 +20,12 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     if (!file) return { success: false, error: 'File tidak ditemukan.' }
     if (!weddingId) return { success: false, error: 'Wedding tidak dipilih.' }
     
-    if (file.size > MAX_FILE_SIZE) return { success: false, error: 'Ukuran file maksimal 5MB.' }
+    if (file.size > MAX_AUDIO_SIZE) return { success: false, error: 'Ukuran file maksimal 15MB.' }
     const buffer = Buffer.from(await file.arrayBuffer())
-    const image = sniffImage(buffer)
-    if (!image || !PHOTO_MIMES.includes(image.mime)) return { success: false, error: 'Format file tidak diizinkan. Gunakan JPG, PNG, WEBP, atau GIF.' }
+    const image = sniffMedia(buffer)
+    if (!image) return { success: false, error: MEDIA_FORMAT_ERROR }
+    const tooBig = sizeError(image.kind, file.size)
+    if (tooBig) return { success: false, error: tooBig }
 
     // Get Tenant Slug and Wedding Slug
     const [tenant, wedding] = await Promise.all([

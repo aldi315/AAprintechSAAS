@@ -322,3 +322,17 @@ model SiteSetting {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+/// Kode OTP email (pendaftaran & lupa password). Kode disimpan sebagai hash.
+model EmailOtp {
+  id         String    @id @default(cuid())
+  email      String
+  purpose    String // register | reset
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, purpose])
+}

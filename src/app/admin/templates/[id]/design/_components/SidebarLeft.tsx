@@ -19,72 +19,63 @@ const ICONS: Record<string, React.ReactNode> = {
   Quote: <Quote className="w-5 h-5" />
 }
 
-export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) {
+/** Keluarga komponen. Floral Garden = komponen tanpa akhiran (template lama). */
+type Family = 'general' | 'premium' | 'floral' | 'minimalist' | 'nikahflix' | 'kencana' | 'spotiviw'
+
+const GENERAL_KEYS = ['text', 'spacer', 'gift', 'rsvp', 'music']
+
+const familyOf = (key: string): Family => {
+  if (GENERAL_KEYS.includes(key)) return 'general'
+  if (key.endsWith('_premium')) return 'premium'
+  if (key.endsWith('_minimalist')) return 'minimalist'
+  if (key.endsWith('_nikahflix')) return 'nikahflix'
+  if (key.endsWith('_kencana')) return 'kencana'
+  if (key.endsWith('_spotiviw')) return 'spotiviw'
+  return 'floral'
+}
+
+const GROUPS: { family: Family; name: string; hint?: string }[] = [
+  { family: 'general', name: 'Umum', hint: 'Bisa dipakai di semua tema' },
+  { family: 'premium', name: 'Premium', hint: 'Dipakai sebagian besar tema (Premium, Luxury, Adat, Floral, Minimalist, Birthday, dll.)' },
+  { family: 'floral', name: 'Floral Garden (template lama)' },
+  { family: 'minimalist', name: 'Modern Minimalist (template lama)' },
+  { family: 'nikahflix', name: 'Nikahflix' },
+  { family: 'kencana', name: 'Kencana Jawi' },
+  { family: 'spotiviw', name: 'Spotiviw' },
+]
+
+export function SidebarLeft({ onAddWidget, sections = [] }: { onAddWidget: (w: any) => void; sections?: { type: string }[] }) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    'General': true,
-    'Floral Garden': true,
-    'Modern Minimalist': true,
-    'Nikahflix': true,
-    'Kencana Jawi': true,
-    'Spotiviw': true,
-    'Premium': true,
-  })
+  const [showAll, setShowAll] = useState(false)
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
-  const filteredWidgets = Object.entries(WIDGET_REGISTRY).filter(([key, widget]) => {
-    return widget.name.toLowerCase().includes(searchQuery.toLowerCase())
-  })
+  // Keluarga yang dipakai template ini (selain komponen umum). Kosong = template baru, tampilkan semua.
+  const usedFamilies = new Set(sections.map((s) => familyOf(s.type)).filter((f) => f !== 'general'))
+  const filtering = usedFamilies.size > 0 && !showAll
 
-  const toggleGroup = (group: string) => {
-    setExpandedGroups(prev => ({ ...prev, [group]: !prev[group] }))
-  }
+  const filteredWidgets = Object.entries(WIDGET_REGISTRY).filter(([, widget]) =>
+    widget.name.toLowerCase().includes(searchQuery.toLowerCase()),
+  )
 
-  // Define group logic
-  const generalKeys = ['text', 'spacer', 'gift', 'rsvp', 'music']
-  const groups = [
-    {
-      name: 'General',
-      items: filteredWidgets.filter(([key]) => generalKeys.includes(key))
-    },
-    {
-      name: 'Floral Garden',
-      items: filteredWidgets.filter(([key]) => !key.includes('_minimalist') && !key.includes('_nikahflix') && !key.includes('_kencana') && !key.includes('_spotiviw') && !key.includes('_premium') && !generalKeys.includes(key))
-    },
-    {
-      name: 'Modern Minimalist',
-      items: filteredWidgets.filter(([key]) => key.includes('_minimalist'))
-    },
-    {
-      name: 'Nikahflix',
-      items: filteredWidgets.filter(([key]) => key.includes('_nikahflix'))
-    },
-    {
-      name: 'Kencana Jawi',
-      items: filteredWidgets.filter(([key]) => key.includes('_kencana'))
-    },
-    {
-      name: 'Spotiviw',
-      items: filteredWidgets.filter(([key]) => key.includes('_spotiviw'))
-    },
-    {
-      name: 'Premium',
-      items: filteredWidgets.filter(([key]) => key.includes('_premium'))
-    }
-  ]
+  const groups = GROUPS
+    .filter((g) => !filtering || g.family === 'general' || usedFamilies.has(g.family))
+    .map((g) => ({ ...g, items: filteredWidgets.filter(([key]) => familyOf(key) === g.family) }))
+
+  const toggleGroup = (name: string) => setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }))
 
   return (
     <div className="w-64 bg-card border-r border-border flex flex-col shrink-0 h-full">
       <div className="p-4 border-b border-border flex flex-col gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">Components</h2>
-          <p className="text-xs text-muted-foreground mt-1">Click to add to canvas</p>
+          <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">Komponen</h2>
+          <p className="text-xs text-muted-foreground mt-1">Klik untuk menambahkan ke kanvas</p>
         </div>
         
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input 
             type="text" 
-            placeholder="Search widget..." 
+            placeholder="Cari komponen..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3 py-2 bg-background border border-input rounded-lg text-sm outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-all"
@@ -93,10 +84,21 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
       </div>
       
       <div className="p-3 flex-1 overflow-y-auto space-y-4">
+        {usedFamilies.size > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="w-full rounded-lg border border-dashed border-border px-3 py-2 text-left text-xs text-muted-foreground hover:bg-muted"
+          >
+            {showAll
+              ? 'Tampilkan komponen tema ini saja'
+              : 'Hanya komponen yang cocok dengan template ini. Tampilkan semua komponen →'}
+          </button>
+        )}
         {filteredWidgets.length > 0 ? (
           groups.map((group) => {
             if (group.items.length === 0) return null
-            const isExpanded = expandedGroups[group.name]
+            const isExpanded = !collapsed[group.name]
 
             return (
               <div key={group.name} className="space-y-2">
@@ -113,6 +115,7 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
                     {group.name}
                   </h3>
                 </button>
+                {isExpanded && group.hint && <p className="px-1 -mt-1 text-[11px] leading-snug text-muted-foreground">{group.hint}</p>}
                 
                 {isExpanded && (
                   <div className="space-y-2 pl-1">
@@ -137,7 +140,7 @@ export function SidebarLeft({ onAddWidget }: { onAddWidget: (w: any) => void }) 
           })
         ) : (
           <div className="text-center p-4 text-sm text-muted-foreground">
-            No widgets found
+            Komponen tidak ditemukan
           </div>
         )}
       </div>

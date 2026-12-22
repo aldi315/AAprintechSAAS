@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { UploadCloud, X, Loader2 } from 'lucide-react'
+import { MEDIA_ACCEPT } from '@/lib/media-accept'
 
 interface Props {
   weddings: { id: string; label: string }[]
@@ -90,7 +91,7 @@ export function MediaUploader({ weddings }: Props) {
             type="file" 
             ref={fileInputRef} 
             onChange={handleFileSelect} 
-            accept="image/jpeg,image/png,image/webp"
+            accept={MEDIA_ACCEPT}
             className="hidden" 
           />
           
@@ -112,7 +113,7 @@ export function MediaUploader({ weddings }: Props) {
                 <UploadCloud className="w-5 h-5" />
               </div>
               <p className="text-sm font-medium text-foreground">Klik untuk memilih file</p>
-              <p className="text-xs text-muted-foreground mt-1">JPG, PNG, WEBP (Max 5MB)</p>
+              <p className="text-xs text-muted-foreground mt-1">Foto JPG, PNG, WEBP (maks 5MB) · Lagu MP3, M4A, OGG, WAV (maks 15MB)</p>
             </div>
           )}
         </div>

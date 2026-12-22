@@ -9,6 +9,9 @@ import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { midtransConfigured, snapScriptUrl } from '@/lib/midtrans'
 import { invitationPath } from '@/lib/wedding-meta'
 import { PaymentPanel } from './PaymentPanel'
+import { TransferPanel, type LastTransfer } from './TransferPanel'
+import { getBankAccounts } from '@/lib/bank-transfer'
+import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 
 export const metadata = { title: 'Pembayaran Undangan | AA Printech' }
 
@@ -39,8 +42,31 @@ export default async function PaymentPage({ params }: PageProps) {
     select: { externalId: true, status: true, createdAt: true },
   })
 
+  const [accounts, lastTransferRow] = await Promise.all([
+    getBankAccounts(),
+    (prisma as any).payment.findFirst({
+      where: { provider: TRANSFER_PROVIDER, externalId: { startsWith: `TRF-${wedding.id}-` } },
+      orderBy: { createdAt: 'desc' },
+      select: { status: true, payload: true, createdAt: true },
+    }),
+  ])
+  const lastTransfer: LastTransfer | null = lastTransferRow
+    ? {
+        status: lastTransferRow.status,
+        proofUrl: lastTransferRow.payload?.proofUrl ?? '',
+        senderName: lastTransferRow.payload?.senderName ?? '',
+        senderBank: lastTransferRow.payload?.senderBank ?? '',
+        rejectReason: lastTransferRow.payload?.rejectReason,
+        createdAt: new Date(lastTransferRow.createdAt).toISOString(),
+      }
+    : null
+
   const paid = Boolean(wedding.paidAt)
   const free = !(wedding.price > 0)
+  const online = midtransConfigured()
+  const transfer = accounts.length > 0
+  // Panel Midtrans tetap dipakai untuk status lunas/gratis, dan sebagai pemberitahuan bila belum ada metode bayar
+  const showOnline = paid || free || online || !transfer
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -86,25 +112,46 @@ export default async function PaymentPage({ params }: PageProps) {
         </section>
 
         {/* Pembayaran */}
-        <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Pembayaran</h2>
-          <PaymentPanel
-            weddingId={wedding.id}
-            amount={wedding.price}
-            paid={paid}
-            free={free}
-            paidAt={wedding.paidAt ? new Date(wedding.paidAt).toISOString() : null}
-            payer={{ name: session?.user?.name ?? '', email: session?.user?.email ?? '' }}
-            enabled={midtransConfigured()}
-            snapUrl={snapScriptUrl()}
-            clientKey={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? ''}
-            pendingOrderId={lastPayment?.status === 'PENDING' ? lastPayment.externalId : null}
-          />
-          <p className="flex items-start gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-500" />
-            Pembayaran diproses aman oleh Midtrans: QRIS, GoPay, ShopeePay, transfer Virtual Account (BCA, BNI, BRI, Mandiri, Permata), kartu kredit, dan minimarket.
-          </p>
-        </section>
+        <div className="space-y-6">
+          {showOnline && (
+            <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                {online && !paid && !free ? 'Bayar Online' : 'Pembayaran'}
+              </h2>
+              <PaymentPanel
+                weddingId={wedding.id}
+                amount={wedding.price}
+                paid={paid}
+                free={free}
+                paidAt={wedding.paidAt ? new Date(wedding.paidAt).toISOString() : null}
+                payer={{ name: session?.user?.name ?? '', email: session?.user?.email ?? '' }}
+                enabled={online}
+                snapUrl={snapScriptUrl()}
+                clientKey={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? ''}
+                pendingOrderId={lastPayment?.status === 'PENDING' ? lastPayment.externalId : null}
+              />
+              {online && !paid && !free && (
+                <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                  <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-500" />
+                  Pembayaran diproses aman oleh Midtrans: QRIS, GoPay, ShopeePay, transfer Virtual Account (BCA, BNI, BRI, Mandiri, Permata), kartu kredit, dan minimarket.
+                </p>
+              )}
+            </section>
+          )}
+
+          {transfer && !paid && !free && (
+            <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Transfer Bank</h2>
+              <TransferPanel
+                weddingId={wedding.id}
+                amount={wedding.price}
+                accounts={accounts}
+                payerName={session?.user?.name ?? ''}
+                last={lastTransfer}
+              />
+            </section>
+          )}
+        </div>
       </div>
     </div>
   )
