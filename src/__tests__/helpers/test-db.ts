@@ -88,7 +88,7 @@ export async function createTestReseller(slug: string): Promise<TestReseller> {
         businessName: `Business ${slug}`,
         slug,
         ownerId: user.id,
-        subscriptionStatus: 'TRIAL',
+        subscriptionStatus: 'ACTIVE',
       },
     })
 

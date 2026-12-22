@@ -90,7 +90,7 @@ export async function createWeddingAction(formData: FormData): Promise<ActionRes
       templateId,
       timezone,
       status: 'DRAFT',
-      price: await priceForTemplate(ctx.resellerId, templateId),
+      price: await priceForTemplate(ctx.resellerId, templateId, ctx),
       ...autoMeta(groomName, brideName, template?.name),
     },
   })

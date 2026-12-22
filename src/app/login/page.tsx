@@ -9,9 +9,15 @@ import { useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { AuthShell, authButtonClass, authInputClass, authLabelClass } from '@/presentation/components/auth/AuthShell'
 
+/** Hanya path internal ("/..."), bukan "//host" atau URL luar — mencegah open redirect */
+function safeCallbackUrl(value: string | null): string {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return ''
+  return value
+}
+
 function LoginForm() {
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get('callbackUrl') ?? '/dashboard'
+  const callbackUrl = safeCallbackUrl(searchParams.get('callbackUrl')) || '/dashboard'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -35,7 +41,7 @@ function LoginForm() {
     }
 
     // Tanpa callbackUrl khusus, biarkan proxy mengarahkan sesuai role
-    if (!searchParams.get('callbackUrl') || searchParams.get('callbackUrl') === '/dashboard') {
+    if (callbackUrl === '/dashboard') {
       window.location.href = '/login'
     } else {
       window.location.href = callbackUrl

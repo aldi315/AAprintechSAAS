@@ -3,6 +3,16 @@
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/session'
+import { templateSlug } from '@/lib/template-slug'
+
+/** Nama template menjadi alamat /preview/<slug>, jadi slug-nya harus unik dan tidak kosong. */
+async function nameConflict(name: string, exceptId?: string): Promise<string | null> {
+  const slug = templateSlug(name)
+  if (!slug) return 'Nama template harus mengandung huruf atau angka.'
+  const others = await prisma.template.findMany({ select: { id: true, name: true } })
+  const clash = others.find((t) => t.id !== exceptId && templateSlug(t.name) === slug)
+  return clash ? `Nama terlalu mirip dengan template "${clash.name}" (alamat /preview/${slug} sudah dipakai).` : null
+}
 
 export async function createTemplate(data: {
   name: string
@@ -13,6 +23,8 @@ export async function createTemplate(data: {
   active: boolean
 }) {
   await requireSuperAdmin()
+  const conflict = await nameConflict(data.name)
+  if (conflict) return { success: false, error: conflict }
   try {
     const template = await prisma.template.create({
       data: {
@@ -43,6 +55,8 @@ export async function updateTemplate(id: string, data: {
   active: boolean
 }) {
   await requireSuperAdmin()
+  const conflict = await nameConflict(data.name, id)
+  if (conflict) return { success: false, error: conflict }
   try {
     const template = await prisma.template.update({
       where: { id },
@@ -96,5 +110,36 @@ export async function saveTemplateDesign(id: string, themeConfig: any) {
   } catch (error: any) {
     console.error('Error saving template design:', error)
     return { success: false, error: error.message || 'Failed to save template design' }
+  }
+}
+
+const MAX_PRICE = 100_000_000
+
+/**
+ * Ubah harga beberapa template sekaligus. Field yang tidak diisi (undefined) tidak diubah.
+ */
+export async function bulkUpdateTemplatePrices(ids: string[], prices: { price?: number; resellerPrice?: number }) {
+  await requireSuperAdmin()
+  const unique = [...new Set(ids)].filter((id) => typeof id === 'string' && id.length > 0)
+  if (unique.length === 0) return { success: false, error: 'Tidak ada template yang dipilih.', count: 0 }
+
+  const data: { price?: number; resellerPrice?: number } = {}
+  for (const key of ['price', 'resellerPrice'] as const) {
+    const v = prices[key]
+    if (v === undefined) continue
+    if (!Number.isInteger(v) || v < 0 || v > MAX_PRICE) {
+      return { success: false, error: 'Harga harus angka bulat antara 0 dan 100.000.000.', count: 0 }
+    }
+    data[key] = v
+  }
+  if (Object.keys(data).length === 0) return { success: false, error: 'Isi minimal satu harga.', count: 0 }
+
+  try {
+    const { count } = await prisma.template.updateMany({ where: { id: { in: unique } }, data })
+    revalidatePath('/admin/templates')
+    return { success: true, count }
+  } catch (error) {
+    console.error('Error bulk updating template prices:', error)
+    return { success: false, error: 'Harga gagal disimpan.', count: 0 }
   }
 }

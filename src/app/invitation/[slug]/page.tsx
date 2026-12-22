@@ -4,6 +4,7 @@ import { publicWeddingRepository } from '@/infrastructure/repositories/public-we
 import { InvitationRenderMapper } from '@/application/mappers/invitation-render.mapper'
 import { InvitationRenderer } from '@/presentation/invitation/renderer/InvitationRenderer'
 import { getSession } from '@/lib/session'
+import { getPublicWishes } from '@/application/queries/wishes.queries'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -18,6 +19,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!wedding || wedding.status === 'ARCHIVED') {
     return { title: 'Undangan tidak ditemukan', robots: { index: false } }
+  }
+  // Draft belum terbit: jangan bocorkan nama di judul/pratinjau link, dan jangan diindeks
+  if (wedding.status === 'DRAFT') {
+    return { title: 'Undangan belum dipublikasikan', robots: { index: false } }
   }
 
   const dto = InvitationRenderMapper.toDTO(wedding)
@@ -90,6 +95,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
 
   // Map DB entity → Renderer DTO
   const dto = InvitationRenderMapper.toDTO(wedding)
+  dto.wishes = await getPublicWishes(wedding.id)
 
   return (
     <main>

@@ -2,6 +2,7 @@ import { requireTenantManager } from '@/lib/reseller-guard'
 import { getCustomersByTenant } from '@/application/queries/customer.queries'
 import { PageHeader, Panel, EmptyRow } from '@/presentation/backoffice/ui'
 import { AddCustomerForm } from './AddCustomerForm'
+import { formatWhatsapp, waLink } from '@/lib/phone'
 
 export const metadata = {
   title: 'Pelanggan | AA Printech',
@@ -32,6 +33,16 @@ export default async function CustomersPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-foreground">{c.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{c.email}</p>
+                    {c.phone && (
+                      <a
+                        href={waLink(c.phone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-0.5 inline-block text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                      >
+                        WA {formatWhatsapp(c.phone)}
+                      </a>
+                    )}
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-sm tabular-nums text-foreground">{c.weddingsCount} undangan</p>

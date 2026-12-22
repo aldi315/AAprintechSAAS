@@ -1,9 +1,8 @@
 /**
- * Next.js Proxy (dulu "middleware") — Auth + Subdomain Routing
+ * Next.js Proxy (dulu "middleware") — Auth Guard
  *
- * Dua tanggung jawab:
- * 1. Auth Guard: Proteksi /admin/* dan /dashboard/* dari akses tanpa login
- * 2. Subdomain Routing: Rewrite tenant.aaprintech.com → /tenant/[subdomain]
+ * Proteksi /admin/* dan /dashboard/* dari akses tanpa login.
+ * Toko reseller memakai path (domain.com/<slug-reseller>), bukan subdomain — lihat app/[store].
  *
  * CATATAN: proxy hanya membaca JWT lewat getToken() (ringan, tanpa query database).
  * Pemeriksaan role ke database tetap dilakukan di authOptions / lib/session,
@@ -19,30 +18,15 @@ const PROTECTED_PREFIXES = ['/admin', '/dashboard', '/billing']
 // Route yang hanya boleh diakses SUPER_ADMIN
 const SUPER_ADMIN_ONLY = ['/admin']
 
+/** '/admin' cocok dengan /admin dan /admin/..., tetapi tidak dengan toko reseller /admin-xyz */
+const underPrefix = (pathname: string, prefix: string) =>
+  pathname === prefix || pathname.startsWith(`${prefix}/`)
+
 export async function proxy(request: NextRequest) {
-  const { nextUrl, headers } = request
-  const hostname = headers.get('host') || ''
-  const mainDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
-  const isLocalhost = hostname === 'localhost:3000' || hostname.endsWith('.localhost:3000')
-  // Akses lewat alamat IP (mis. Tailscale/Wi-Fi saat dev dari HP) bukan subdomain reseller
-  const isIpHost = /^\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(hostname)
+  const { nextUrl } = request
 
-  // ─── 1. Subdomain Detection ───────────────────────────────────────────────
-  const isRootDomain =
-    hostname === mainDomain ||
-    hostname === `www.${mainDomain}` ||
-    hostname === 'localhost:3000' ||
-    isIpHost
-
-  if (!isRootDomain && !isLocalhost) {
-    // Subdomain request: reseller.aaprintech.com → /reseller/[subdomain]
-    const subdomain = hostname.split('.')[0]
-    const rewriteUrl = new URL(`/reseller/${subdomain}${nextUrl.pathname}`, request.url)
-    return NextResponse.rewrite(rewriteUrl)
-  }
-
-  // ─── 2. Auth Guard ────────────────────────────────────────────────────────
-  const isProtected = PROTECTED_PREFIXES.some((prefix) => nextUrl.pathname.startsWith(prefix))
+  // ─── 1. Auth Guard ────────────────────────────────────────────────────────
+  const isProtected = PROTECTED_PREFIXES.some((prefix) => underPrefix(nextUrl.pathname, prefix))
 
   if (isProtected) {
     const token = await getToken({
@@ -59,14 +43,14 @@ export async function proxy(request: NextRequest) {
 
     // Cek SUPER_ADMIN only routes
     const isSuperAdminRoute = SUPER_ADMIN_ONLY.some((prefix) =>
-      nextUrl.pathname.startsWith(prefix),
+      underPrefix(nextUrl.pathname, prefix),
     )
     if (isSuperAdminRoute && token.role !== 'SUPER_ADMIN') {
       return NextResponse.redirect(new URL('/unauthorized', request.url))
     }
   }
 
-  // ─── 3. Redirect jika sudah login mengakses /login ────────────────────────
+  // ─── 2. Redirect jika sudah login mengakses /login ────────────────────────
   if (nextUrl.pathname === '/login' || nextUrl.pathname === '/register') {
     const token = await getToken({
       req: request,

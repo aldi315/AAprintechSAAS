@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 
 interface TemplateCardProps {
   template: {
@@ -19,11 +20,13 @@ interface TemplateCardProps {
   }
   onEdit: () => void
   onDelete: () => void
+  selected?: boolean
+  onSelect?: (selected: boolean) => void
 }
 
-export function TemplateCard({ template, onEdit, onDelete }: TemplateCardProps) {
+export function TemplateCard({ template, onEdit, onDelete, selected = false, onSelect }: TemplateCardProps) {
   return (
-    <Card className="overflow-hidden flex flex-col group hover:shadow-md transition-shadow">
+    <Card className={`overflow-hidden flex flex-col group hover:shadow-md transition-shadow ${selected ? 'ring-2 ring-primary' : ''}`}>
       {/* Image Preview */}
       <div className="relative aspect-[1/1] bg-muted overflow-hidden -mt-4 -mx-0 rounded-t-xl">
         {template.previewImage ? (
@@ -36,6 +39,12 @@ export function TemplateCard({ template, onEdit, onDelete }: TemplateCardProps) 
           <div className="w-full h-full flex items-center justify-center text-muted-foreground">
             <span className="text-sm">No Image</span>
           </div>
+        )}
+
+        {onSelect && (
+          <label className="absolute right-3 top-3 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/90 shadow-sm">
+            <Checkbox checked={selected} onCheckedChange={(on) => onSelect(Boolean(on))} aria-label={`Pilih template ${template.name}`} />
+          </label>
         )}
 
         {/* Badges */}

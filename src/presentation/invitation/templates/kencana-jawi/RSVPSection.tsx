@@ -6,6 +6,7 @@
 import { useState, useTransition } from 'react'
 import { motion } from 'framer-motion'
 import { submitRsvpAction } from '@/app/invitation/[slug]/_actions/submit-rsvp.action'
+import { WishesList } from '@/presentation/invitation/components/WishesList'
 import type { SectionComponentProps } from '@/presentation/invitation/registry/section.registry'
 import { staggerContainer, fadeUp } from '@/presentation/invitation/components/animations/presets'
 import { FadeInView } from '@/presentation/invitation/components/animations/FadeInView'
@@ -33,6 +34,16 @@ export function RSVPSection({ data, props, guestName: initialGuestName, guestCod
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState('')
   const [isPending, startTransition] = useTransition()
+  const [wishes, setWishes] = useState(data.wishes ?? [])
+  // Ucapan yang baru dikirim langsung muncul paling atas (tanpa muat ulang)
+  const addOwnWish = () => {
+    const text = message.trim()
+    if (!text) return
+    setWishes((prev) => [
+      { id: `baru-${Date.now()}`, name: guestName.trim(), message: text, attendance: attendance || 'UNKNOWN', createdAt: new Date().toISOString() },
+      ...prev.filter((w) => w.name !== guestName.trim()),
+    ])
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -51,7 +62,7 @@ export function RSVPSection({ data, props, guestName: initialGuestName, guestCod
         totalGuest: attendance === 'ATTENDING' ? guestCount : 1,
         message: showMessage ? message : '',
       })
-      if (result.success) setSubmitted(true)
+      if (result.success) { setSubmitted(true); addOwnWish() }
       else setError(result.error ?? 'Terjadi kesalahan. Silakan coba lagi.')
     })
   }
@@ -147,6 +158,7 @@ export function RSVPSection({ data, props, guestName: initialGuestName, guestCod
             </button>
           </motion.form>
         )}
+        <WishesList wishes={wishes} accent={themeColor} textColor={textColor} surface="rgba(0,0,0,0.25)" radius={14} />
       </FadeInView>
     </KencanaSection>
   )

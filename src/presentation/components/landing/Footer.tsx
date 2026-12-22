@@ -50,7 +50,7 @@ export function Footer() {
           <div>
             <Logo className="h-7" />
             <p className="mt-4 max-w-[36ch] text-sm leading-relaxed text-[#E0C27A]">
-              Undangan pernikahan digital dengan RSVP, buku tamu QR, dan subdomain sendiri.
+              Undangan pernikahan digital dengan RSVP, buku tamu QR, dan tautan undangan sendiri.
             </p>
           </div>
           {columns.map((col) => (

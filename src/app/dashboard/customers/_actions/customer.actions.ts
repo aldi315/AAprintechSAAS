@@ -13,6 +13,8 @@ interface ActionResult { success: boolean; error?: string }
 
 export async function createCustomerAction(input: RegisterCustomerInput): Promise<ActionResult> {
   const ctx = await requireTenantManager()
+  // Reseller wajib mencatat nomor WhatsApp pelanggannya
+  if (!input.phone?.trim()) return { success: false, error: 'Nomor WhatsApp wajib diisi.' }
   try {
     await registerCustomerUseCase.execute(input, ctx.resellerId)
     revalidatePath('/dashboard/customers')

@@ -24,6 +24,7 @@ import { ADAT_PRESETS } from '@/presentation/invitation/templates/adat/presets'
 import { FLORAL_PRESETS } from '@/presentation/invitation/templates/floral/presets'
 import { MINIMALIST_PRESETS } from '@/presentation/invitation/templates/minimalist/presets'
 import { FACELESS_PRESETS } from '@/presentation/invitation/templates/faceless/presets'
+import { STANDAR_PRESETS } from '@/presentation/invitation/templates/standar/presets'
 import { WATERCOLOR_PRESETS } from '@/presentation/invitation/templates/watercolor/presets'
 import { ENGAGEMENT_PRESETS } from '@/presentation/invitation/templates/engagement/presets'
 import { EVENT_PRESETS } from '@/presentation/invitation/templates/event/presets'
@@ -232,6 +233,11 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
             </optgroup>
             <optgroup label="Tema Tanpa Foto">
               {Object.values(FACELESS_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Tema Standar">
+              {Object.values(STANDAR_PRESETS).map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </optgroup>

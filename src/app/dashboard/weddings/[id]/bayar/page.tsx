@@ -10,6 +10,8 @@ import { midtransConfigured, snapScriptUrl } from '@/lib/midtrans'
 import { invitationPath } from '@/lib/wedding-meta'
 import { PaymentPanel } from './PaymentPanel'
 import { TransferPanel, type LastTransfer } from './TransferPanel'
+import { PublishPanel } from './PublishPanel'
+import { WizardSteps } from '../../_components/WizardSteps'
 import { getBankAccounts } from '@/lib/bank-transfer'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 
@@ -29,7 +31,7 @@ export default async function PaymentPage({ params }: PageProps) {
   const wedding = await (prisma as any).wedding.findFirst({
     where: { id, deletedAt: null, ...weddingScope(ctx) },
     select: {
-      id: true, slug: true, brideName: true, groomName: true, price: true, paidAt: true,
+      id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true,
       template: { select: { name: true, previewImage: true, category: { select: { name: true } } } },
     },
   })
@@ -69,12 +71,14 @@ export default async function PaymentPage({ params }: PageProps) {
   const showOnline = paid || free || online || !transfer
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
+      <WizardSteps current={4} weddingId={wedding.id} />
+      <div className="max-w-4xl space-y-6">
       <div>
-        <Link href={`/dashboard/weddings/${wedding.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="w-4 h-4" /> Kembali ke undangan
+        <Link href={`/dashboard/weddings/${wedding.id}/editor`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="w-4 h-4" /> Kembali ke desain
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-foreground">Pembayaran Undangan</h1>
+        <h1 className="mt-2 text-2xl font-bold text-foreground">Bayar & Terbitkan</h1>
         <p className="text-sm text-muted-foreground mt-1">Bayar sekali untuk menerbitkan undangan {joinNames(wedding.groomName, wedding.brideName)}.</p>
       </div>
 
@@ -113,6 +117,11 @@ export default async function PaymentPage({ params }: PageProps) {
 
         {/* Pembayaran */}
         <div className="space-y-6">
+          <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Terbitkan</h2>
+            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={paid || free} path={invitationPath(wedding.slug)} />
+          </section>
+
           {showOnline && (
             <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -152,6 +161,7 @@ export default async function PaymentPage({ params }: PageProps) {
             </section>
           )}
         </div>
+      </div>
       </div>
     </div>
   )

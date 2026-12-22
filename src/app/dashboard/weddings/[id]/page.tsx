@@ -1,7 +1,8 @@
 import { joinNames } from '@/lib/event-kinds'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CreditCard } from 'lucide-react'
+import { ArrowRight, CreditCard } from 'lucide-react'
+import { WizardSteps } from '../_components/WizardSteps'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingById, getTemplateOptions } from '@/application/queries/wedding.queries'
 import { EditWeddingForm } from './EditWeddingForm'
@@ -16,15 +17,17 @@ export default async function EditWeddingPage({ params }: PageProps) {
   const ctx = await requireReseller()
   const [wedding, templates] = await Promise.all([
     getWeddingById(weddingScope(ctx), id),
-    getTemplateOptions(ctx.resellerId),
+    getTemplateOptions(ctx.resellerId, ctx),
   ])
 
   if (!wedding) notFound()
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="space-y-6">
+      <WizardSteps current={1} weddingId={wedding.id} />
+      <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Edit Undangan</h1>
+        <h1 className="text-2xl font-bold text-foreground">Data Undangan</h1>
         <p className="text-sm text-muted-foreground mt-1">{joinNames(wedding.groomName, wedding.brideName)}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <PaymentBadge price={wedding.price} paidAt={wedding.paidAt} />
@@ -42,6 +45,23 @@ export default async function EditWeddingPage({ params }: PageProps) {
         </div>
       </div>
       <EditWeddingForm wedding={wedding} templates={templates} />
+
+      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        Tanggal, jam, dan tempat acara diisi di langkah <strong className="text-slate-800">Desain</strong>, pada bagian <strong className="text-slate-800">Acara</strong>.
+      </p>
+
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-5">
+        <Link href={`/dashboard/weddings/${wedding.id}/template`} className="text-sm font-medium text-muted-foreground hover:text-foreground">
+          Ganti template
+        </Link>
+        <Link
+          href={`/dashboard/weddings/${wedding.id}/editor`}
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+        >
+          Lanjut: Desain <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
+      </div>
     </div>
   )
 }

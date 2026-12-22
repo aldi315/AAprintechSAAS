@@ -14,6 +14,7 @@ import { FACELESS_PRESETS } from '../faceless/presets'
 import { WATERCOLOR_PRESETS } from '../watercolor/presets'
 import { ENGAGEMENT_PRESETS } from '../engagement/presets'
 import { EVENT_PRESETS } from '../event/presets'
+import { STANDAR_PRESETS } from '../standar/presets'
 
 export type CoverStyle = 'gradient' | 'dark' | 'circle' | 'framed' | 'editorial' | 'floral' | 'art'
 export type CoupleStyle = 'card' | 'split' | 'arch' | 'text'
@@ -208,5 +209,5 @@ export const PREMIUM_PRESETS: Record<string, PremiumPreset> = {
 export const PREMIUM_PRESET_IDS = Object.keys(PREMIUM_PRESETS)
 
 export function getPreset(id: unknown): PremiumPreset {
-  return PREMIUM_PRESETS[String(id)] ?? LUXURY_PRESETS[String(id)] ?? ADAT_PRESETS[String(id)] ?? FLORAL_PRESETS[String(id)] ?? MINIMALIST_PRESETS[String(id)] ?? FACELESS_PRESETS[String(id)] ?? WATERCOLOR_PRESETS[String(id)] ?? ENGAGEMENT_PRESETS[String(id)] ?? EVENT_PRESETS[String(id)] ?? PREMIUM_PRESETS['premium-01']
+  return PREMIUM_PRESETS[String(id)] ?? LUXURY_PRESETS[String(id)] ?? ADAT_PRESETS[String(id)] ?? FLORAL_PRESETS[String(id)] ?? MINIMALIST_PRESETS[String(id)] ?? FACELESS_PRESETS[String(id)] ?? WATERCOLOR_PRESETS[String(id)] ?? ENGAGEMENT_PRESETS[String(id)] ?? EVENT_PRESETS[String(id)] ?? STANDAR_PRESETS[String(id)] ?? PREMIUM_PRESETS['premium-01']
 }

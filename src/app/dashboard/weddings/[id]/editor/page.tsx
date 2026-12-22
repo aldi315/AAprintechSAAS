@@ -1,16 +1,19 @@
-import { joinNames } from '@/lib/event-kinds'
+import { eventKindOf, joinNames } from '@/lib/event-kinds'
 import { notFound } from 'next/navigation'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingById } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
 import { SchemaEditor } from './SchemaEditor'
+import { WizardSteps } from '../../_components/WizardSteps'
 
 interface PageProps {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ baru?: string }>
 }
 
-export default async function EditorPage({ params }: PageProps) {
+export default async function EditorPage({ params, searchParams }: PageProps) {
   const { id } = await params
+  const { baru } = await searchParams
   const ctx = await requireReseller()
   const wedding = await getWeddingById(weddingScope(ctx), id)
   if (!wedding) notFound()
@@ -31,8 +34,14 @@ export default async function EditorPage({ params }: PageProps) {
 
   return (
     <div className="space-y-4">
+      <WizardSteps current={3} weddingId={wedding.id} />
+      {baru && (
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          Undangan berhasil dibuat. Sesuaikan isi, foto, warna, dan huruf di bawah, lalu simpan dan lanjut ke pembayaran.
+        </p>
+      )}
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Editor Undangan</h1>
+        <h1 className="text-2xl font-bold text-slate-800">Desain Undangan</h1>
         <p className="text-sm text-slate-500 mt-1">
           {joinNames(wedding.groomName, wedding.brideName)} — Template: {template?.name ?? '-'}
         </p>
@@ -41,6 +50,8 @@ export default async function EditorPage({ params }: PageProps) {
         weddingId={wedding.id}
         weddingSlug={wedding.slug}
         initialSchema={schema}
+        nextHref={`/dashboard/weddings/${wedding.id}/bayar`}
+        events={{ timezone: wedding.timezone, kind: eventKindOf(template?.name).key, initialEvents: wedding.events }}
       />
     </div>
   )

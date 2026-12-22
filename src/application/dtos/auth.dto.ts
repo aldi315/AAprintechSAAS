@@ -2,6 +2,8 @@
  * APPLICATION LAYER — DTOs
  * Data Transfer Objects untuk input/output use cases.
  */
+import { isReservedSlug } from '@/lib/reseller-store'
+import { normalizeWhatsapp } from '@/lib/phone'
 import { z } from 'zod'
 
 // --- Login ---
@@ -22,8 +24,15 @@ export const RegisterCustomerInputSchema = z.object({
   name: z.string().trim().min(2, 'Nama minimal 2 karakter.'),
   email: z.string().trim().toLowerCase().email('Format email tidak valid.'),
   password: PasswordSchema,
+  /** Nomor WhatsApp (opsional di skema; wajib di form Tambah pelanggan) — disimpan sebagai 62xxxxxxxxxx */
+  phone: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? normalizeWhatsapp(v) || null : undefined))
+    .refine((v) => v !== null, 'Nomor WhatsApp tidak valid. Contoh: 081234567890'),
 })
-export type RegisterCustomerInput = z.infer<typeof RegisterCustomerInputSchema>
+export type RegisterCustomerInput = z.input<typeof RegisterCustomerInputSchema>
 
 // --- Register Reseller ---
 export const RegisterResellerInputSchema = z.object({
@@ -34,7 +43,9 @@ export const RegisterResellerInputSchema = z.object({
   slug: z
     .string()
     .min(3, 'Slug minimal 3 karakter.')
-    .regex(/^[a-z0-9-]+$/, 'Slug hanya boleh huruf kecil, angka, dan tanda hubung.'),
+    .regex(/^[a-z0-9-]+$/, 'Slug hanya boleh huruf kecil, angka, dan tanda hubung.')
+    // Slug menjadi alamat toko domain.com/<slug>, jadi tidak boleh bentrok dengan halaman aplikasi
+    .refine((s) => !isReservedSlug(s), 'Slug ini dipakai sistem. Pilih slug lain.'),
 })
 export type RegisterResellerInput = z.infer<typeof RegisterResellerInputSchema>
 

@@ -1,31 +1,21 @@
 /**
- * CORE LAYER — Aturan trial & status langganan tenant (pure, tanpa I/O)
+ * CORE LAYER — Status reseller (pure, tanpa I/O)
+ *
+ * Reseller tidak punya masa trial: statusnya hanya Aktif atau Nonaktif, diatur Super Admin.
+ * Nilai lama di database (TRIAL/EXPIRED/CANCELLED) dianggap Nonaktif.
  */
 
-export const TRIAL_DURATION_MS = 24 * 60 * 60 * 1000 // 1 hari
-
-export type AccessState = 'TRIAL' | 'TRIAL_ENDED' | 'ACTIVE' | 'INACTIVE' | 'CANCELLED'
+export type AccessState = 'ACTIVE' | 'INACTIVE'
 
 export type TenantSubscription = {
   subscriptionStatus: string
-  trialEndsAt: Date | string | null
 }
 
-export function newTrialEndsAt(from = new Date()): Date {
-  return new Date(from.getTime() + TRIAL_DURATION_MS)
+export function getAccessState(tenant: TenantSubscription): AccessState {
+  return tenant.subscriptionStatus === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE'
 }
 
-export function getAccessState(tenant: TenantSubscription, now = new Date()): AccessState {
-  const { subscriptionStatus, trialEndsAt } = tenant
-  if (subscriptionStatus === 'EXPIRED') return 'TRIAL_ENDED'
-  if (subscriptionStatus === 'TRIAL') {
-    if (trialEndsAt && new Date(trialEndsAt).getTime() <= now.getTime()) return 'TRIAL_ENDED'
-    return 'TRIAL'
-  }
-  return subscriptionStatus as AccessState
-}
-
-/** Tenant yang trial-nya habis tidak boleh memakai dashboard. */
-export function isLocked(tenant: TenantSubscription, now = new Date()): boolean {
-  return getAccessState(tenant, now) === 'TRIAL_ENDED'
+/** Reseller nonaktif tidak boleh memakai dashboard, dan Homepage Katalog-nya disembunyikan. */
+export function isLocked(tenant: TenantSubscription): boolean {
+  return getAccessState(tenant) !== 'ACTIVE'
 }

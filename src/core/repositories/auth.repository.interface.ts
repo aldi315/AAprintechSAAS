@@ -26,6 +26,8 @@ export interface IAuthRepository {
     email: string
     hashedPassword: string
     role?: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
+    /** Nomor WhatsApp, format 62xxxxxxxxxx */
+    phone?: string | null
     /** Untuk pelanggan: tenant pemiliknya */
     tenantId?: string | null
   }): Promise<UserEntity>
@@ -52,7 +54,8 @@ export interface IAuthRepository {
     businessName: string
     slug: string
     role?: 'RESELLER' | 'MEMBER'
-    trialEndsAt?: Date | null
+    /** Reseller: Aktif atau Nonaktif (tanpa trial) */
+    subscriptionStatus?: 'ACTIVE' | 'INACTIVE'
   }): Promise<{ userId: string; resellerId: string; resellerSlug: string }>
 
   /**

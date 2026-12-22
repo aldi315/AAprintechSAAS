@@ -5,6 +5,7 @@
  */
 import { useState, useTransition } from 'react'
 import { submitRsvpAction } from '@/app/invitation/[slug]/_actions/submit-rsvp.action'
+import { WishesList } from '@/presentation/invitation/components/WishesList'
 import type { SectionComponentProps } from '@/presentation/invitation/registry/section.registry'
 import { motion } from 'framer-motion'
 import { staggerContainer, fadeUp } from '@/presentation/invitation/components/animations/presets'
@@ -26,6 +27,16 @@ export function RSVPSection({ data, props, guestCode }: SectionComponentProps) {
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState('')
   const [isPending, startTransition] = useTransition()
+  const [wishes, setWishes] = useState(data.wishes ?? [])
+  // Ucapan yang baru dikirim langsung muncul paling atas (tanpa muat ulang)
+  const addOwnWish = () => {
+    const text = message.trim()
+    if (!text) return
+    setWishes((prev) => [
+      { id: `baru-${Date.now()}`, name: guestName.trim(), message: text, attendance: attendance || 'UNKNOWN', createdAt: new Date().toISOString() },
+      ...prev.filter((w) => w.name !== guestName.trim()),
+    ])
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,6 +58,7 @@ export function RSVPSection({ data, props, guestCode }: SectionComponentProps) {
 
       if (result.success) {
         setSubmitted(true)
+        addOwnWish()
       } else {
         setError(result.error ?? 'Terjadi kesalahan. Silakan coba lagi.')
       }
@@ -64,6 +76,7 @@ export function RSVPSection({ data, props, guestCode }: SectionComponentProps) {
           <motion.p variants={fadeUp} className="text-sm opacity-70 leading-relaxed" style={{ fontFamily: 'var(--inv-font-body)', color: textColor }}>
             Konfirmasi kehadiran Anda telah kami terima. Kami sangat menantikan kehadiran Anda.
           </motion.p>
+          <WishesList wishes={wishes} accent={themeColor} textColor={textColor} surface="rgba(0,0,0,0.04)" radius={16} />
         </FadeInView>
       </div>
     )
@@ -188,6 +201,7 @@ export function RSVPSection({ data, props, guestCode }: SectionComponentProps) {
             {isPending ? 'Mengirim...' : 'Kirim Konfirmasi'}
           </button>
         </motion.form>
+        <WishesList wishes={wishes} accent={themeColor} textColor={textColor} surface="rgba(0,0,0,0.04)" radius={16} />
       </FadeInView>
     </div>
   )

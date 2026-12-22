@@ -1,30 +1,37 @@
 'use server'
 /**
- * Server Actions — Super Admin mengelola status langganan tenant.
- * Selama belum ada payment gateway, aktivasi dilakukan manual dari sini.
+ * Server Actions — Super Admin mengatur status reseller (Aktif / Nonaktif).
  */
 import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
-import { newTrialEndsAt } from '@/core/entities/subscription.entity'
 
 interface ActionResult { success: boolean; error?: string }
 
-async function updateTenant(resellerId: string, data: Record<string, unknown>): Promise<ActionResult> {
+async function setTenantStatus(resellerId: string, status: 'ACTIVE' | 'INACTIVE'): Promise<ActionResult> {
   await requireSuperAdmin()
-  await (prisma as any).reseller.update({ where: { id: resellerId }, data })
+  const tenant = await (prisma as any).reseller.findFirst({
+    where: { id: resellerId },
+    select: { slug: true, owner: { select: { role: true } } },
+  })
+  if (!tenant) return { success: false, error: 'Reseller tidak ditemukan.' }
+  // Akun platform milik Super Admin tidak boleh dinonaktifkan
+  if (tenant.owner?.role === 'SUPER_ADMIN') return { success: false, error: 'Akun AA Printech tidak bisa diubah statusnya.' }
+
+  await (prisma as any).reseller.update({
+    where: { id: resellerId },
+    data: { subscriptionStatus: status, trialEndsAt: null },
+  })
   revalidatePath('/admin/resellers')
+  revalidatePath('/admin')
+  revalidatePath(`/${tenant.slug}`)
   return { success: true }
 }
 
 export async function activateTenantAction(resellerId: string) {
-  return updateTenant(resellerId, { subscriptionStatus: 'ACTIVE' })
+  return setTenantStatus(resellerId, 'ACTIVE')
 }
 
-export async function extendTrialAction(resellerId: string) {
-  return updateTenant(resellerId, { subscriptionStatus: 'TRIAL', trialEndsAt: newTrialEndsAt() })
-}
-
-export async function endTrialAction(resellerId: string) {
-  return updateTenant(resellerId, { subscriptionStatus: 'EXPIRED', trialEndsAt: new Date() })
+export async function deactivateTenantAction(resellerId: string) {
+  return setTenantStatus(resellerId, 'INACTIVE')
 }

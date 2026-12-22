@@ -1,7 +1,7 @@
 'use client'
 import {
   LayoutDashboard, Heart, Users, ClipboardCheck, Contact,
-  Image as ImageIcon, Palette, Settings, Globe,
+  Image as ImageIcon, Palette, Settings,
 } from 'lucide-react'
 import { BackofficeSidebar, type NavGroup } from '@/presentation/backoffice/BackofficeSidebar'
 
@@ -32,7 +32,6 @@ function menuFor(role?: string): NavGroup[] {
           {
             label: 'Akun',
             items: [
-              { href: '/dashboard/domain', label: 'Domain', icon: Globe },
               { href: '/dashboard/settings', label: 'Pengaturan', icon: Settings },
             ],
           },

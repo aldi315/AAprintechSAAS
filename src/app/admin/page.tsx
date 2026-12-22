@@ -73,7 +73,7 @@ export default async function AdminHomePage() {
   ])
 
   const resellers = allTenants.filter((t: any) => t.owner?.role === 'RESELLER')
-  const resellerTrialEnded = resellers.filter((t: any) => getAccessState(t) === 'TRIAL_ENDED').length
+  const resellerInactive = resellers.filter((t: any) => getAccessState(t) === 'INACTIVE').length
   const revenue = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(stats.totalRevenue)
   const { weddingStatus: ws, payment: pay } = overview
   const weddingTotal = ws.published + ws.draft + ws.archived
@@ -108,7 +108,7 @@ export default async function AdminHomePage() {
         {/* Kolom utama */}
         <div className="flex min-w-0 flex-col gap-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-            <StatTile label="Reseller" value={resellers.length} icon={Building2} note={resellerTrialEnded ? `${resellerTrialEnded} trial berakhir` : undefined} delay={0} />
+            <StatTile label="Reseller" value={resellers.length} icon={Building2} note={resellerInactive ? `${resellerInactive} nonaktif` : undefined} delay={0} />
             <StatTile label="Pelanggan" value={customerCount} icon={Users} tone="green" delay={40} />
             <StatTile label="Undangan" value={stats.weddingCount} icon={Heart} tone="orange" note={pay.unpaid ? `${pay.unpaid} menunggu pembayaran` : undefined} delay={80} />
             <StatTile label="Pendapatan" value={revenue} icon={Wallet} tone="blue" delay={120} />

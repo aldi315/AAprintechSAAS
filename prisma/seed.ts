@@ -20,6 +20,7 @@ import { ADAT_TEMPLATES } from '../src/presentation/invitation/schemas/default-t
 import { FLORAL_TEMPLATES, isFloralTemplateName } from '../src/presentation/invitation/schemas/default-templates/floral'
 import { MINIMALIST_TEMPLATES, isMinimalistTemplateName } from '../src/presentation/invitation/schemas/default-templates/minimalist'
 import { FACELESS_TEMPLATES, isFacelessTemplateName } from '../src/presentation/invitation/schemas/default-templates/faceless'
+import { STANDAR_TEMPLATES, isStandarTemplateName } from '../src/presentation/invitation/schemas/default-templates/standar'
 import { WATERCOLOR_TEMPLATES, isWatercolorTemplateName } from '../src/presentation/invitation/schemas/default-templates/watercolor'
 import { ENGAGEMENT_TEMPLATES, isEngagementTemplateName } from '../src/presentation/invitation/schemas/default-templates/engagement'
 import { EVENT_TEMPLATES, EVENT_DEMO, EVENT_DEMO_NAME, isEventTemplateName } from '../src/presentation/invitation/schemas/default-templates/event'
@@ -98,6 +99,7 @@ async function main() {
     { name: 'Khitanan', slug: 'khitanan' },
     { name: 'Aqiqah', slug: 'aqiqah' },
     { name: 'Bridal Shower', slug: 'bridal-shower' },
+    { name: 'Standar', slug: 'standar' },
   ]
 
   let categoryMap: Record<string, string> = {}
@@ -114,7 +116,6 @@ async function main() {
   // ─── Templates ───────────────────────────────────────────────────────────────
   const templates = [
     { name: 'Elegant Rose', categoryId: categoryMap['Elegant'], price: 0, themeConfig: elegantRoseThemeConfig },
-    { name: 'Modern Minimalist', categoryId: categoryMap['Modern'], price: 0, themeConfig: { version: 1, theme: { primaryColor: '#2D2D2D', secondaryColor: '#F8F8F8', accentColor: '#888888', backgroundColor: '#FFFFFF', textColor: '#111111', fontHeading: 'inter', fontScript: 'inter', fontBody: 'inter' }, sections: elegantRoseThemeConfig.sections } },
     { name: 'Floral Garden', categoryId: categoryMap['Floral'], price: 50000, themeConfig: { version: 1, theme: { primaryColor: '#7B9E87', secondaryColor: '#FDF6EC', accentColor: '#D4A853', backgroundColor: '#FAFAF7', textColor: '#2D2D2D', fontHeading: 'cormorant', fontScript: 'great-vibes', fontBody: 'lato' }, sections: elegantRoseThemeConfig.sections } },
     { name: 'Nikahflix', categoryId: categoryMap['Modern'], price: 50000, themeConfig: nikahflixSchema },
     { name: 'Kencana Jawi', categoryId: categoryMap['Tradisional'], price: 50000, themeConfig: kencanaJawiSchema },
@@ -125,13 +126,14 @@ async function main() {
     ...FLORAL_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Floral'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...MINIMALIST_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Minimalist'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...FACELESS_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Tanpa Foto'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...STANDAR_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Standar'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...WATERCOLOR_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...ENGAGEMENT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...EVENT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
   ]
   // Template keluarga Premium/Luxury/Adat/Floral/Minimalist/Faceless/Watercolor/Engagement: schema, harga & kategori selalu diselaraskan
   const isPresetFamily = (name: string) =>
-    name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ') || isFloralTemplateName(name) || isMinimalistTemplateName(name) || isFacelessTemplateName(name) || isWatercolorTemplateName(name) || isEngagementTemplateName(name) || isEventTemplateName(name)
+    name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ') || isFloralTemplateName(name) || isMinimalistTemplateName(name) || isFacelessTemplateName(name) || isWatercolorTemplateName(name) || isEngagementTemplateName(name) || isEventTemplateName(name) || isStandarTemplateName(name)
 
   let elegantRoseTemplate: { id: string } | null = null
   let nikahflixTemplate: { id: string } | null = null
@@ -202,7 +204,7 @@ async function main() {
         businessName: 'AAP Wedding',
         slug: 'demo-aaprintech',
         ownerId: demoUser.id,
-        subscriptionStatus: 'TRIAL',
+        subscriptionStatus: 'ACTIVE',
         settings: { brandColor: '#C8A882', logo: null },
       },
     })
@@ -442,7 +444,7 @@ async function main() {
   }
 
   // ─── Demo Wedding: Premium, Luxury, TOP #1, Adat, Floral, Minimalist, Faceless, Watercolor & Engagement
-  for (const t of [...PREMIUM_TEMPLATES, ...LUXURY_TEMPLATES, ...ADAT_TEMPLATES, ...FLORAL_TEMPLATES, ...MINIMALIST_TEMPLATES, ...FACELESS_TEMPLATES, ...WATERCOLOR_TEMPLATES, ...ENGAGEMENT_TEMPLATES]) {
+  for (const t of [...PREMIUM_TEMPLATES, ...LUXURY_TEMPLATES, ...ADAT_TEMPLATES, ...FLORAL_TEMPLATES, ...MINIMALIST_TEMPLATES, ...FACELESS_TEMPLATES, ...WATERCOLOR_TEMPLATES, ...ENGAGEMENT_TEMPLATES, ...STANDAR_TEMPLATES]) {
     const slug = t.presetId.startsWith('adat-')
       ? `andy-zhea-${t.presetId}`
       : `andy-zhea-${t.presetId.replace('-', '').replace('top01', 'top1')}`

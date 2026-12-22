@@ -7,7 +7,6 @@ import { requireSuperAdmin } from '@/lib/session'
 import { authRepository } from '@/infrastructure/repositories/auth.repository'
 import { passwordService } from '@/infrastructure/auth/password.service'
 import { RegisterResellerInputSchema } from '@/application/dtos/auth.dto'
-import { newTrialEndsAt } from '@/core/entities/subscription.entity'
 import { registerCustomerUseCase } from '@/infrastructure/auth/auth.container'
 import { AuthError } from '@/core/errors/auth.errors'
 
@@ -46,7 +45,7 @@ export async function createResellerAccount(data: {
   password: string
   businessName: string
   slug: string
-  initialStatus: 'TRIAL' | 'ACTIVE'
+  initialStatus: 'ACTIVE' | 'INACTIVE'
 }) {
   await requireSuperAdmin()
   try {
@@ -55,22 +54,15 @@ export async function createResellerAccount(data: {
       return { success: false, error: 'Email sudah terdaftar. Gunakan email lain.' }
     }
 
-    const { resellerId } = await authRepository.createUserWithReseller({
+    await authRepository.createUserWithReseller({
       name: validated.name,
       email: validated.email,
       hashedPassword: await passwordService.hash(validated.password),
       businessName: validated.businessName,
       slug: validated.slug,
       role: 'RESELLER',
-      trialEndsAt: data.initialStatus === 'TRIAL' ? newTrialEndsAt() : null,
+      subscriptionStatus: data.initialStatus === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE',
     })
-
-    if (data.initialStatus === 'ACTIVE') {
-      await (prisma as any).reseller.update({
-        where: { id: resellerId },
-        data: { subscriptionStatus: 'ACTIVE' },
-      })
-    }
 
     revalidatePath('/admin/users')
     revalidatePath('/admin/resellers')

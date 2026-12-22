@@ -1,11 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Plus, Edit2, Trash2, Layers, Tag, Search, X } from 'lucide-react'
+import { Plus, Edit2, Trash2, Layers, Tag, Search, X, BadgeDollarSign } from 'lucide-react'
 import { TemplateCard } from './TemplateCard'
 import { TemplateModal } from './TemplateModal'
 import { CategoryModal } from '../categories/_components/CategoryModal'
-import { createTemplate, updateTemplate, deleteTemplate } from '@/application/actions/template.actions'
+import { createTemplate, updateTemplate, deleteTemplate, bulkUpdateTemplatePrices } from '@/application/actions/template.actions'
+import { BulkPriceDialog } from './BulkPriceDialog'
+import { Checkbox } from "@/components/ui/checkbox"
+import { useRouter } from 'next/navigation'
 import { createCategory, updateCategory, deleteCategory } from '@/application/actions/category.actions'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { Button } from "@/components/ui/button"
@@ -47,6 +50,9 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<any | null>(null)
   const { showAlert } = useAlert()
+  const router = useRouter()
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [priceDialogOpen, setPriceDialogOpen] = useState(false)
 
   // ---- Filter & Sort ----
   const [search, setSearch] = useState('')
@@ -86,6 +92,33 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
       }
     })
   }, [templates, search, categoryFilter, statusFilter, priceFilter, sort])
+
+  // Pilihan hanya berlaku untuk template yang sedang tampil (sesuai filter)
+  const selectedVisible = filteredTemplates.filter((t) => selected.has(t.id))
+  const allVisibleSelected = filteredTemplates.length > 0 && selectedVisible.length === filteredTemplates.length
+  const toggleOne = (id: string, on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  const toggleAllVisible = (on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      filteredTemplates.forEach((t) => (on ? next.add(t.id) : next.delete(t.id)))
+      return next
+    })
+
+  const saveBulkPrices = async (prices: { price?: number; resellerPrice?: number }) => {
+    const res = await bulkUpdateTemplatePrices(selectedVisible.map((t) => t.id), prices)
+    if (!res.success) return res.error ?? 'Harga gagal disimpan.'
+    setPriceDialogOpen(false)
+    setSelected(new Set())
+    showAlert('Berhasil', `Harga ${res.count} template diperbarui`, 'success')
+    router.refresh()
+    return null
+  }
 
   const hasFilter = search !== '' || categoryFilter !== 'all' || statusFilter !== 'all' || priceFilter !== 'all'
   const resetFilters = () => {
@@ -224,7 +257,16 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
             </div>
 
             {templates.length > 0 && (
-              <div className="-mt-3 flex items-center gap-3 text-sm text-muted-foreground">
+              <div className="-mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-foreground">
+                  <Checkbox
+                    checked={allVisibleSelected}
+                    indeterminate={selectedVisible.length > 0 && !allVisibleSelected}
+                    onCheckedChange={(on) => toggleAllVisible(Boolean(on))}
+                    disabled={filteredTemplates.length === 0}
+                  />
+                  Pilih semua
+                </label>
                 <span>
                   Menampilkan <span className="font-semibold text-foreground">{filteredTemplates.length}</span> dari {templates.length} template
                 </span>
@@ -234,6 +276,19 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
                     Reset filter
                   </button>
                 )}
+              </div>
+            )}
+
+            {selectedVisible.length > 0 && (
+              <div className="sticky top-16 z-10 -mt-2 flex flex-wrap items-center gap-3 rounded-md border border-primary/30 bg-card px-4 py-2.5 text-sm shadow-sm">
+                <span className="font-semibold text-foreground">{selectedVisible.length} template dipilih</span>
+                <Button size="sm" onClick={() => setPriceDialogOpen(true)}>
+                  <BadgeDollarSign className="w-4 h-4 mr-1.5" />
+                  Edit harga
+                </Button>
+                <button type="button" onClick={() => setSelected(new Set())} className="font-medium text-muted-foreground hover:text-foreground hover:underline">
+                  Batal pilih
+                </button>
               </div>
             )}
 
@@ -262,6 +317,8 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
                     template={tpl}
                     onEdit={() => handleOpenEditTemplate(tpl)}
                     onDelete={() => handleDeleteTemplate(tpl.id, tpl.name)}
+                    selected={selected.has(tpl.id)}
+                    onSelect={(on) => toggleOne(tpl.id, on)}
                   />
                 ))}
               </div>
@@ -335,6 +392,10 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
       </Tabs>
 
       {/* Modals */}
+      {priceDialogOpen && (
+        <BulkPriceDialog count={selectedVisible.length} onClose={() => setPriceDialogOpen(false)} onSave={saveBulkPrices} />
+      )}
+
       <TemplateModal
         isOpen={isTemplateModalOpen}
         onClose={() => setIsTemplateModalOpen(false)}

@@ -9,6 +9,7 @@ import { saveTemplateDesign } from '@/application/actions/template.actions'
 import { ArrowLeft, Save, Loader2, Smartphone, Monitor, PanelLeft, PanelRight } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
+import { templatePreviewPath } from '@/lib/template-slug'
 
 interface EditorProps {
   templateId: string
@@ -132,7 +133,7 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
           </div>
 
           <button
-            onClick={() => window.open(`/preview/${templateName.toLowerCase().replace(/\s+/g, '-')}`, '_blank')}
+            onClick={() => window.open(templatePreviewPath(templateName), '_blank')}
             className="flex items-center gap-2 px-4 py-2 bg-card border border-border hover:bg-accent text-foreground rounded-lg font-medium text-sm transition-colors shadow-sm"
           >
             Preview

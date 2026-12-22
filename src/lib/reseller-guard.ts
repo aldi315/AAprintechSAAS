@@ -33,7 +33,7 @@ export async function requireReseller(): Promise<ResellerContext> {
     redirect('/onboarding')
   }
 
-  // Status langganan reseller dikelola admin; trial habis → dashboard terkunci.
+  // Status reseller diatur admin; reseller nonaktif → dashboard terkunci.
   // Pelanggan tidak terkena kunci ini karena mereka bayar per undangan.
   if (session.user.role === 'RESELLER') {
     const subscription = await getTenantSubscription(session.user.resellerId)

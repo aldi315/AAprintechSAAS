@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { createCustomerAction } from './_actions/customer.actions'
 
-const empty = { name: '', email: '', password: '' }
+const empty = { name: '', email: '', phone: '', password: '' }
 
 export function AddCustomerForm() {
   const router = useRouter()
@@ -41,6 +41,19 @@ export function AddCustomerForm() {
       <div className="space-y-2">
         <Label htmlFor="customer-email">Email</Label>
         <Input id="customer-email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="customer-phone">Nomor WhatsApp</Label>
+        <Input
+          id="customer-phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          required
+          placeholder="081234567890"
+          value={form.phone}
+          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor="customer-password">Password awal</Label>

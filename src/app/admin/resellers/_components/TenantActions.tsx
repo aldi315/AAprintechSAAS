@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { AccessState } from '@/core/entities/subscription.entity'
-import { activateTenantAction, endTrialAction, extendTrialAction } from '../_actions/tenant.actions'
+import { activateTenantAction, deactivateTenantAction } from '../_actions/tenant.actions'
 
 export function TenantActions({ resellerId, state, name }: { resellerId: string; state: AccessState; name: string }) {
   const router = useRouter()
@@ -31,17 +31,20 @@ export function TenantActions({ resellerId, state, name }: { resellerId: string;
       >
         {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
-        {state !== 'ACTIVE' && (
-          <DropdownMenuItem onClick={() => run(activateTenantAction)}>Aktifkan langganan</DropdownMenuItem>
-        )}
-        <DropdownMenuItem onClick={() => run(extendTrialAction)}>
-          {state === 'TRIAL' ? 'Reset trial jadi 1 hari' : 'Beri trial 1 hari lagi'}
-        </DropdownMenuItem>
-        {state === 'TRIAL' && (
-          <DropdownMenuItem variant="destructive" onClick={() => run(endTrialAction)}>
-            Akhiri trial sekarang
+      <DropdownMenuContent align="end" className="w-44">
+        {state === 'ACTIVE' ? (
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => {
+              if (confirm(`Nonaktifkan ${name}? Reseller tidak bisa membuka dashboard dan Homepage Katalog-nya disembunyikan.`)) {
+                run(deactivateTenantAction)
+              }
+            }}
+          >
+            Nonaktifkan
           </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onClick={() => run(activateTenantAction)}>Aktifkan</DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

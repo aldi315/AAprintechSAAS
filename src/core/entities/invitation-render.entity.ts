@@ -73,4 +73,15 @@ export interface InvitationRenderDTO {
 
   // Reseller context (public, non-sensitive)
   reseller: ResellerDTO
+
+  // Ucapan & doa tamu yang tampil di bagian RSVP (terbaru dulu)
+  wishes?: WishDTO[]
+}
+
+export interface WishDTO {
+  id: string
+  name: string
+  message: string
+  attendance: 'ATTENDING' | 'NOT_ATTENDING' | 'MAYBE' | 'UNKNOWN'
+  createdAt: string
 }

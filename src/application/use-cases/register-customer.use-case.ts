@@ -43,6 +43,7 @@ export class RegisterCustomerUseCase {
       hashedPassword: await this.passwordService.hash(validated.password),
       role: 'MEMBER',
       tenantId: targetTenantId,
+      phone: validated.phone ?? null,
     })
 
     return { id: user.id, tenantId: targetTenantId }

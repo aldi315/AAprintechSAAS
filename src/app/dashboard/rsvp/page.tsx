@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { ClipboardCheck, UserCheck, UserX, HelpCircle, Users } from 'lucide-react'
 import Link from 'next/link'
+import { WishCell } from './WishCell'
+import { deleteWishAction } from './_actions/wish.actions'
 
 interface PageProps {
   searchParams: Promise<{ page?: string; filter?: string; search?: string }>
@@ -74,7 +76,7 @@ export default async function RsvpPage({ searchParams }: PageProps) {
                 <TableHead>Status</TableHead>
                 <TableHead>Jumlah</TableHead>
                 <TableHead>Undangan</TableHead>
-                <TableHead>Pesan</TableHead>
+                <TableHead>Ucapan</TableHead>
                 <TableHead>Tanggal</TableHead>
               </TableRow>
             </TableHeader>
@@ -85,7 +87,7 @@ export default async function RsvpPage({ searchParams }: PageProps) {
                   <TableCell><StatusBadge status={r.attendance} /></TableCell>
                   <TableCell className="text-muted-foreground">{r.totalGuest} orang</TableCell>
                   <TableCell className="text-muted-foreground text-xs">{r.weddingTitle}</TableCell>
-                  <TableCell className="text-muted-foreground text-xs max-w-[200px] truncate">{r.message || '-'}</TableCell>
+                  <TableCell className="whitespace-normal align-top"><WishCell id={r.id} message={r.message} guestName={r.guestName} onDelete={deleteWishAction} /></TableCell>
                   <TableCell className="text-muted-foreground text-xs">
                     {new Date(r.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </TableCell>

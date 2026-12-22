@@ -32,6 +32,8 @@ export class RegisterResellerUseCase {
       slug: validated.slug,
       // Reseller hanya dibuat oleh Super Admin
       role: 'RESELLER',
+      // Pendaftar mandiri menunggu diaktifkan Super Admin
+      subscriptionStatus: 'INACTIVE',
     })
 
     const authUser = await this.authRepository.getAuthUser(userId)

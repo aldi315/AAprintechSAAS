@@ -93,6 +93,22 @@ export async function deleteWedding(id: string) {
   }
 }
 
+/** Hapus beberapa undangan sekaligus (Super Admin). */
+export async function deleteWeddings(ids: string[]) {
+  await requireSuperAdmin()
+  const unique = [...new Set(ids)].filter((id) => typeof id === 'string' && id.length > 0)
+  if (unique.length === 0) return { success: false, error: 'Tidak ada undangan yang dipilih.', count: 0 }
+  if (unique.length > 500) return { success: false, error: 'Maksimal 500 undangan sekali hapus.', count: 0 }
+  try {
+    const { count } = await prisma.wedding.deleteMany({ where: { id: { in: unique } } })
+    revalidatePath('/admin/invitations')
+    return { success: true, count }
+  } catch (error) {
+    console.error('Error deleting weddings:', error)
+    return { success: false, error: 'Undangan gagal dihapus.', count: 0 }
+  }
+}
+
 export async function saveWeddingDesign(id: string, customConfig: any) {
   await requireSuperAdmin()
   try {

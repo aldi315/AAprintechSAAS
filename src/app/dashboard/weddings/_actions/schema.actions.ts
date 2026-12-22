@@ -101,7 +101,7 @@ export async function switchTemplateAction(weddingId: string, templateId: string
     data: {
       templateId,
       customConfig: {},
-      ...(wedding.paidAt ? {} : { price: await priceForTemplate(ctx.resellerId, templateId) }),
+      ...(wedding.paidAt ? {} : { price: await priceForTemplate(ctx.resellerId, templateId, ctx) }),
     },
   })
 

@@ -22,7 +22,7 @@ const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
 const PLATFORM = 'platform'
 
 const ROLE_ITEMS = { MEMBER: 'User (pelanggan)', RESELLER: 'Reseller', SUPER_ADMIN: 'Super Admin' }
-const STATUS_ITEMS = { TRIAL: 'Trial 1 hari', ACTIVE: 'Langsung aktif' }
+const STATUS_ITEMS = { ACTIVE: 'Aktif', INACTIVE: 'Nonaktif' }
 
 const emptyForm = {
   name: '',
@@ -32,7 +32,7 @@ const emptyForm = {
   owner: PLATFORM,
   businessName: '',
   slug: '',
-  initialStatus: 'ACTIVE' as 'TRIAL' | 'ACTIVE',
+  initialStatus: 'ACTIVE' as 'ACTIVE' | 'INACTIVE',
 }
 
 export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalProps) {
@@ -207,8 +207,9 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="user-slug" className="text-sm font-medium">Subdomain Reseller</label>
+                <label htmlFor="user-slug" className="text-sm font-medium">Alamat toko reseller</label>
                 <div className="flex items-center rounded-md border border-input focus-within:ring-2 focus-within:ring-ring/30">
+                  <span className="shrink-0 pl-3 text-xs text-muted-foreground">{ROOT_DOMAIN}/</span>
                   <input
                     id="user-slug"
                     required
@@ -217,14 +218,13 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
                       setSlugEdited(true)
                       setFormData({ ...formData, slug: e.target.value.toLowerCase() })
                     }}
-                    className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"
+                    className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm outline-none"
                   />
-                  <span className="shrink-0 pr-3 text-xs text-muted-foreground">.{ROOT_DOMAIN}</span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="user-status" className="text-sm font-medium">Status Awal</label>
+                <label htmlFor="user-status" className="text-sm font-medium">Status</label>
                 <Select
                   items={STATUS_ITEMS}
                   value={formData.initialStatus}
@@ -234,8 +234,8 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ACTIVE">Langsung aktif</SelectItem>
-                    <SelectItem value="TRIAL">Trial 1 hari</SelectItem>
+                    <SelectItem value="ACTIVE">Aktif</SelectItem>
+                    <SelectItem value="INACTIVE">Nonaktif</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

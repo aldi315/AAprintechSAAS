@@ -152,10 +152,14 @@ export async function getWeddingById(scope: WeddingScope, weddingId: string): Pr
 }
 
 /**
- * Template aktif beserta harga yang berlaku untuk tenant ini:
- * harga publik untuk tenant AA Printech, harga reseller untuk tenant reseller.
+ * Harga publik dipakai untuk tenant AA Printech dan untuk semua pelanggan (role MEMBER),
+ * termasuk pelanggan milik reseller. Harga reseller hanya untuk reseller yang membuat undangan sendiri.
  */
-export async function getTemplateOptions(resellerId?: string) {
+type PriceAudience = { role?: string }
+const usesPublicPrice = (isPlatform: boolean, who?: PriceAudience) => isPlatform || who?.role === 'MEMBER'
+
+/** Template aktif beserta harga yang berlaku untuk pengguna ini. */
+export async function getTemplateOptions(resellerId?: string, who?: PriceAudience) {
   const [templates, isPlatform] = await Promise.all([
     (prisma as any).template.findMany({
       where: { active: true },
@@ -164,7 +168,8 @@ export async function getTemplateOptions(resellerId?: string) {
     }),
     resellerId ? isPlatformTenant(resellerId) : Promise.resolve(true),
   ])
-  return templates.map((t: any) => ({ ...t, price: isPlatform ? t.price : t.resellerPrice }))
+  const publicPrice = usesPublicPrice(isPlatform, who)
+  return templates.map((t: any) => ({ ...t, price: publicPrice ? t.price : t.resellerPrice }))
 }
 
 /** Tenant milik Super Admin = AA Printech (pelanggannya membayar harga publik). */
@@ -176,14 +181,14 @@ export async function isPlatformTenant(resellerId: string): Promise<boolean> {
   return tenant?.owner?.role === 'SUPER_ADMIN'
 }
 
-/** Harga undangan untuk template tertentu di tenant tertentu. */
-export async function priceForTemplate(resellerId: string, templateId: string): Promise<number> {
+/** Harga undangan untuk template tertentu, sesuai tenant dan pengguna yang membuat/mengubahnya. */
+export async function priceForTemplate(resellerId: string, templateId: string, who?: PriceAudience): Promise<number> {
   const [template, isPlatform] = await Promise.all([
     (prisma as any).template.findFirst({ where: { id: templateId }, select: { price: true, resellerPrice: true } }),
     isPlatformTenant(resellerId),
   ])
   if (!template) return 0
-  return isPlatform ? template.price : template.resellerPrice
+  return usesPublicPrice(isPlatform, who) ? template.price : template.resellerPrice
 }
 
 /** Tenant AA Printech: tenant tertua milik Super Admin, tempat pendaftar publik bergabung. */

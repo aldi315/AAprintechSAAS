@@ -5,6 +5,8 @@ import { invitationPath } from '@/lib/wedding-meta'
 import { useState } from 'react'
 import { Users, MailOpen, ArrowLeft, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
+import { WishCell } from '@/app/dashboard/rsvp/WishCell'
+import { adminDeleteWishAction } from '@/app/dashboard/rsvp/_actions/wish.actions'
 
 export function GuestRSVPView({ details, guests, rsvps }: { details: any, guests: any[], rsvps: any[] }) {
   const [activeTab, setActiveTab] = useState<'GUESTS' | 'RSVP'>('GUESTS')
@@ -108,7 +110,7 @@ export function GuestRSVPView({ details, guests, rsvps }: { details: any, guests
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Nama Tamu</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Kehadiran</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Jumlah Hadir</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Pesan</th>
+                  <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Ucapan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -127,8 +129,8 @@ export function GuestRSVPView({ details, guests, rsvps }: { details: any, guests
                       </span>
                     </td>
                     <td className="px-6 py-4 text-slate-600">{r.totalGuest} Orang</td>
-                    <td className="px-6 py-4 text-slate-600 max-w-xs truncate" title={r.message}>
-                      {r.message || '-'}
+                    <td className="px-6 py-4 align-top">
+                      <WishCell id={r.id} message={r.message} guestName={r.guest ? r.guest.guestName : 'Tamu Umum'} onDelete={adminDeleteWishAction} />
                     </td>
                   </tr>
                 ))}

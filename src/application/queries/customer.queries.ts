@@ -7,6 +7,8 @@ export interface CustomerListItem {
   id: string
   name: string
   email: string
+  /** Nomor WhatsApp, format 62xxxxxxxxxx */
+  phone: string | null
   weddingsCount: number
   createdAt: string
 }
@@ -19,6 +21,7 @@ export async function getCustomersByTenant(tenantId: string): Promise<CustomerLi
       id: true,
       name: true,
       email: true,
+      phone: true,
       createdAt: true,
       _count: { select: { customerWeddings: true } },
     },
@@ -28,6 +31,7 @@ export async function getCustomersByTenant(tenantId: string): Promise<CustomerLi
     id: c.id,
     name: c.name,
     email: c.email,
+    phone: c.phone ?? null,
     weddingsCount: c._count.customerWeddings,
     createdAt: c.createdAt.toISOString(),
   }))

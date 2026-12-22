@@ -3,7 +3,7 @@
  * TemplatePicker — pilih template lewat kartu bergambar (pratinjau), dengan
  * pencarian & filter kategori. Nilai terpilih dikirim lewat input hidden.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ImageOff, Search } from 'lucide-react'
 
 export interface TemplateOption {
@@ -40,6 +40,13 @@ export function TemplatePicker({ templates, name = 'templateId', value, onChange
   }, [templates, query, category])
 
   const selected = templates.find((t) => t.id === value)
+
+  // Template yang sudah dipilih dari halaman Template (?template=) digulir ke tampilan sekali saat dibuka
+  const selectedRef = useRef<HTMLButtonElement>(null)
+  const [initialId] = useState(value)
+  useEffect(() => {
+    if (initialId) selectedRef.current?.scrollIntoView({ block: 'center' })
+  }, [initialId])
 
   return (
     <div className="space-y-3">
@@ -79,16 +86,17 @@ export function TemplatePicker({ templates, name = 'templateId', value, onChange
         ))}
       </div>
 
-      <div className="max-h-[560px] overflow-y-auto rounded-lg border border-slate-200 p-3">
+      <div>
         {shown.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-500">Tidak ada template yang cocok.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {shown.map((t) => {
               const active = t.id === value
               return (
                 <button
                   key={t.id}
+                  ref={t.id === initialId ? selectedRef : undefined}
                   type="button"
                   onClick={() => onChange(t.id)}
                   aria-pressed={active}
@@ -96,7 +104,7 @@ export function TemplatePicker({ templates, name = 'templateId', value, onChange
                     active ? 'border-primary ring-2 ring-primary/40' : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
                   }`}
                 >
-                  <div className="relative aspect-[4/3] bg-slate-100">
+                  <div className="relative aspect-square bg-slate-100">
                     {t.previewImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={t.previewImage} alt={t.name} loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-[1.03]" />

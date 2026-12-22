@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { PublicTemplate } from '@/application/queries/catalog.queries'
+import { templatePreviewPath } from '@/lib/template-slug'
 
 const COUPLES = [['Raka', 'Ayu'], ['Dimas', 'Sekar'], ['Arya', 'Nadia'], ['Bayu', 'Laras'], ['Adit', 'Aulia']]
 
@@ -111,7 +112,7 @@ export function TemplateCatalog({ templates }: { templates: PublicTemplate[] }) 
             <p className="text-sm text-[#F1E3BF]/70">{tpl.category}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
-                href={`/preview/${tpl.id}`}
+                href={templatePreviewPath(tpl.name)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20"

@@ -3,23 +3,24 @@ import { getTemplateOptions } from '@/application/queries/wedding.queries'
 import { getCustomersByTenant } from '@/application/queries/customer.queries'
 import { CreateWeddingForm } from './CreateWeddingForm'
 
-export default async function NewWeddingPage() {
+export default async function NewWeddingPage({ searchParams }: { searchParams: Promise<{ template?: string }> }) {
+  const { template } = await searchParams
   const ctx = await requireReseller()
   const [templates, customers] = await Promise.all([
-    getTemplateOptions(ctx.resellerId),
+    getTemplateOptions(ctx.resellerId, ctx),
     // Reseller membuatkan undangan untuk pelanggannya; pelanggan membuat untuk dirinya sendiri
     ctx.role === 'RESELLER' ? getCustomersByTenant(ctx.resellerId) : Promise.resolve(undefined),
   ])
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Buat Undangan Baru</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Membuat dan mengedit undangan gratis. Pembayaran sesuai harga template dilakukan saat undangan akan diterbitkan.
+          Ikuti langkahnya: isi data, pilih template, atur desain, lalu bayar &amp; terbitkan.
         </p>
       </div>
-      <CreateWeddingForm templates={templates} customers={customers} />
+      <CreateWeddingForm templates={templates} customers={customers} initialTemplateId={template} />
     </div>
   )
 }

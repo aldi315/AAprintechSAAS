@@ -5,7 +5,7 @@ import { invitationPath } from '@/lib/wedding-meta'
 import { useMemo, useState } from 'react'
 import { Plus, Search, Edit2, Trash2, ExternalLink, Users, Palette, X } from 'lucide-react'
 import { WeddingModal } from './WeddingModal'
-import { deleteWedding, setWeddingPaid } from '@/application/actions/wedding.actions'
+import { deleteWedding, deleteWeddings, setWeddingPaid } from '@/application/actions/wedding.actions'
 import { PaymentBadge } from '@/presentation/backoffice/ui'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { FilterSelect, naturalCompare } from '@/presentation/backoffice/FilterSelect'
 import { TransferReviewDialog, type PendingTransfer } from './TransferReviewDialog'
 
@@ -52,6 +53,8 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingWedding, setEditingWedding] = useState<any>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkDeleting, setBulkDeleting] = useState(false)
 
   const [statusFilter, setStatusFilter] = useState('all')
   const [paymentFilter, setPaymentFilter] = useState(initialPayment)
@@ -113,6 +116,47 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
     })
   }, [weddings, search, statusFilter, paymentFilter, ownerFilter, templateFilter, sort, pendingTransfers])
 
+  // Hanya undangan yang terlihat (sesuai filter) yang ikut dihapus
+  const selectedVisible = filteredWeddings.filter(w => selected.has(w.id))
+  const allVisibleSelected = filteredWeddings.length > 0 && selectedVisible.length === filteredWeddings.length
+  const toggleOne = (id: string, on: boolean) =>
+    setSelected(prev => {
+      const next = new Set(prev)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  const toggleAllVisible = (on: boolean) =>
+    setSelected(prev => {
+      const next = new Set(prev)
+      filteredWeddings.forEach(w => (on ? next.add(w.id) : next.delete(w.id)))
+      return next
+    })
+
+  const handleBulkDelete = () => {
+    const ids = selectedVisible.map(w => w.id)
+    if (ids.length === 0) return
+    const published = selectedVisible.filter(w => w.status === 'PUBLISHED').length
+    showAlert(
+      'Hapus undangan terpilih',
+      `Hapus ${ids.length} undangan beserta tamu, RSVP, dan acaranya? Tindakan ini tidak bisa dibatalkan.` +
+        (published ? ` ${published} di antaranya sudah terbit dan tautannya tidak akan bisa dibuka lagi.` : ''),
+      'confirm',
+      async () => {
+        setBulkDeleting(true)
+        const res = await deleteWeddings(ids)
+        setBulkDeleting(false)
+        if (res.success) {
+          setSelected(new Set())
+          showAlert('Berhasil', `${res.count} undangan dihapus`, 'success')
+          router.refresh()
+        } else {
+          showAlert('Gagal', res.error ?? 'Undangan gagal dihapus.', 'error')
+        }
+      }
+    )
+  }
+
   const hasFilter = search !== '' || statusFilter !== 'all' || paymentFilter !== 'all' || ownerFilter !== 'all' || templateFilter !== 'all'
   const resetFilters = () => {
     setSearch('')
@@ -160,7 +204,9 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
         setDeletingId(id)
         const res = await deleteWedding(id)
         if (res.success) {
+          toggleOne(id, false)
           showAlert('Berhasil', 'Undangan dihapus', 'success')
+          router.refresh()
         } else {
           showAlert('Gagal', res.error, 'error')
         }
@@ -220,10 +266,32 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
           )}
         </div>
 
+        {selectedVisible.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm">
+            <span className="font-semibold text-foreground">{selectedVisible.length} undangan dipilih</span>
+            <Button variant="destructive" size="sm" onClick={handleBulkDelete} disabled={bulkDeleting}>
+              <Trash2 className="w-4 h-4 mr-1.5" />
+              {bulkDeleting ? 'Menghapus…' : 'Hapus terpilih'}
+            </Button>
+            <button type="button" onClick={() => setSelected(new Set())} className="font-medium text-muted-foreground hover:text-foreground hover:underline">
+              Batal pilih
+            </button>
+          </div>
+        )}
+
         <div className="rounded-md border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={allVisibleSelected}
+                    indeterminate={selectedVisible.length > 0 && !allVisibleSelected}
+                    onCheckedChange={(on) => toggleAllVisible(Boolean(on))}
+                    disabled={filteredWeddings.length === 0}
+                    aria-label="Pilih semua undangan yang tampil"
+                  />
+                </TableHead>
                 <TableHead>Mempelai</TableHead>
                 <TableHead>Pemilik</TableHead>
                 <TableHead>Template</TableHead>
@@ -234,7 +302,14 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
             </TableHeader>
             <TableBody>
               {filteredWeddings.map((wedding) => (
-                <TableRow key={wedding.id}>
+                <TableRow key={wedding.id} data-state={selected.has(wedding.id) ? 'selected' : undefined}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selected.has(wedding.id)}
+                      onCheckedChange={(on) => toggleOne(wedding.id, Boolean(on))}
+                      aria-label={`Pilih undangan ${coupleName(wedding)}`}
+                    />
+                  </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="font-medium">{coupleName(wedding)}</span>
@@ -317,7 +392,7 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
               ))}
               {filteredWeddings.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                     Tidak ada data undangan yang ditemukan.
                   </TableCell>
                 </TableRow>
