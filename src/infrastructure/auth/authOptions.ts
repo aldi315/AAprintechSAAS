@@ -7,6 +7,31 @@
 import type { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { loginUseCase } from '@/infrastructure/auth/auth.container'
+import { prisma } from '@/lib/prisma'
+
+/**
+ * Role & status akun dicocokkan ulang ke database (hasilnya diingat 60 detik per
+ * proses). Cookie JWT tidak selalu bisa ditulis ulang dari Server Component, jadi
+ * hasil pemeriksaan disimpan di memori, bukan di token.
+ */
+const ROLE_RECHECK_MS = 60 * 1000
+const accountCache = new Map<string, { role: string | null; at: number }>()
+
+async function currentRole(userId: string): Promise<string | null | undefined> {
+  const hit = accountCache.get(userId)
+  if (hit && Date.now() - hit.at < ROLE_RECHECK_MS) return hit.role
+  try {
+    // findFirst otomatis menyaring akun yang sudah dihapus (soft delete)
+    const fresh = await prisma.user.findFirst({ where: { id: userId }, select: { role: true } })
+    const role = fresh?.role ?? null
+    accountCache.set(userId, { role, at: Date.now() })
+    return role
+  } catch (err) {
+    // Database sedang gangguan: pakai data token apa adanya
+    console.error('[auth] gagal memeriksa ulang akun:', err)
+    return undefined
+  }
+}
 
 // Validasi environment wajib saat startup
 if (!process.env.NEXTAUTH_SECRET) {
@@ -82,6 +107,15 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as any).role
         token.resellerId = (user as any).resellerId ?? null
         token.resellerSlug = (user as any).resellerSlug ?? null
+        return token
+      }
+
+      // Token berlaku 7 hari: akun yang dihapus atau diturunkan role-nya
+      // tidak boleh lagi memakai token lama.
+      if (token.id) {
+        const role = await currentRole(token.id as string)
+        if (role === null) token.revoked = true
+        else if (role) token.role = role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
       }
       return token
     },
@@ -91,6 +125,8 @@ export const authOptions: NextAuthOptions = {
      * Expose JWT fields ke session object.
      */
     async session({ session, token }) {
+      // Akun sudah dihapus: anggap belum login
+      if (token.revoked) return { ...session, user: undefined } as any
       if (session.user) {
         session.user.id = token.id as string
         session.user.role = token.role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'

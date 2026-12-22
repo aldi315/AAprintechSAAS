@@ -7,10 +7,9 @@ import { revalidatePath } from 'next/cache'
 import { saveFile, STORAGE_PROVIDER } from '@/infrastructure/storage/files'
 import { removeMediaFile } from '@/infrastructure/storage/media'
 import { v4 as uuidv4 } from 'uuid'
-import path from 'path'
+import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 interface ActionResult { success: boolean; error?: string }
 
@@ -24,7 +23,9 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     if (!weddingId) return { success: false, error: 'Wedding tidak dipilih.' }
     
     if (file.size > MAX_FILE_SIZE) return { success: false, error: 'Ukuran file maksimal 5MB.' }
-    if (!ALLOWED_TYPES.includes(file.type)) return { success: false, error: 'Format file tidak diizinkan. Gunakan JPG, PNG, atau WEBP.' }
+    const buffer = Buffer.from(await file.arrayBuffer())
+    const image = sniffImage(buffer)
+    if (!image || !PHOTO_MIMES.includes(image.mime)) return { success: false, error: 'Format file tidak diizinkan. Gunakan JPG, PNG, WEBP, atau GIF.' }
 
     // Get Tenant Slug and Wedding Slug
     const [tenant, wedding] = await Promise.all([
@@ -35,10 +36,9 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     if (!tenant) return { success: false, error: 'Tenant tidak ditemukan.' }
     if (!wedding) return { success: false, error: 'Wedding tidak ditemukan atau tidak berhak diakses.' }
 
-    const ext = path.extname(file.name) || (file.type === 'image/webp' ? '.webp' : '.jpg')
     // Bucket datar (tanpa folder): prefix slug tenant & undangan agar mudah ditelusuri
-    const filename = `${tenant.slug}-${wedding.slug}-${uuidv4()}${ext}`
-    const publicUrl = await saveFile(filename, Buffer.from(await file.arrayBuffer()), file.type)
+    const filename = `${tenant.slug}-${wedding.slug}-${uuidv4()}.${image.ext}`
+    const publicUrl = await saveFile(filename, buffer, image.mime)
 
     // Save to Prisma
     await (prisma as any).media.create({
@@ -49,7 +49,7 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
         weddingId: weddingId,
         provider: STORAGE_PROVIDER,
         fileUrl: publicUrl,
-        fileType: file.type,
+        fileType: image.mime,
         size: file.size,
       }
     })

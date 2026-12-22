@@ -28,7 +28,8 @@ export async function getSession(): Promise<Session | null> {
 export async function requireAuth(): Promise<AuthenticatedSession> {
   const session = await getSession()
   if (!session?.user) {
-    redirect('/login')
+    // expired=1: token lama masih ada di cookie (akun dihapus), jangan dipantulkan balik oleh middleware
+    redirect('/login?expired=1')
   }
   return session as AuthenticatedSession
 }

@@ -13,7 +13,7 @@ export const metadata = {
  */
 export default async function OnboardingPage() {
   const session = await getServerSession(authOptions)
-  if (!session?.user) redirect('/login')
+  if (!session?.user) redirect('/login?expired=1')
   if (session.user.role === 'SUPER_ADMIN') redirect('/admin')
   if (session.user.resellerId) redirect('/dashboard')
 

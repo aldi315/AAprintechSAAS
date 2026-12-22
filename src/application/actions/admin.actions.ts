@@ -3,7 +3,7 @@
 import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
-import path from 'path'
+import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
 import { v4 as uuidv4 } from 'uuid'
 import { deleteFile, saveFile, STORAGE_PROVIDER } from '@/infrastructure/storage/files'
 import { removeMediaFile } from '@/infrastructure/storage/media'
@@ -50,18 +50,20 @@ export async function uploadGlobalMediaAction(formData: FormData) {
     const reseller = await (prisma as any).reseller.findUnique({ where: { id: resellerId }, select: { slug: true } })
     if (!reseller) return { success: false, error: 'Reseller tidak ditemukan.' }
 
-    const ext = path.extname(file.name) || (file.type === 'image/webp' ? '.webp' : '.jpg')
+    const buffer = Buffer.from(await file.arrayBuffer())
+    const image = sniffImage(buffer)
+    if (!image || !PHOTO_MIMES.includes(image.mime)) return { success: false, error: 'Format file tidak diizinkan. Gunakan JPG, PNG, WEBP, atau GIF.' }
     // Bucket datar (tanpa folder): prefix slug reseller agar mudah ditelusuri
-    const filename = `${reseller.slug}-global-${uuidv4()}${ext}`
+    const filename = `${reseller.slug}-global-${uuidv4()}.${image.ext}`
 
-    const fileUrl = await saveFile(filename, Buffer.from(await file.arrayBuffer()), file.type)
+    const fileUrl = await saveFile(filename, buffer, image.mime)
 
     await (prisma as any).media.create({
       data: {
         resellerId,
         provider: STORAGE_PROVIDER,
         fileUrl,
-        fileType: file.type,
+        fileType: image.mime,
         size: file.size,
       }
     })

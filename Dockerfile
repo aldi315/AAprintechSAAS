@@ -35,7 +35,7 @@ RUN SUPABASE_SERVICE_ROLE_KEY=build-placeholder NEXTAUTH_SECRET=build-placeholde
 # Prisma CLI for `migrate deploy` at container start (not part of the Next.js standalone output)
 FROM base AS migrator
 WORKDIR /migrate
-RUN npm init -y >/dev/null && npm install --no-audit --no-fund prisma@7.8.0 dotenv@17.4.2
+RUN npm init -y >/dev/null && npm install --no-audit --no-fund prisma@7.10.1 dotenv@17.4.2
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 

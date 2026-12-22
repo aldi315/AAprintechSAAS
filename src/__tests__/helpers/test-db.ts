@@ -20,7 +20,7 @@ const softDeleteExtension = Prisma.defineExtension({
       findMany({ args, query }) { args.where = { deletedAt: null, ...args.where }; return query(args) },
       findFirst({ args, query }) { args.where = { deletedAt: null, ...args.where }; return query(args) },
     },
-    tenant: {
+    reseller: {
       findMany({ args, query }) { args.where = { deletedAt: null, ...args.where }; return query(args) },
       findFirst({ args, query }) { args.where = { deletedAt: null, ...args.where }; return query(args) },
     },
@@ -222,7 +222,7 @@ export async function cleanupTestData(slugPrefixes: string[]) {
         where: { ownerId: { in: testUserIds } },
         select: { id: true },
       })
-      const remainingResellerIds = remainingResellers.map((t) => t.id)
+      const remainingResellerIds = remainingResellers.map((t: { id: string }) => t.id)
 
       if (remainingResellerIds.length > 0) {
         // Hapus child data dari remaining resellers

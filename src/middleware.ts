@@ -73,7 +73,7 @@ export async function middleware(request: NextRequest) {
       req: request,
       secret: process.env.NEXTAUTH_SECRET,
     })
-    if (token) {
+    if (token && !nextUrl.searchParams.has('expired')) {
       const dest = token.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard'
       return NextResponse.redirect(new URL(dest, request.url))
     }

@@ -26,7 +26,7 @@ export async function requireReseller(): Promise<ResellerContext> {
   const session = await getServerSession(authOptions)
 
   if (!session?.user) {
-    redirect('/login')
+    redirect('/login?expired=1')
   }
 
   if (!session.user.resellerId) {
@@ -82,7 +82,7 @@ export async function requireResellerAccess(requestedResellerId: string): Promis
   const session = await getServerSession(authOptions)
 
   if (!session?.user) {
-    redirect('/login')
+    redirect('/login?expired=1')
   }
 
   const { id: userId, role, resellerId, resellerSlug } = session.user

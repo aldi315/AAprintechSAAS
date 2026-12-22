@@ -7,6 +7,7 @@ import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { saveFile } from '@/infrastructure/storage/files'
 import { BRANDING_KEYS } from '@/lib/branding.shared'
+import { sniffImage } from '@/lib/image-sniff'
 
 interface ActionResult { success: boolean; error?: string }
 
@@ -42,8 +43,17 @@ export async function updateBrandingAction(kind: Kind, formData: FormData): Prom
     return { success: false, error: `${LABEL[kind]} maksimal 2 MB.` }
   }
 
+  const buffer = Buffer.from(await file.arrayBuffer())
+  // Selain SVG, pastikan isi file benar-benar gambar sesuai tipenya
+  if (ext !== 'svg') {
+    const image = sniffImage(buffer)
+    if (!image || ALLOWED[kind][image.mime] !== ext && !(ext === 'ico' && image.ext === 'ico')) {
+      return { success: false, error: `File ${LABEL[kind].toLowerCase()} rusak atau bukan gambar.` }
+    }
+  }
+
   try {
-    const url = await saveFile(`branding-${kind}-${Date.now()}.${ext}`, Buffer.from(await file.arrayBuffer()), file.type)
+    const url = await saveFile(`branding-${kind}-${Date.now()}.${ext}`, buffer, file.type)
     await (prisma as any).siteSetting.upsert({
       where: { key: BRANDING_KEYS[kind] },
       create: { key: BRANDING_KEYS[kind], value: url },
