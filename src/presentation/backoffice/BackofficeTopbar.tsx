@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { useTheme } from 'next-themes'
-import { ChevronDown, LogOut, Moon, Settings, Sun, type LucideIcon } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut, Moon, Settings, Sun, type LucideIcon } from 'lucide-react'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { ChangePasswordDialog } from './ChangePasswordDialog'
 
 export type TopbarStatus = { label: string; tone: 'ok' | 'warning' | 'neutral'; href?: string }
 export type TopbarAction = { label: string; href: string; icon?: LucideIcon; newTab?: boolean }
@@ -62,6 +63,7 @@ export function BackofficeTopbar({
   settingsHref?: string
 }) {
   const { resolvedTheme, setTheme } = useTheme()
+  const [passwordOpen, setPasswordOpen] = useState(false)
   const initial = (userName ?? 'A').trim().charAt(0).toUpperCase()
   const ActionIcon = action?.icon
 
@@ -128,12 +130,17 @@ export function BackofficeTopbar({
                 Pengaturan
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem onClick={() => setPasswordOpen(true)}>
+              <KeyRound />
+              Ubah password
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => signOut({ callbackUrl: '/login' })}>
               <LogOut />
               Keluar
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} />
       </div>
     </header>
   )

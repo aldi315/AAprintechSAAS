@@ -35,7 +35,7 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Akun awal
 
-Akun	Email	Password	Role
-Demo Tenant	demo@aaprintech.com	Demo@123456	TENANT → /dashboard
-Super Admin	superadmin@aaprintech.com	SuperAdmin@123	SUPER_ADMIN → /admin
+`npm run db:seed` membuat akun Super Admin dan akun demo bila belum ada. Password-nya diambil dari
+`SEED_ADMIN_PASSWORD` dan `SEED_DEMO_PASSWORD`; bila kosong, password acak ditampilkan sekali di terminal.

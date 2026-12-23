@@ -8,6 +8,7 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { passwordService } from '@/infrastructure/auth/password.service'
+import { forgetAccount } from '@/infrastructure/auth/authOptions'
 import { PasswordSchema } from '@/application/dtos/auth.dto'
 import { mailerConfigured } from '@/lib/mailer'
 import { issueOtp, verifyOtp, OtpError } from '@/lib/email-otp'
@@ -53,5 +54,6 @@ export async function resetPasswordAction(input: { email: string; code: string; 
   const user = await (prisma as any).user.findFirst({ where: { email: email.data }, select: { id: true } })
   if (!user) return { success: false, error: 'Akun tidak ditemukan.' }
   await (prisma as any).user.update({ where: { id: user.id }, data: { password: await passwordService.hash(password.data) } })
+  forgetAccount(user.id)
   return { success: true }
 }

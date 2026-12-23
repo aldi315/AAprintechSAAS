@@ -7,6 +7,7 @@
  *
  * Jalankan: npm run db:seed
  */
+import { randomBytes } from 'node:crypto'
 import { PrismaClient, Prisma } from '@prisma/client'
 import { Pool } from 'pg'
 import { PrismaPg } from '@prisma/adapter-pg'
@@ -64,6 +65,18 @@ const elegantRoseThemeConfig = {
   ],
 }
 
+/**
+ * Password akun awal: dari environment, atau acak dan ditampilkan sekali di terminal.
+ * Jangan tulis password di file ini — repo-nya publik.
+ */
+function initialPassword(envName: string, email: string): string {
+  const fromEnv = process.env[envName]
+  if (fromEnv) return fromEnv
+  const generated = `Aa1-${randomBytes(12).toString('base64url')}`
+  console.log(`🔑 Password awal ${email}: ${generated} (tampil sekali ini saja, segera ganti)`)
+  return generated
+}
+
 async function main() {
   console.log('🌱 Seeding database...')
 
@@ -72,7 +85,7 @@ async function main() {
   const existing = await prisma.user.findFirst({ where: { email: superAdminEmail } })
 
   if (!existing) {
-    const hashedPassword = await bcrypt.hash('SuperAdmin@123', 12)
+    const hashedPassword = await bcrypt.hash(initialPassword('SEED_ADMIN_PASSWORD', superAdminEmail), 12)
     const admin = await prisma.user.create({
       data: { name: 'Super Admin', email: superAdminEmail, password: hashedPassword, role: 'SUPER_ADMIN' },
     })
@@ -190,7 +203,7 @@ async function main() {
   const demoEmail = 'demo@aaprintech.com'
   let demoUser = await prisma.user.findFirst({ where: { email: demoEmail } })
   if (!demoUser) {
-    const hashedPw = await bcrypt.hash('Demo@123456', 12)
+    const hashedPw = await bcrypt.hash(initialPassword('SEED_DEMO_PASSWORD', demoEmail), 12)
     demoUser = await prisma.user.create({
       data: { name: 'Demo Reseller', email: demoEmail, password: hashedPw, role: 'RESELLER' },
     })

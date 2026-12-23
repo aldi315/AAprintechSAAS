@@ -16,6 +16,7 @@ declare module 'next-auth' {
   }
 
   interface User {
+    passwordVersion?: string
     role: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
     resellerId: string | null
     resellerSlug: string | null
@@ -24,6 +25,8 @@ declare module 'next-auth' {
 
 declare module 'next-auth/jwt' {
   interface JWT {
+    /** Sidik password saat login; tidak cocok lagi = sesi tidak berlaku */
+    passwordVersion?: string
     id: string
     role: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
     resellerId: string | null

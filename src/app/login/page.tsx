@@ -35,7 +35,11 @@ function LoginForm() {
     })
 
     if (result?.error) {
-      setError('Email atau password salah. Periksa lagi lalu coba masuk kembali.')
+      setError(
+        result.error === 'TOO_MANY_ATTEMPTS'
+          ? 'Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.'
+          : 'Email atau password salah. Periksa lagi lalu coba masuk kembali.',
+      )
       setLoading(false)
       return
     }
@@ -50,6 +54,11 @@ function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      {searchParams.get('info') === 'password-diubah' && !error && (
+        <p role="status" className="rounded-xl bg-[#EAF3E3] px-4 py-3 text-sm text-[#35591F]">
+          Password berhasil diubah. Silakan masuk dengan password baru.
+        </p>
+      )}
       <div className="space-y-2">
         <label htmlFor="email" className={authLabelClass}>Email</label>
         <input

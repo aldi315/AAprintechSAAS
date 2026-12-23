@@ -4,28 +4,50 @@
  * Tenant-aware session: menyimpan resellerId + resellerSlug di JWT
  * agar setiap Server Component bisa tahu context tenant tanpa query DB.
  */
+import { createHash } from 'node:crypto'
 import type { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { loginUseCase } from '@/infrastructure/auth/auth.container'
 import { prisma } from '@/lib/prisma'
+import { InvalidCredentialsError } from '@/core/errors/auth.errors'
+import { clearAttempts, clientIp, refundAttempt, takeAttempt } from '@/lib/rate-limit'
 
 /**
- * Role & status akun dicocokkan ulang ke database (hasilnya diingat 60 detik per
+ * Role, status akun & password dicocokkan ulang ke database (hasilnya diingat 60 detik per
  * proses). Cookie JWT tidak selalu bisa ditulis ulang dari Server Component, jadi
  * hasil pemeriksaan disimpan di memori, bukan di token.
  */
 const ROLE_RECHECK_MS = 60 * 1000
-const accountCache = new Map<string, { role: string | null; at: number }>()
+type Account = { role: string; passwordVersion: string } | null
+type AccountCache = Map<string, { account: Account; at: number }>
+// globalThis: Route Handler & Server Action bisa memuat salinan modul yang berbeda
+const shared = globalThis as unknown as { __accountCache?: AccountCache }
+const accountCache = (shared.__accountCache ??= new Map())
 
-async function currentRole(userId: string): Promise<string | null | undefined> {
+/** Panggil setelah password diganti supaya sesi lama langsung tidak berlaku. */
+export function forgetAccount(userId: string): void {
+  accountCache.delete(userId)
+}
+
+/**
+ * Sidik password yang disimpan di token. Password diganti → sidik berubah →
+ * semua sesi lama (termasuk milik orang yang tahu password lama) tidak berlaku.
+ */
+const passwordVersionOf = (hash: string | null | undefined) =>
+  createHash('sha256').update(hash ?? '').digest('hex').slice(0, 16)
+
+async function currentAccount(userId: string, passwordVersion: unknown): Promise<Account | undefined> {
   const hit = accountCache.get(userId)
-  if (hit && Date.now() - hit.at < ROLE_RECHECK_MS) return hit.role
+  // Sidik berbeda dari ingatan: bisa jadi password baru saja diganti, jadi tanya database lagi
+  if (hit && Date.now() - hit.at < ROLE_RECHECK_MS && (!hit.account || hit.account.passwordVersion === passwordVersion)) {
+    return hit.account
+  }
   try {
     // findFirst otomatis menyaring akun yang sudah dihapus (soft delete)
-    const fresh = await prisma.user.findFirst({ where: { id: userId }, select: { role: true } })
-    const role = fresh?.role ?? null
-    accountCache.set(userId, { role, at: Date.now() })
-    return role
+    const fresh = await prisma.user.findFirst({ where: { id: userId }, select: { role: true, password: true } })
+    const account = fresh ? { role: fresh.role, passwordVersion: passwordVersionOf(fresh.password) } : null
+    accountCache.set(userId, { account, at: Date.now() })
+    return account
   } catch (err) {
     // Database sedang gangguan: pakai data token apa adanya
     console.error('[auth] gagal memeriksa ulang akun:', err)
@@ -69,14 +91,27 @@ export const authOptions: NextAuthOptions = {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null
+
+        const email = credentials.email.trim().toLowerCase()
+        const ip = clientIp(req?.headers?.['x-forwarded-for'])
+        const rules = [
+          { key: `login:${email}:${ip}`, max: 5 },
+          { key: `login:${email}`, max: 20 },
+          { key: `login-ip:${ip}`, max: 50 },
+        ]
+        // Pesan ini dibaca halaman login lewat result.error
+        if (!takeAttempt(rules)) throw new Error('TOO_MANY_ATTEMPTS')
 
         try {
           const user = await loginUseCase.execute({
             email: credentials.email,
             password: credentials.password,
           })
+          const secret = await prisma.user.findFirst({ where: { id: user.id }, select: { password: true } })
+          refundAttempt(rules)
+          clearAttempts([rules[0].key])
           // Return user — NextAuth akan meneruskan ke jwt callback
           return {
             id: user.id,
@@ -85,8 +120,14 @@ export const authOptions: NextAuthOptions = {
             role: user.role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER',
             resellerId: user.resellerId,
             resellerSlug: user.resellerSlug,
+            passwordVersion: passwordVersionOf(secret?.password),
           }
-        } catch {
+        } catch (err) {
+          // Gangguan server bukan salah pengguna: jangan ikut dihitung
+          if (!(err instanceof InvalidCredentialsError)) {
+            refundAttempt(rules)
+            console.error('[auth] login gagal diproses:', err)
+          }
           // Kembalikan null — NextAuth akan tampilkan error "CredentialsSignin"
           return null
         }
@@ -107,15 +148,16 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as any).role
         token.resellerId = (user as any).resellerId ?? null
         token.resellerSlug = (user as any).resellerSlug ?? null
+        token.passwordVersion = user.passwordVersion
         return token
       }
 
-      // Token berlaku 7 hari: akun yang dihapus atau diturunkan role-nya
-      // tidak boleh lagi memakai token lama.
+      // Token berlaku 7 hari: akun yang dihapus, diturunkan role-nya, atau diganti
+      // password-nya tidak boleh lagi memakai token lama.
       if (token.id) {
-        const role = await currentRole(token.id as string)
-        if (role === null) token.revoked = true
-        else if (role) token.role = role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
+        const account = await currentAccount(token.id as string, token.passwordVersion)
+        if (account === null || (account && account.passwordVersion !== token.passwordVersion)) token.revoked = true
+        else if (account) token.role = account.role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
       }
       return token
     },
@@ -125,7 +167,7 @@ export const authOptions: NextAuthOptions = {
      * Expose JWT fields ke session object.
      */
     async session({ session, token }) {
-      // Akun sudah dihapus: anggap belum login
+      // Akun dihapus atau password diganti: anggap belum login
       if (token.revoked) return { ...session, user: undefined } as any
       if (session.user) {
         session.user.id = token.id as string
