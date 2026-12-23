@@ -1,10 +1,19 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import type { Session } from 'next-auth'
 import { publicWeddingRepository } from '@/infrastructure/repositories/public-wedding.repository'
 import { InvitationRenderMapper } from '@/application/mappers/invitation-render.mapper'
 import { InvitationRenderer } from '@/presentation/invitation/renderer/InvitationRenderer'
 import { getSession } from '@/lib/session'
 import { getPublicWishes } from '@/application/queries/wishes.queries'
+
+/** Draft hanya untuk admin, reseller pengelolanya, dan pelanggan pemiliknya. */
+function canSeeDraft(user: Session['user'] | undefined, wedding: { resellerId: string; customerId: string | null }): boolean {
+  if (!user) return false
+  if (user.role === 'SUPER_ADMIN') return true
+  if (user.role === 'RESELLER') return user.resellerId === wedding.resellerId
+  return user.role === 'MEMBER' && user.id === wedding.customerId
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -62,8 +71,8 @@ export default async function InvitationPage({ params, searchParams }: PageProps
   if (wedding.status === 'DRAFT') {
     const session = await getSession()
     
-    // Jika tidak ada session yang aktif, tampilkan halaman khusus belum publish
-    if (!session?.user) {
+    // Selain pemilik & pengelolanya, tampilkan halaman khusus belum publish
+    if (!canSeeDraft(session?.user, wedding)) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6 text-center font-sans">
           <div className="max-w-md space-y-4">
@@ -77,9 +86,13 @@ export default async function InvitationPage({ params, searchParams }: PageProps
               Pemilik undangan ini belum mempublikasikan undangan ini ke publik. 
             </p>
             <div className="pt-6 border-t border-slate-200 mt-6">
-              <p className="text-sm text-slate-500 mb-4">Jika Anda pemilik undangan ini, log in untuk mempublikasikan.</p>
-              <a href="/login" className="inline-block px-6 py-2 bg-slate-800 text-white text-sm font-medium rounded-full hover:bg-slate-700 transition-colors">
-                Log In
+              <p className="text-sm text-slate-500 mb-4">
+                {session?.user
+                  ? 'Akun yang sedang Anda pakai bukan pemilik undangan ini.'
+                  : 'Jika Anda pemilik undangan ini, log in untuk mempublikasikan.'}
+              </p>
+              <a href={session?.user ? '/dashboard' : '/login'} className="inline-block px-6 py-2 bg-slate-800 text-white text-sm font-medium rounded-full hover:bg-slate-700 transition-colors">
+                {session?.user ? 'Ke dashboard' : 'Log In'}
               </a>
             </div>
           </div>

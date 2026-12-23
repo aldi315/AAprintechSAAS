@@ -3,16 +3,18 @@
  * SERVER ACTION — Submit RSVP
  * Upsert berdasarkan weddingId + guestCode (atau guestName sebagai fallback).
  */
+import { headers } from 'next/headers'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { clientIp, takeAttempt } from '@/lib/rate-limit'
 
 const RsvpInputSchema = z.object({
   weddingId: z.string().min(1),
-  guestName: z.string().min(1, 'Nama wajib diisi.').max(100),
-  guestCode: z.string().optional(),
+  guestName: z.string().trim().min(1, 'Nama wajib diisi.').max(100),
+  guestCode: z.string().max(100).optional(),
   attendance: z.enum(['ATTENDING', 'NOT_ATTENDING', 'MAYBE']),
   totalGuest: z.number().int().min(1).max(10).default(1),
-  message: z.string().max(500).optional(),
+  message: z.string().trim().max(500).optional(),
 })
 
 type RsvpInput = z.infer<typeof RsvpInputSchema>
@@ -41,6 +43,13 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
 
     if (!wedding) {
       return { success: false, error: 'Undangan tidak ditemukan.' }
+    }
+
+    // Batas per jaringan, bukan per undangan, supaya pengirim spam tidak bisa menutup form bagi tamu lain.
+    // Dibuat longgar karena banyak tamu bisa memakai satu IP (Wi-Fi rumah, operator seluler).
+    const ip = clientIp((await headers()).get('x-forwarded-for'))
+    if (!takeAttempt([{ key: `rsvp:${wedding.id}:${ip}`, max: 20 }, { key: `rsvp-ip:${ip}`, max: 40 }])) {
+      return { success: false, error: 'Terlalu banyak kiriman dari jaringan ini. Coba lagi dalam 15 menit.' }
     }
 
     // Temukan atau buat InvitationGuest berdasarkan guestCode (jika ada)

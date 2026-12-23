@@ -131,7 +131,6 @@ export async function getOrCreateTestTemplate(): Promise<string> {
         },
       },
       themeConfig: {},
-      premium: false,
       active: true,
     },
   })

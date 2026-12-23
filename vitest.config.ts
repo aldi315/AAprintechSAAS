@@ -10,6 +10,8 @@ export default defineConfig({
     sequence: {
       concurrent: false,
     },
+    // Pembersihan data satu file bisa menghapus data file lain bila berjalan bersamaan
+    fileParallelism: false,
     // Timeout lebih panjang untuk DB operations
     testTimeout: 30000,
     hookTimeout: 30000,

@@ -13,6 +13,8 @@ import { parseTemplateSchema } from '@/presentation/invitation/schemas/template.
 /** Shape Prisma Wedding dengan includes yang dibutuhkan mapper */
 export interface WeddingWithIncludes {
   id: string
+  resellerId: string
+  customerId: string | null
   slug: string
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
   brideName: string

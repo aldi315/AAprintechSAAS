@@ -85,5 +85,8 @@ export async function checkPaymentAction(orderId: string): Promise<Result<{ stat
   const result = await applyTransactionStatus(status)
   revalidatePath('/dashboard/weddings')
   revalidatePath(`/dashboard/weddings/${wedding.id}`)
+  if (result === 'PAID' && !(await findPayableWedding(wedding.id))?.paidAt) {
+    return { success: false, error: 'Pembayaran diterima, tetapi nominalnya kurang dari harga undangan sekarang. Hubungi admin AA Printech untuk menyelesaikannya.' }
+  }
   return { success: true, status: result }
 }

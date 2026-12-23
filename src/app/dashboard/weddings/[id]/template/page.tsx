@@ -27,7 +27,7 @@ export default async function WeddingTemplatePage({ params }: { params: Promise<
         weddingId={wedding.id}
         currentTemplateId={wedding.templateId}
         templates={templates}
-        paid={Boolean(wedding.paidAt)}
+        paidPrice={wedding.paidAt ? wedding.price : null}
       />
     </div>
   )

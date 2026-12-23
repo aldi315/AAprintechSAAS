@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { priceForTemplate } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
+import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 import { revalidatePath } from 'next/cache'
 
 const SectionItemSchema = z.object({
@@ -85,7 +86,7 @@ export async function switchTemplateAction(weddingId: string, templateId: string
 
   const wedding = await (prisma as any).wedding.findFirst({
     where: { id: weddingId, ...weddingScope(ctx) },
-    select: { id: true, paidAt: true },
+    select: { id: true, paidAt: true, price: true, status: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
@@ -95,15 +96,41 @@ export async function switchTemplateAction(weddingId: string, templateId: string
   })
   if (!template) return { success: false, error: 'Template tidak ditemukan.' }
 
-  await (prisma as any).wedding.update({
-    where: { id: weddingId },
+  const newPrice = await priceForTemplate(ctx.resellerId, templateId, ctx)
+  if (newPrice > wedding.price) {
+    const rupiah = (n: number) => `Rp ${n.toLocaleString('id-ID')}`
+    // Sudah lunas: yang dibayar hanya harga template lama
+    if (wedding.paidAt) {
+      return {
+        success: false,
+        error: `Undangan ini lunas untuk harga ${rupiah(wedding.price)}, sedangkan template ini ${rupiah(newPrice)}. Pilih template dengan harga sama atau lebih murah, atau hubungi admin AA Printech untuk membayar selisihnya.`,
+      }
+    }
+    // Terbit gratis lalu pindah ke template berbayar = terbit tanpa bayar
+    if (wedding.status === 'PUBLISHED') {
+      return { success: false, error: 'Undangan sudah terbit. Jadikan draft dulu, lalu ganti ke template ini dan lakukan pembayaran.' }
+    }
+    // Bukti transfer yang sedang diperiksa dibuat untuk harga lama
+    const reviewing = await (prisma as any).payment.findFirst({
+      where: { provider: TRANSFER_PROVIDER, status: 'PENDING', externalId: { startsWith: `TRF-${weddingId}-` } },
+      select: { id: true },
+    })
+    if (reviewing) {
+      return { success: false, error: 'Bukti transfer Anda sedang diperiksa. Ganti ke template yang lebih mahal bisa dilakukan setelah pemeriksaan selesai.' }
+    }
+  }
+
+  // Syarat paidAt & status: batal bila pembayaran atau penerbitan terjadi bersamaan
+  const { count } = await (prisma as any).wedding.updateMany({
+    where: { id: weddingId, paidAt: wedding.paidAt, status: wedding.status },
     // Ganti template = desain ikut template baru; harga ikut template baru selama belum lunas
     data: {
       templateId,
       customConfig: {},
-      ...(wedding.paidAt ? {} : { price: await priceForTemplate(ctx.resellerId, templateId, ctx) }),
+      ...(wedding.paidAt ? {} : { price: newPrice }),
     },
   })
+  if (!count) return { success: false, error: 'Status undangan baru saja berubah. Muat ulang halaman, lalu coba lagi.' }
 
   revalidatePath('/dashboard/weddings')
   revalidatePath(`/dashboard/weddings/${weddingId}`)

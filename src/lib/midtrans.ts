@@ -138,7 +138,12 @@ export async function applyTransactionStatus(n: MidtransStatus): Promise<Payment
   const weddingId = (payment.payload?.weddingId as string | undefined) ?? weddingIdFromOrder(n.order_id)
   if (weddingId) {
     if (next === 'PAID') {
-      await db.wedding.updateMany({ where: { id: weddingId, paidAt: null }, data: { paidAt: new Date() } })
+      // Lunas hanya bila nominalnya menutup harga undangan sekarang: transaksi lama bisa
+      // dibayar setelah pindah ke template yang lebih mahal. Sisanya dikonfirmasi admin.
+      await db.wedding.updateMany({
+        where: { id: weddingId, paidAt: null, price: { lte: Math.round(Number(payment.amount)) } },
+        data: { paidAt: new Date() },
+      })
     } else if (next === 'REFUNDED') {
       await db.wedding.updateMany({ where: { id: weddingId }, data: { paidAt: null } })
     }

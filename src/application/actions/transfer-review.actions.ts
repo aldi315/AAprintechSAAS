@@ -23,6 +23,17 @@ export async function reviewTransferAction(paymentId: string, approve: boolean, 
   const rejectReason = reason?.trim()
   if (!approve && !rejectReason) return { success: false, error: 'Tulis alasan penolakan agar pelanggan tahu yang harus diperbaiki.' }
 
+  if (approve) {
+    const wedding = await db.wedding.findFirst({ where: { id: payload.weddingId }, select: { price: true, paidAt: true } })
+    if (!wedding) return { success: false, error: 'Undangan untuk bukti transfer ini sudah tidak ada.' }
+    if (!wedding.paidAt && wedding.price > Math.round(Number(payment.amount))) {
+      return {
+        success: false,
+        error: `Bukti ini untuk Rp ${Number(payment.amount).toLocaleString('id-ID')}, sedangkan harga undangan sekarang Rp ${wedding.price.toLocaleString('id-ID')}. Tolak bukti ini dan minta pelanggan membayar sesuai harga.`,
+      }
+    }
+  }
+
   const reviewed: TransferPayload = { ...payload, reviewedAt: new Date().toISOString(), ...(approve ? {} : { rejectReason: rejectReason!.slice(0, 200) }) }
 
   try {

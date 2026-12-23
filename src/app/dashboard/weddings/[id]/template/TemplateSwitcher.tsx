@@ -14,12 +14,14 @@ import { TemplatePicker, type TemplateOption } from '../../new/TemplatePicker'
 
 const formatPrice = (price: number) => (price > 0 ? `Rp ${price.toLocaleString('id-ID')}` : 'Gratis')
 
-export function TemplateSwitcher({ weddingId, currentTemplateId, templates, paid }: {
+export function TemplateSwitcher({ weddingId, currentTemplateId, templates, paidPrice }: {
   weddingId: string
   currentTemplateId: string
   templates: TemplateOption[]
-  paid: boolean
+  /** Harga yang sudah dibayar; null = belum lunas */
+  paidPrice: number | null
 }) {
+  const paid = paidPrice !== null
   const router = useRouter()
   const { showAlert } = useAlert()
   const [templateId, setTemplateId] = useState(currentTemplateId)
@@ -28,6 +30,7 @@ export function TemplateSwitcher({ weddingId, currentTemplateId, templates, paid
   const current = templates.find((t) => t.id === currentTemplateId)
   const picked = templates.find((t) => t.id === templateId)
   const changed = templateId !== currentTemplateId
+  const tooExpensive = changed && paidPrice !== null && (picked?.price ?? 0) > paidPrice
   const editor = `/dashboard/weddings/${weddingId}/editor`
 
   const save = () => {
@@ -68,12 +71,17 @@ export function TemplateSwitcher({ weddingId, currentTemplateId, templates, paid
             <div className="flex justify-between gap-3 border-t pt-2"><dt className="text-slate-500">Harga baru</dt><dd className="text-right font-semibold text-slate-800">{formatPrice(picked?.price ?? 0)}</dd></div>
           )}
         </dl>
-        {changed && (
+        {tooExpensive && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Template ini {formatPrice(picked?.price ?? 0)}, sedangkan undangan Anda lunas untuk {formatPrice(paidPrice ?? 0)}. Pilih template dengan harga sama atau lebih murah, atau hubungi admin AA Printech untuk membayar selisihnya.
+          </p>
+        )}
+        {changed && !tooExpensive && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Mengganti template mengembalikan desain ke bawaan template baru.</p>
         )}
         {error && <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">{error}</div>}
         {changed ? (
-          <Button type="button" onClick={save} loading={isPending} icon={<ArrowRight className="w-4 h-4" />}>Ganti & lanjut ke desain</Button>
+          <Button type="button" onClick={save} loading={isPending} disabled={tooExpensive} icon={<ArrowRight className="w-4 h-4" />}>Ganti & lanjut ke desain</Button>
         ) : (
           <Button type="button" onClick={() => router.push(editor)} icon={<ArrowRight className="w-4 h-4" />}>Lanjut: Desain</Button>
         )}
