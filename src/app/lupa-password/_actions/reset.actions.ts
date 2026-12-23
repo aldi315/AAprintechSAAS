@@ -2,18 +2,21 @@
 /**
  * Server Actions — Lupa password lewat kode OTP email.
  *
- * Langkah 1 selalu menjawab "kode dikirim bila email terdaftar" supaya halaman ini
- * tidak bisa dipakai untuk menebak email siapa saja yang terdaftar.
+ * Langkah 1 memberi tahu bila email belum terdaftar (halaman daftar juga sudah
+ * memberi tahu bila email dipakai). Permintaan dibatasi per IP agar tidak dipakai
+ * menebak banyak email.
  */
+import { headers } from 'next/headers'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { passwordService } from '@/infrastructure/auth/password.service'
 import { forgetAccount } from '@/infrastructure/auth/authOptions'
 import { PasswordSchema } from '@/application/dtos/auth.dto'
 import { mailerConfigured } from '@/lib/mailer'
+import { clientIp, takeAttempt } from '@/lib/rate-limit'
 import { issueOtp, verifyOtp, OtpError } from '@/lib/email-otp'
 
-type Result = { success: true } | { success: false; error: string; field?: 'email' | 'code' | 'password' }
+type Result = { success: true } | { success: false; error: string; field?: 'email' | 'code' | 'password'; notRegistered?: true }
 
 const EmailSchema = z.string().trim().toLowerCase().email('Format email tidak valid.')
 
@@ -22,10 +25,20 @@ export async function requestResetAction(emailRaw: string): Promise<Result> {
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, field: 'email' }
   if (!mailerConfigured()) return { success: false, error: 'Fitur lupa password belum aktif. Hubungi admin AA Printech.' }
 
+  const ip = clientIp((await headers()).get('x-forwarded-for'))
+  if (!takeAttempt([{ key: `reset:${ip}`, max: 10 }])) {
+    return { success: false, error: 'Terlalu banyak permintaan. Coba lagi dalam 15 menit.' }
+  }
+
   const email = parsed.data
   // findFirst menyaring akun terhapus; akun tanpa password (OAuth) tidak bisa direset di sini
   const user = await (prisma as any).user.findFirst({ where: { email }, select: { id: true, password: true } })
-  if (!user?.password) return { success: true }
+  if (!user) {
+    return { success: false, error: 'Email ini belum terdaftar. Periksa lagi penulisannya.', field: 'email', notRegistered: true }
+  }
+  if (!user.password) {
+    return { success: false, error: 'Akun ini tidak memakai password. Hubungi admin AA Printech.', field: 'email' }
+  }
 
   try {
     await issueOtp(email, 'reset')

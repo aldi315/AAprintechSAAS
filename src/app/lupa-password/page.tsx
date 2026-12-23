@@ -14,18 +14,20 @@ export default function ForgotPasswordPage() {
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [notRegistered, setNotRegistered] = useState(false)
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
 
   const request = async (e?: React.FormEvent) => {
     e?.preventDefault()
     setError('')
+    setNotRegistered(false)
     setLoading(true)
     const res = await requestResetAction(email)
     setLoading(false)
-    if (!res.success) { setError(res.error); return }
+    if (!res.success) { setError(res.error); setNotRegistered(!!res.notRegistered); return }
     setStep('code')
-    setNotice(`Jika ${email.trim()} terdaftar, kode 6 digit sudah dikirim ke sana. Cek juga folder spam.`)
+    setNotice(`Kode 6 digit sudah dikirim ke ${email.trim()}. Cek juga folder spam.`)
   }
 
   const reset = async (e: React.FormEvent) => {
@@ -39,7 +41,10 @@ export default function ForgotPasswordPage() {
   }
 
   const errorBox = error && (
-    <p role="alert" className="rounded-xl bg-[#FBE9E4] px-4 py-3 text-sm text-[#8E2F1E]">{error}</p>
+    <p role="alert" className="rounded-xl bg-[#FBE9E4] px-4 py-3 text-sm text-[#8E2F1E]">
+      {error}
+      {notRegistered && <> Belum punya akun? <Link href="/register" className="font-semibold underline">Daftar di sini</Link>.</>}
+    </p>
   )
 
   if (step === 'done') {
