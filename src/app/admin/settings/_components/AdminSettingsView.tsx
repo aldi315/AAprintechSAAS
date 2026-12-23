@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Building2, Globe, Save, Loader2, Check, Shield, AlertTriangle, User, Lock, Plus } from 'lucide-react'
+import { Building2, Globe, Save, Loader2, Check, User, Plus } from 'lucide-react'
 import { updateAdminResellerSettings, createAdminResellerAction } from '../_actions/settings.actions'
 import { BrandingSettings } from './BrandingSettings'
 import { DashboardThemeSettings } from './DashboardThemeSettings'
+import { MaintenanceSettings } from './MaintenanceSettings'
 import { BankAccountsSettings } from './BankAccountsSettings'
 import type { BankAccount } from '@/lib/bank-transfer.shared'
 import type { DashboardTheme } from '@/lib/dashboard-theme.shared'
@@ -14,7 +15,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 
 interface AdminSettingsViewProps {
@@ -32,16 +32,13 @@ interface AdminSettingsViewProps {
   } | null
   theme: DashboardTheme
   bankAccounts: BankAccount[]
+  maintenanceMode: boolean
 }
 
-export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts }: AdminSettingsViewProps) {
+export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode }: AdminSettingsViewProps) {
   const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
-
-  // Feature flags (UI state only — could persist to DB via a SystemSetting model)
-  const [maintenanceMode, setMaintenanceMode] = useState(false)
-  const [debugMode, setDebugMode] = useState(false)
 
   const handleBusinessSave = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -162,53 +159,7 @@ export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccount
         <CreateAdminTenantForm />
       )}
 
-      {/* Feature Flags */}
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-3">
-          <div className="p-2 bg-amber-500/10 rounded-lg">
-            <Shield className="w-5 h-5 text-amber-500" />
-          </div>
-          <div className="space-y-1">
-            <CardTitle className="text-base">Feature Flags</CardTitle>
-            <CardDescription className="text-xs">Nyalakan atau matikan fitur sistem secara global.</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Maintenance Mode */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className={`w-5 h-5 ${maintenanceMode ? 'text-destructive' : 'text-muted-foreground'}`} />
-              <div className="space-y-0.5">
-                <Label>Maintenance Mode</Label>
-                <p className="text-xs text-muted-foreground">Hanya Super Admin yang bisa mengakses sistem.</p>
-              </div>
-            </div>
-            <Switch checked={maintenanceMode} onCheckedChange={setMaintenanceMode} />
-          </div>
-
-          <hr className="border-border" />
-
-          {/* Debug Mode */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Lock className={`w-5 h-5 ${debugMode ? 'text-primary' : 'text-muted-foreground'}`} />
-              <div className="space-y-0.5">
-                <Label>Debug Mode</Label>
-                <p className="text-xs text-muted-foreground">Tampilkan log error detail kepada developer.</p>
-              </div>
-            </div>
-            <Switch checked={debugMode} onCheckedChange={setDebugMode} />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Info box */}
-      <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-sm text-amber-700 dark:text-amber-400 flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-        <div>
-          <strong>Catatan:</strong> Feature Flags saat ini hanya menyimpan state di sesi browser (UI). Persistensi ke database dapat ditambahkan dengan membuat model <code className="px-1 bg-amber-500/20 rounded">SystemSetting</code> di Prisma.
-        </div>
-      </div>
+      <MaintenanceSettings initial={maintenanceMode} />
     </div>
   )
 }

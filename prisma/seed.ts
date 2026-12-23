@@ -25,6 +25,7 @@ import { STANDAR_TEMPLATES, isStandarTemplateName } from '../src/presentation/in
 import { WATERCOLOR_TEMPLATES, isWatercolorTemplateName } from '../src/presentation/invitation/schemas/default-templates/watercolor'
 import { ENGAGEMENT_TEMPLATES, isEngagementTemplateName } from '../src/presentation/invitation/schemas/default-templates/engagement'
 import { EVENT_TEMPLATES, EVENT_DEMO, EVENT_DEMO_NAME, isEventTemplateName } from '../src/presentation/invitation/schemas/default-templates/event'
+import { ACARA_TEMPLATES, isAcaraTemplateName } from '../src/presentation/invitation/schemas/default-templates/acara'
 import { autoMeta } from '../src/lib/wedding-meta'
 
 // Load env file for database credentials when run directly
@@ -113,6 +114,7 @@ async function main() {
     { name: 'Aqiqah', slug: 'aqiqah' },
     { name: 'Bridal Shower', slug: 'bridal-shower' },
     { name: 'Standar', slug: 'standar' },
+    { name: 'Acara Umum', slug: 'acara-umum' },
   ]
 
   let categoryMap: Record<string, string> = {}
@@ -142,11 +144,12 @@ async function main() {
     ...STANDAR_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap['Standar'], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...WATERCOLOR_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...ENGAGEMENT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
+    ...ACARA_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
     ...EVENT_TEMPLATES.map((t) => ({ name: t.name, categoryId: categoryMap[t.category], price: t.price, themeConfig: t.schema, previewImage: t.previewImage })),
   ]
-  // Template keluarga Premium/Luxury/Adat/Floral/Minimalist/Faceless/Watercolor/Engagement: schema, harga & kategori selalu diselaraskan
+  // Template keluarga Premium/Luxury/Adat/Floral/Minimalist/Faceless/Watercolor/Engagement: schema & kategori selalu diselaraskan
   const isPresetFamily = (name: string) =>
-    name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ') || isFloralTemplateName(name) || isMinimalistTemplateName(name) || isFacelessTemplateName(name) || isWatercolorTemplateName(name) || isEngagementTemplateName(name) || isEventTemplateName(name) || isStandarTemplateName(name)
+    name.startsWith('Premium ') || name.startsWith('Luxury ') || name === 'TOP #1' || name.startsWith('Adat ') || isFloralTemplateName(name) || isMinimalistTemplateName(name) || isFacelessTemplateName(name) || isWatercolorTemplateName(name) || isEngagementTemplateName(name) || isEventTemplateName(name) || isAcaraTemplateName(name) || isStandarTemplateName(name)
 
   let elegantRoseTemplate: { id: string } | null = null
   let nikahflixTemplate: { id: string } | null = null
@@ -156,7 +159,10 @@ async function main() {
   for (const template of templates) {
     const exists = await prisma.template.findFirst({ where: { name: template.name } })
     if (!exists) {
-      const t = await prisma.template.create({ data: template as any })
+      const t = await prisma.template.create({
+        // Harga reseller awal = harga publik; tanpa ini nilainya 0 dan reseller bisa menerbitkan gratis
+        data: { ...template, resellerPrice: template.price } as unknown as Prisma.TemplateUncheckedCreateInput,
+      })
       console.log(`✅ Template created: ${template.name}`)
       if (template.name === 'Elegant Rose') elegantRoseTemplate = t
       if (template.name === 'Nikahflix') nikahflixTemplate = t
@@ -184,12 +190,11 @@ async function main() {
       }
       if (isPresetFamily(template.name)) {
         premiumTemplateIds[template.name] = exists.id
-        // Selaraskan schema, harga & kategori dengan definisi terbaru
+        // Selaraskan schema & kategori. Harga tidak disentuh: diatur admin di /admin/templates
         await prisma.template.update({
           where: { id: exists.id },
           data: {
             themeConfig: template.themeConfig as unknown as Prisma.InputJsonValue,
-            price: template.price,
             categoryId: template.categoryId,
             // Isi gambar pratinjau hanya bila kosong, agar gambar yang diunggah admin tidak tertimpa
             ...(!exists.previewImage && 'previewImage' in template ? { previewImage: template.previewImage } : {}),
@@ -542,6 +547,41 @@ async function main() {
         location: 'Rumah Bpk. Dio Achmad, Jl. Lambung Mangkurat No. 21, Banjarmasin',
         mapsUrl: 'https://maps.google.com/?q=Banjarmasin',
       },
+    })
+    console.log(`✅ ${t.name} demo created: /invitation/${slug}`)
+  }
+
+  // ─── Demo: acara umum (seminar, rapat, wisuda, …)
+  for (const t of ACARA_TEMPLATES) {
+    const slug = `demo-${t.presetId}`
+    const templateId = premiumTemplateIds[t.name]
+    const exists = await prisma.wedding.findFirst({ where: { slug } })
+    if (exists || !templateId) {
+      console.log(`⏩ ${t.name} demo exists (or template missing): /invitation/${slug}`)
+      continue
+    }
+    const wedding = await prisma.wedding.create({
+      data: {
+        resellerId: demoReseller.id,
+        slug,
+        groomName: t.demo.name,
+        brideName: '',
+        timezone: 'Asia/Makassar',
+        templateId,
+        status: 'PUBLISHED',
+        coverImage: t.demo.gallery[0] ?? t.previewImage,
+        ...autoMeta(t.demo.name, '', t.name),
+        gallery: t.demo.gallery.map((url) => ({ url })),
+      },
+    })
+    await prisma.weddingEvent.createMany({
+      data: t.demo.events.map((e) => ({
+        weddingId: wedding.id,
+        name: e.name,
+        startTime: new Date(e.at),
+        location: e.location,
+        mapsUrl: 'https://maps.google.com/?q=Banjarmasin',
+      })),
     })
     console.log(`✅ ${t.name} demo created: /invitation/${slug}`)
   }

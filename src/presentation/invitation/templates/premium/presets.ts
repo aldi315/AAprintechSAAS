@@ -15,6 +15,7 @@ import { WATERCOLOR_PRESETS } from '../watercolor/presets'
 import { ENGAGEMENT_PRESETS } from '../engagement/presets'
 import { EVENT_PRESETS } from '../event/presets'
 import { STANDAR_PRESETS } from '../standar/presets'
+import { ACARA_PRESETS } from '../acara/presets'
 
 export type CoverStyle = 'gradient' | 'dark' | 'circle' | 'framed' | 'editorial' | 'floral' | 'art'
 export type CoupleStyle = 'card' | 'split' | 'arch' | 'text'
@@ -34,6 +35,10 @@ export interface PresetArt {
   cardText: string       // warna teks kartu tamu
   namesColor: string     // warna nama mempelai di cover
   guestColor: string     // warna nama tamu di kartu cover
+  labelColor?: string    // warna judul kecil panjang di cover (default: primary)
+  closingTint?: string   // lapisan warna di atas latar penutup
+  closingNames?: string  // warna nama di penutup & footer (default: primary)
+  navColor?: string      // warna menu bawah bila primary terlalu terang di atas putih
   coverDecor?: CoverDecor[] // hiasan PNG/SVG di cover
   coverEmblem?: { src: string; width?: string } // emblem di atas judul cover (mis. gunungan wayang)
   coupleArt?: { src: string; width?: string } // ilustrasi pasangan di section mempelai (gaya 'text' / tanpa foto)
@@ -209,5 +214,5 @@ export const PREMIUM_PRESETS: Record<string, PremiumPreset> = {
 export const PREMIUM_PRESET_IDS = Object.keys(PREMIUM_PRESETS)
 
 export function getPreset(id: unknown): PremiumPreset {
-  return PREMIUM_PRESETS[String(id)] ?? LUXURY_PRESETS[String(id)] ?? ADAT_PRESETS[String(id)] ?? FLORAL_PRESETS[String(id)] ?? MINIMALIST_PRESETS[String(id)] ?? FACELESS_PRESETS[String(id)] ?? WATERCOLOR_PRESETS[String(id)] ?? ENGAGEMENT_PRESETS[String(id)] ?? EVENT_PRESETS[String(id)] ?? STANDAR_PRESETS[String(id)] ?? PREMIUM_PRESETS['premium-01']
+  return PREMIUM_PRESETS[String(id)] ?? LUXURY_PRESETS[String(id)] ?? ADAT_PRESETS[String(id)] ?? FLORAL_PRESETS[String(id)] ?? MINIMALIST_PRESETS[String(id)] ?? FACELESS_PRESETS[String(id)] ?? WATERCOLOR_PRESETS[String(id)] ?? ENGAGEMENT_PRESETS[String(id)] ?? EVENT_PRESETS[String(id)] ?? STANDAR_PRESETS[String(id)] ?? ACARA_PRESETS[String(id)] ?? PREMIUM_PRESETS['premium-01']
 }

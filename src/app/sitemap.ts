@@ -1,0 +1,27 @@
+import type { MetadataRoute } from 'next'
+import { prisma } from '@/lib/prisma'
+import { siteUrl } from '@/lib/site-url'
+import { templatePreviewPath } from '@/lib/template-slug'
+import { isLocked } from '@/core/entities/subscription.entity'
+import { isReservedSlug } from '@/lib/reseller-store'
+
+// Template dan reseller dibaca dari database (tidak tersedia saat build)
+export const dynamic = 'force-dynamic'
+
+/** Halaman publik saja: undangan pelanggan tidak pernah dimasukkan. */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = siteUrl()
+  const [templates, resellers] = await Promise.all([
+    prisma.template.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' }, select: { name: true } }),
+    prisma.reseller.findMany({ select: { slug: true, subscriptionStatus: true } }),
+  ])
+  const previews = [...new Set(templates.map((t) => templatePreviewPath(t.name)))]
+  const stores = resellers.filter((r) => !isLocked(r) && /^[a-z0-9-]{3,}$/.test(r.slug) && !isReservedSlug(r.slug))
+
+  return [
+    { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
+    { url: `${base}/register`, changeFrequency: 'yearly', priority: 0.5 },
+    ...stores.map((r) => ({ url: `${base}/${r.slug}`, changeFrequency: 'weekly' as const, priority: 0.7 })),
+    ...previews.map((path) => ({ url: `${base}${path}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
+  ]
+}

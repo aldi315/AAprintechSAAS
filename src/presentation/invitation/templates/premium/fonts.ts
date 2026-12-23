@@ -10,6 +10,7 @@ import {
   Questrial, DM_Serif_Display, Old_Standard_TT, Kaushan_Script, Barlow_Condensed, Grey_Qo, Roboto_Condensed,
   Philosopher, Tenor_Sans, Antic_Didone, Montserrat, Alegreya, Prata, Poppins,
   Englebert, Grandstander, Cinzel, Chonburi, Niconne, Corinthia,
+  Play, Mr_Dafoe, Laila, Jost, Hind, Inter, Barlow, Berkshire_Swash, Belleza, Luxurious_Script, Inria_Sans, Oranienbaum,
 } from 'next/font/google'
 import { cormorantGaramond } from '@/presentation/invitation/fonts/cormorant-garamond'
 
@@ -58,6 +59,19 @@ const cinzel = Cinzel({ subsets: ['latin'], weight: ['400', '600'], display: 'sw
 const chonburi = Chonburi({ subsets: ['latin'], weight: '400', display: 'swap' })
 const niconne = Niconne({ subsets: ['latin'], weight: '400', display: 'swap' })
 const corinthia = Corinthia({ subsets: ['latin'], weight: '400', display: 'swap' })
+// Tema acara umum (seminar, rapat, kajian, wisuda, …). preload mati: hanya diunduh saat dipakai
+const play = Play({ subsets: ['latin'], weight: ['400', '700'], display: 'swap', preload: false })
+const dafoe = Mr_Dafoe({ subsets: ['latin'], weight: '400', display: 'swap', preload: false })
+const laila = Laila({ subsets: ['latin'], weight: ['400', '600'], display: 'swap', preload: false })
+const jost = Jost({ subsets: ['latin'], weight: ['400', '500', '600'], display: 'swap', preload: false })
+const hind = Hind({ subsets: ['latin'], weight: ['400', '600'], display: 'swap', preload: false })
+const inter = Inter({ subsets: ['latin'], weight: ['400', '600'], display: 'swap', preload: false })
+const barlowSans = Barlow({ subsets: ['latin'], weight: ['400', '600', '700'], display: 'swap', preload: false })
+const berkshire = Berkshire_Swash({ subsets: ['latin'], weight: '400', display: 'swap', preload: false })
+const belleza = Belleza({ subsets: ['latin'], weight: '400', display: 'swap', preload: false })
+const luxurious = Luxurious_Script({ subsets: ['latin'], weight: '400', display: 'swap', preload: false })
+const inriaSans = Inria_Sans({ subsets: ['latin'], weight: ['400', '700'], display: 'swap', preload: false })
+const oranienbaum = Oranienbaum({ subsets: ['latin'], weight: '400', display: 'swap', preload: false })
 
 const f = (font: { style: { fontFamily: string } }, fallback: string) => `${font.style.fontFamily}, ${fallback}`
 const SERIF = 'Georgia, serif'
@@ -107,6 +121,18 @@ export const PREMIUM_FONTS = {
   chonburi: f(chonburi, SERIF),
   niconne: f(niconne, SCRIPT),
   corinthia: f(corinthia, SCRIPT),
+  play: f(play, SANS),
+  dafoe: f(dafoe, SCRIPT),
+  laila: f(laila, SERIF),
+  jost: f(jost, SANS),
+  hind: f(hind, SANS),
+  inter: f(inter, SANS),
+  barlowSans: f(barlowSans, SANS),
+  berkshire: f(berkshire, SERIF),
+  belleza: f(belleza, SANS),
+  luxurious: f(luxurious, SCRIPT),
+  inriaSans: f(inriaSans, SANS),
+  oranienbaum: f(oranienbaum, SERIF),
   times: '"Times New Roman", Times, serif',
 } as const
 

@@ -208,7 +208,7 @@ export function CoverPanel({ props, groomName, brideName, dateText, guestName, i
           {art.coverEmblem && (
             <motion.img {...fade(0)} src={art.coverEmblem.src} alt="" className="mb-5 h-auto" style={{ width: art.coverEmblem.width ?? '140px' }} />
           )}
-          <motion.p {...fade(0)} className={`${t.label.length > 24 ? 'text-[26px] leading-tight max-w-[18rem]' : 'text-[13px] uppercase tracking-[0.12em]'}`} style={{ fontFamily: t.label.length > 24 ? font.eyebrow : font.title, color: t.label.length > 24 ? c.primary : undefined }}>{t.label}</motion.p>
+          <motion.p {...fade(0)} className={`${t.label.length > 24 ? 'text-[26px] leading-tight max-w-[18rem]' : 'text-[13px] uppercase tracking-[0.12em]'}`} style={{ fontFamily: t.label.length > 24 ? font.eyebrow : font.title, color: t.label.length > 24 ? art.labelColor ?? c.primary : undefined }}>{t.label}</motion.p>
           <motion.div {...fade(0.3)}>
             <Names
               s={s}

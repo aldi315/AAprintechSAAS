@@ -16,6 +16,7 @@ const SONG = (name: string, v = '1716177324') => `https://res.cloudinary.com/doh
 const SINGLE: Overrides = {
   couple: { brideFullName: '', brideParents: '', brideImage: '', brideInstagram: '', brideWhatsapp: '' },
   closing: { names: '', groomFamily: '', brideFamily: '', alsoInviting: '' },
+  nav: { coupleLabel: 'Profil' },
 }
 
 const ISLAMIC_SALAM = {

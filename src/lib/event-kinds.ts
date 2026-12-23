@@ -3,10 +3,10 @@
  *
  * Acara pasangan (pernikahan, lamaran, anniversary) memakai dua nama:
  * groomName & brideName. Acara satu orang (ulang tahun, khitan, aqiqah,
- * bridal shower) memakai groomName sebagai nama utama dan brideName kosong.
+ * bridal shower, wisuda, seminar, rapat, …) memakai groomName sebagai nama utama dan brideName kosong.
  * File ini murni data agar bisa dipakai server, client, maupun seed.
  */
-export type EventKind = 'wedding' | 'engagement' | 'anniversary' | 'birthday' | 'khitanan' | 'aqiqah' | 'bridal-shower'
+export type EventKind = 'wedding' | 'engagement' | 'anniversary' | 'birthday' | 'khitanan' | 'aqiqah' | 'bridal-shower' | 'wisuda' | 'walimatussafar' | 'acara'
 
 export interface EventKindInfo {
   key: EventKind
@@ -83,6 +83,27 @@ export const EVENT_KINDS: Record<EventKind, EventKindInfo> = {
     metaTitle: (n) => `Bridal Shower ${n}`,
     metaDescription: (n) => `You're cordially invited to the bridal shower of ${n}.`,
   },
+  wisuda: {
+    key: 'wisuda', label: 'Syukuran Wisuda', single: true,
+    nameLabel: 'Nama Wisudawan/ti', namePlaceholder: 'Levi Ana, S.Pd',
+    calendarTitle: (n) => `Syukuran Wisuda ${n}`,
+    metaTitle: (n) => `Syukuran Wisuda ${n}`,
+    metaDescription: (n) => `Dengan penuh syukur, kami mengundang Anda untuk hadir di syukuran wisuda ${n}.`,
+  },
+  walimatussafar: {
+    key: 'walimatussafar', label: 'Walimatussafar', single: true,
+    nameLabel: 'Nama yang Berangkat', namePlaceholder: 'Muhammad Levidio',
+    calendarTitle: (n) => `Walimatussafar ${n}`,
+    metaTitle: (n) => `Walimatussafar ${n}`,
+    metaDescription: (n) => `Dengan memohon doa restu, kami mengundang Anda untuk hadir di acara walimatussafar ${n}.`,
+  },
+  acara: {
+    key: 'acara', label: 'Acara Umum', single: true,
+    nameLabel: 'Nama Acara', namePlaceholder: 'Seminar Digital Marketing',
+    calendarTitle: (n) => n,
+    metaTitle: (n) => `Undangan ${n}`,
+    metaDescription: (n) => `Kami mengundang Anda untuk hadir di acara ${n}.`,
+  },
 }
 
 const PATTERNS: [RegExp, EventKind][] = [
@@ -92,6 +113,9 @@ const PATTERNS: [RegExp, EventKind][] = [
   [/^Khitanan\b/i, 'khitanan'],
   [/^Aqiqah\b/i, 'aqiqah'],
   [/^Bridal Shower\b/i, 'bridal-shower'],
+  [/^Wisuda Mahasiswa\b/i, 'wisuda'],
+  [/^Walimatussafar\b/i, 'walimatussafar'],
+  [/^(Event|Kajian Islami|Kantor Formal|Kelulusan Sekolah|Pengukuhan Guru Besar|Rapat Formal|Reuni|Wisuda Kampus)\b/i, 'acara'],
 ]
 
 export function eventKindOf(templateName: string | null | undefined): EventKindInfo {

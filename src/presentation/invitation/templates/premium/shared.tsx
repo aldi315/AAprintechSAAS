@@ -33,6 +33,17 @@ export function resolveStyle(props: Props): PremiumStyle {
   return { preset, c, font }
 }
 
+/** Warna menu bawah (latar putih): aksen tema, atau warna gelapnya bila aksen terlalu terang untuk dibaca */
+export function navColorOf({ c, preset }: PremiumStyle) {
+  if (preset.art?.navColor) return preset.art.navColor
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(c.primary.slice(i, i + 2), 16) / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  const contrastOnWhite = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+  return contrastOnWhite < 1.6 ? c.dark : c.primary
+}
+
 /** Ambil nama panggilan (kata pertama) */
 export function nickname(fullName: string) {
   return fullName.trim().split(/\s+/)[0] ?? fullName

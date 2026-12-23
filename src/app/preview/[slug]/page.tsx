@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { templateSlug } from '@/lib/template-slug'
+import { siteUrl } from '@/lib/site-url'
 import { WidgetData } from '../../admin/templates/[id]/design/_widgets'
 import { ClientPreview } from './ClientPreview'
 
@@ -23,7 +24,13 @@ const findTemplate = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const found = await findTemplate((await params).slug)
   if (!found) return { title: 'Template tidak ditemukan' }
-  return { title: found.name }
+  const title = `${found.name} — Template Undangan Digital`
+  const description = `Lihat contoh undangan digital tema ${found.name} dari AA Printech, lengkap dengan RSVP, galeri, peta lokasi, dan musik.`
+  return {
+    title,
+    description,
+    alternates: { canonical: `${siteUrl()}/preview/${templateSlug(found.name)}` },
+  }
 }
 
 export default async function TemplatePreviewPage({ params }: Params) {
@@ -43,7 +50,8 @@ export default async function TemplatePreviewPage({ params }: Params) {
   if (template.themeConfig && typeof template.themeConfig === 'object') {
     const config = template.themeConfig as { sections?: WidgetData[] }
     if (Array.isArray(config.sections)) {
-      sections = config.sections
+      // Section nonaktif tidak tampil di undangan, jadi tidak ditampilkan di pratinjau juga
+      sections = config.sections.filter((s) => (s as { enabled?: boolean }).enabled !== false)
     }
   }
 

@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import type { SectionComponentProps } from '@/presentation/invitation/registry/section.registry'
-import { resolveStyle } from './shared'
+import { resolveStyle, navColorOf } from './shared'
 
 const NAV: { key: string; label: string; icon: React.ReactNode }[] = [
   { key: 'home', label: 'Home', icon: <path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" /> },
@@ -16,13 +16,14 @@ const NAV: { key: string; label: string; icon: React.ReactNode }[] = [
   { key: 'wishes', label: 'Wishes', icon: <path d="M21 12a8 8 0 01-11.8 7L4 20l1.1-4.6A8 8 0 1121 12zM9 11h6M9 14h4" /> },
 ]
 
-export function BottomNavBar({ themeColor, fontFamily, active, onNav, fixed = true, keys }: {
+export function BottomNavBar({ themeColor, fontFamily, active, onNav, fixed = true, keys, coupleLabel }: {
   themeColor: string
   fontFamily?: string
   active: string
   onNav: (key: string) => void
   fixed?: boolean
   keys?: string[] // menu yang ditampilkan (default semua)
+  coupleLabel?: string // pengganti "Couple" untuk acara tanpa mempelai
 }) {
   const items = keys ? NAV.filter((n) => keys.includes(n.key)) : NAV
   return (
@@ -44,9 +45,9 @@ export function BottomNavBar({ themeColor, fontFamily, active, onNav, fixed = tr
               aria-current={isActive ? 'true' : undefined}
             >
               <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                {n.icon}
+                {n.key === 'couple' && coupleLabel ? <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></> : n.icon}
               </svg>
-              <span className={`text-[11px] ${isActive ? 'font-bold' : 'font-semibold'}`}>{n.label}</span>
+              <span className={`text-[11px] ${isActive ? 'font-bold' : 'font-semibold'}`}>{n.key === 'couple' && coupleLabel ? coupleLabel : n.label}</span>
             </button>
           )
         })}
@@ -56,8 +57,9 @@ export function BottomNavBar({ themeColor, fontFamily, active, onNav, fixed = tr
 }
 
 export function BottomNav({ props }: SectionComponentProps) {
-  const { c, font } = resolveStyle(props)
-  const themeColor = c.primary
+  const s = resolveStyle(props)
+  const { c, font } = s
+  const themeColor = navColorOf(s)
   const [visible, setVisible] = useState(false)
   const [active, setActive] = useState('home')
   const [keys, setKeys] = useState<string[]>()
@@ -108,7 +110,7 @@ export function BottomNav({ props }: SectionComponentProps) {
     <>
       {/* Ruang kosong agar footer tidak tertutup bilah navigasi */}
       <div className="h-24" style={{ backgroundColor: c.dark }} aria-hidden />
-      <BottomNavBar themeColor={themeColor} fontFamily={font.body} active={active} onNav={onNav} keys={keys} />
+      <BottomNavBar themeColor={themeColor} fontFamily={font.body} active={active} onNav={onNav} keys={keys} coupleLabel={(props.coupleLabel as string) || undefined} />
     </>
   )
 }

@@ -12,7 +12,9 @@ import type { PremiumPreset } from '@/presentation/invitation/templates/premium/
 import { premiumSectionProps } from './premium'
 
 export type SectionKey = keyof ReturnType<typeof premiumSectionProps>
-export type Overrides = Partial<Record<SectionKey, Record<string, unknown>>> & { storyEnabled?: boolean; galleryEnabled?: boolean }
+/** Bagian isi yang urutannya bisa diatur per tema */
+export type BodyKey = 'couple' | 'story' | 'event' | 'gallery' | 'quote' | 'rsvp' | 'gift'
+export type Overrides = Partial<Record<SectionKey, Record<string, unknown>>> & { storyEnabled?: boolean; galleryEnabled?: boolean; giftEnabled?: boolean; order?: BodyKey[] }
 
 /** Teks bersama semua tema Luxury */
 export const LUXURY_BASE: Overrides = {
@@ -132,6 +134,8 @@ export function luxuryPreviewImage(presetId: string) {
 
 const asProps = (props: Record<string, unknown>) => props as SectionProps
 
+const BODY_ORDER: BodyKey[] = ['couple', 'story', 'event', 'gallery', 'quote', 'rsvp', 'gift']
+
 /** Bangun schema lengkap tema berbasis preset art (Luxury, TOP, Adat) */
 export function buildArtSchema({ preset, index, shared, overrides, musicUrl, idSuffix }: {
   preset: PremiumPreset
@@ -144,6 +148,15 @@ export function buildArtSchema({ preset, index, shared, overrides, musicUrl, idS
   const base = premiumSectionProps(preset.id, index)
   const p = (k: SectionKey) => asProps({ ...base[k], ...(shared[k] ?? {}), ...(overrides[k] ?? {}) })
   const n = idSuffix
+
+  // Urutan bagian isi; cover selalu pertama, penutup & navigasi selalu terakhir
+  const enabled: Partial<Record<SectionKey, boolean>> = {
+    story: !!overrides.storyEnabled,
+    gallery: overrides.galleryEnabled ?? true,
+    gift: overrides.giftEnabled ?? true,
+  }
+  const order = overrides.order ?? BODY_ORDER
+  const body = [...order, ...BODY_ORDER.filter((k) => !order.includes(k))]
 
   return {
     version: 1,
@@ -159,13 +172,7 @@ export function buildArtSchema({ preset, index, shared, overrides, musicUrl, idS
     },
     sections: [
       { id: `cover-${n}`, type: 'cover_premium', enabled: true, props: p('cover') },
-      { id: `couple-${n}`, type: 'couple_premium', enabled: true, props: p('couple') },
-      { id: `story-${n}`, type: 'story_premium', enabled: !!overrides.storyEnabled, props: p('story') },
-      { id: `event-${n}`, type: 'event_premium', enabled: true, props: p('event') },
-      { id: `gallery-${n}`, type: 'gallery_premium', enabled: overrides.galleryEnabled ?? true, props: p('gallery') },
-      { id: `quote-${n}`, type: 'quote_premium', enabled: true, props: p('quote') },
-      { id: `rsvp-${n}`, type: 'rsvp_premium', enabled: true, props: p('rsvp') },
-      { id: `gift-${n}`, type: 'gift_premium', enabled: true, props: p('gift') },
+      ...body.map((k) => ({ id: `${k}-${n}`, type: `${k}_premium` as const, enabled: enabled[k] ?? true, props: p(k) })),
       { id: `closing-${n}`, type: 'closing_premium', enabled: true, props: p('closing') },
       { id: `nav-${n}`, type: 'nav_premium', enabled: true, props: p('nav') },
       { id: `music-${n}`, type: 'music', enabled: true, props: asProps({ themeColor: preset.colors.button ?? preset.colors.primary, musicUrl, bottomOffset: 92 }) },

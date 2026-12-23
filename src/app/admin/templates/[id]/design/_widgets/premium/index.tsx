@@ -5,7 +5,8 @@
  */
 import React from 'react'
 import type { SectionComponentProps } from '@/presentation/invitation/registry/section.registry'
-import { premiumSectionProps, PREMIUM_SAMPLE_DATA } from '@/presentation/invitation/schemas/default-templates/premium'
+import { premiumSectionProps } from '@/presentation/invitation/schemas/default-templates/premium'
+import { sampleDataFor } from '@/presentation/invitation/schemas/default-templates/sample-data'
 import { CoverPanel, CoverScreen } from '@/presentation/invitation/templates/premium/CoverScreen'
 import { CoupleSection } from '@/presentation/invitation/templates/premium/CoupleSection'
 import { StorySection } from '@/presentation/invitation/templates/premium/StorySection'
@@ -16,22 +17,22 @@ import { RSVPSection } from '@/presentation/invitation/templates/premium/RSVPSec
 import { GiftSection } from '@/presentation/invitation/templates/premium/GiftSection'
 import { ClosingSection } from '@/presentation/invitation/templates/premium/ClosingSection'
 import { BottomNav, BottomNavBar } from '@/presentation/invitation/templates/premium/BottomNav'
-import { resolveStyle, formatDate, mainEvent } from '@/presentation/invitation/templates/premium/shared'
+import { resolveStyle, formatDate, mainEvent, nickname, navColorOf } from '@/presentation/invitation/templates/premium/shared'
 
 function makeWidget(Section: React.ComponentType<SectionComponentProps>) {
   return function PremiumWidget({ props }: { props: Record<string, unknown> }) {
-    return <Section data={PREMIUM_SAMPLE_DATA} props={props} />
+    return <Section data={sampleDataFor(props.preset)} props={props} />
   }
 }
 
 export function CoverPremiumWidget({ props, isPreview = false }: { props: Record<string, unknown>; isPreview?: boolean }) {
-  if (isPreview) return <CoverScreen data={PREMIUM_SAMPLE_DATA} props={props} />
-  const d = PREMIUM_SAMPLE_DATA
+  if (isPreview) return <CoverScreen data={sampleDataFor(props.preset)} props={props} />
+  const d = sampleDataFor(props.preset)
   return (
     <CoverPanel
       props={props}
-      groomName="Andy"
-      brideName="Fauziah"
+      groomName={d.brideName ? nickname(d.groomName) : d.groomName}
+      brideName={nickname(d.brideName)}
       dateText={(props.dateText as string) || formatDate(mainEvent(d).startTime, d.timezone)}
       imageUrl={(props.imageUrl as string) || d.coverImage || ''}
       secondImageUrl={(props.secondImageUrl as string) || d.gallery[1]?.url}
@@ -42,11 +43,12 @@ export function CoverPremiumWidget({ props, isPreview = false }: { props: Record
 
 /** Di canvas editor navigasi ditampilkan statis (tidak fixed) agar tidak menutupi widget lain */
 export function NavPremiumWidget({ props, isPreview = false }: { props: Record<string, unknown>; isPreview?: boolean }) {
-  if (isPreview) return <BottomNav data={PREMIUM_SAMPLE_DATA} props={props} />
-  const { c, font } = resolveStyle(props)
+  if (isPreview) return <BottomNav data={sampleDataFor(props.preset)} props={props} />
+  const s = resolveStyle(props)
+  const { c, font } = s
   return (
     <div className="py-2" style={{ backgroundColor: c.dark }}>
-      <BottomNavBar themeColor={c.primary} fontFamily={font.body} active="home" onNav={() => {}} fixed={false} />
+      <BottomNavBar themeColor={navColorOf(s)} fontFamily={font.body} active="home" onNav={() => {}} fixed={false} coupleLabel={(props.coupleLabel as string) || undefined} />
     </div>
   )
 }

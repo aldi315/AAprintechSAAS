@@ -7,7 +7,7 @@
 /** Path tingkat atas milik aplikasi — tidak boleh dipakai sebagai slug reseller */
 export const RESERVED_SLUGS = new Set([
   'admin', 'api', 'billing', 'dashboard', 'invitation', 'login', 'logout', 'lupa-password',
-  'onboarding', 'preview', 'register', 'reseller', 'unauthorized', 'katalog', 'toko', 'undangan',
+  'onboarding', 'pemeliharaan', 'preview', 'register', 'reseller', 'unauthorized', 'katalog', 'toko', 'undangan',
   'about', 'tentang', 'harga', 'pricing', 'kontak', 'contact', 'help', 'bantuan', 'privacy',
   'terms', 'syarat', 'static', 'public', 'assets', 'images', 'favicon.ico', 'robots.txt', 'sitemap.xml',
 ])

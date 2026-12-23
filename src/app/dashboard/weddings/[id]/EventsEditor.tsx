@@ -30,6 +30,9 @@ const NAME_SUGGESTIONS: Record<EventKind, string[]> = {
   khitanan: ['Tasyakuran Khitanan', 'Walimatul Khitan'],
   aqiqah: ['Tasyakuran Aqiqah'],
   'bridal-shower': ['Bridal Shower'],
+  wisuda: ['Syukuran Wisuda'],
+  walimatussafar: ['Walimatussafar Umroh', 'Walimatussafar Haji'],
+  acara: ['Acara Utama', 'Pembukaan', 'Sesi 1', 'Gladi Resik'],
 }
 
 const inputClass =

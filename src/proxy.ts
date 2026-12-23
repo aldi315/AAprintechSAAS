@@ -4,19 +4,24 @@
  * Proteksi /admin/* dan /dashboard/* dari akses tanpa login.
  * Toko reseller memakai path (domain.com/<slug-reseller>), bukan subdomain — lihat app/[store].
  *
- * CATATAN: proxy hanya membaca JWT lewat getToken() (ringan, tanpa query database).
+ * CATATAN: proxy hanya membaca JWT lewat getToken() (ringan). Satu-satunya query database
+ * adalah status Mode Pemeliharaan, yang disimpan di memori selama 10 detik.
  * Pemeriksaan role ke database tetap dilakukan di authOptions / lib/session,
  * karena proxy berjalan di setiap request.
  */
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
+import { isMaintenanceMode } from '@/lib/maintenance'
 
 // Route yang wajib login
 const PROTECTED_PREFIXES = ['/admin', '/dashboard', '/billing']
 
 // Route yang hanya boleh diakses SUPER_ADMIN
 const SUPER_ADMIN_ONLY = ['/admin']
+
+// Ditutup untuk selain SUPER_ADMIN saat Mode Pemeliharaan aktif
+const CLOSED_IN_MAINTENANCE = ['/dashboard', '/billing', '/onboarding', '/register']
 
 /** '/admin' cocok dengan /admin dan /admin/..., tetapi tidak dengan toko reseller /admin-xyz */
 const underPrefix = (pathname: string, prefix: string) =>
@@ -50,7 +55,15 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // ─── 2. Redirect jika sudah login mengakses /login ────────────────────────
+  // ─── 2. Mode Pemeliharaan ─────────────────────────────────────────────────
+  if (CLOSED_IN_MAINTENANCE.some((prefix) => underPrefix(nextUrl.pathname, prefix)) && (await isMaintenanceMode())) {
+    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
+    if (token?.role !== 'SUPER_ADMIN') {
+      return NextResponse.redirect(new URL('/pemeliharaan', request.url))
+    }
+  }
+
+  // ─── 3. Redirect jika sudah login mengakses /login ────────────────────────
   if (nextUrl.pathname === '/login' || nextUrl.pathname === '/register') {
     const token = await getToken({
       req: request,

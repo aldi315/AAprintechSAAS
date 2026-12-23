@@ -77,6 +77,66 @@ const STANDAR_TEXT_OVERRIDES: Record<string, Overrides> = {
   'standar-43': { cover: { label: 'The Wedding Of', tagline: '' }, couple: { salam: 'Bismillahirrahmanirrohim' } },
 }
 
+/** Kutipan yang dipakai demo selain Ar-Rum: 21 */
+const DOA = { quote: 'Semoga Allah menghimpun yang terserak dari keduanya, memberkati mereka berdua dan kiranya Allah meningkatkan kualitas keturunan mereka, menjadikannya pembuka pintu rahmat, sumber ilmu dan hikmah serta pemberi rasa aman bagi umat.', source: 'Doa Nabi Muhammad SAW pada pernikahan Fatimah Azzahra & Ali bin Abi Thalib' }
+const YASIN = { quote: 'Maha Suci Tuhan yang telah menciptakan pasangan-pasangan semuanya, baik dari apa yang ditumbuhkan oleh bumi dan dari diri mereka maupun dari apa yang tidak mereka ketahui.', source: 'Q.S. Yasin: 36' }
+const ZARIYAT = { quote: 'And We created pairs of all things so perhaps you would be mindful.', source: 'Q.S. Adz-Zariyat: 49' }
+
+/** Judul, urutan bagian, dan kutipan isi undangan per tema (hasil perbandingan dengan demo asli) */
+const STANDAR_BODY: Record<string, Overrides> = {
+  'standar-02': { order: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'quote'], couple: { titleTop: 'Tentang Kami', title: 'Pasangan Yang Berbahagia' }, event: { titleTop: 'Count Down', title: 'Waktu Menuju Acara' } },
+  'standar-03': { order: ['quote', 'couple', 'event', 'gallery', 'rsvp', 'gift'], gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: '', title: 'Wishes' }, quote: ZARIYAT },
+  'standar-04': { quote: DOA },
+  'standar-05': { order: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'quote'], rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-06': { order: ['quote', 'couple', 'event', 'gallery', 'story', 'rsvp', 'gift'], rsvp: { titleTop: 'Berikan Ucapan', title: 'Doa Restu Anda' } },
+  'standar-07': { order: ['quote', 'couple', 'event', 'gallery', 'rsvp', 'gift'], rsvp: { titleTop: 'Kirimkan Ucapan', title: 'Doa Restu' }, quote: YASIN },
+  'standar-08': { order: ['couple', 'event', 'quote', 'story', 'gallery', 'rsvp', 'gift'], story: { titleTop: 'Cerita', title: 'Cinta Kami' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: '', title: 'Buku Tamu' }, storyEnabled: true },
+  'standar-09': { order: ['couple', 'event', 'gift', 'rsvp', 'gallery', 'quote'], event: { titleTop: 'Waktu Menuju', title: 'Acara' }, gallery: { titleTop: '', title: 'Gallery' }, quote: { quote: '', source: '' } },
+  'standar-10': { order: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'quote'], event: { titleTop: 'Yang InsyaAllah Akan Dilaksanakan', title: 'Akad & Resepsi' }, gift: { titleTop: 'Hadiah', title: 'Spesial' }, quote: DOA },
+  'standar-11': { order: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'quote'], gallery: { titleTop: 'Photo Album', title: 'The Memorable Moments' }, rsvp: { titleTop: 'RSVP', title: 'Join Our Party' } },
+  'standar-12': { order: ['couple', 'event', 'gallery', 'quote', 'story', 'rsvp', 'gift'], story: { titleTop: 'Our', title: 'Love Story' }, rsvp: { titleTop: 'Kirimkan', title: 'Ucapan & Doa' }, storyEnabled: true, quote: DOA },
+  'standar-13': { order: ['couple', 'event', 'gallery', 'quote', 'gift', 'rsvp'], rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-14': { event: { titleTop: '', title: 'Events & Directions' }, gallery: { titleTop: 'Our Happy Moments Together', title: 'We Love Each Other' }, rsvp: { titleTop: 'Give A Wish', title: 'Friends Wishes' } },
+  'standar-15': { event: { titleTop: "We're Getting Married", title: 'Akad & Resepsi' }, gallery: { titleTop: '', title: 'Wedding Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-16': { order: ['couple', 'gallery', 'event', 'quote', 'rsvp', 'gift'], event: { titleTop: 'Our Special', title: 'Wedding Event' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kami Berdua' } },
+  'standar-17': { event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, gallery: { titleTop: 'Our Special Moment', title: 'Wedding Gallery' }, rsvp: { titleTop: 'Give A Wish', title: 'Friends Wishes' } },
+  'standar-18': { gallery: { titleTop: 'Our Happy Moments Together', title: 'We Love Each Other' }, rsvp: { titleTop: 'Give A Wish', title: 'Friends Wishes' } },
+  'standar-19': { order: ['story', 'couple', 'event', 'gallery', 'quote', 'rsvp', 'gift'], story: { titleTop: 'Our Story', title: 'Watch Our Best Moments' }, rsvp: { titleTop: '', title: 'Give A Friend Wish' }, storyEnabled: true, quote: DOA },
+  'standar-20': { event: { titleTop: 'Our Big Day', title: 'Wedding Event' }, gallery: { titleTop: 'Our Story', title: 'Our Best Moments' }, rsvp: { titleTop: '', title: 'Give A Friend Wish' }, quote: DOA },
+  'standar-21': { event: { titleTop: 'Join Us In Our Most Happy Day', title: 'Wedding Events' }, gallery: { titleTop: '', title: 'Our Happiest Moments' }, rsvp: { titleTop: '', title: 'Give A Friend Wish' }, quote: DOA },
+  'standar-22': { event: { titleTop: '', title: 'Events & Directions' }, gallery: { titleTop: 'Our Happy Moments Together', title: 'We Love Each Other' }, rsvp: { titleTop: 'Give A Wish', title: 'Friends Wishes' } },
+  'standar-23': { event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-24': { order: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'quote'], rsvp: { titleTop: '', title: 'Write A Wish To Us' } },
+  'standar-25': { event: { titleTop: '', title: 'Events & Directions' }, gallery: { titleTop: 'Our Happy Moments Together', title: 'We Love Each Other' }, rsvp: { titleTop: 'Give A Wish', title: 'Friends Wishes' } },
+  'standar-26': { event: { titleTop: 'Our Special', title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-27': { order: ['quote', 'event', 'couple', 'gallery', 'rsvp', 'gift'], rsvp: { titleTop: '', title: 'Write A Wish To Us' } },
+  'standar-28': { order: ['couple', 'event', 'quote', 'gallery', 'rsvp', 'gift'], gallery: { titleTop: 'Our Happy Moments Together', title: 'We Love Each Other' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' } },
+  'standar-29': { event: { titleTop: 'Our Special', title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-30': { gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-31': { order: ['couple', 'gallery', 'event', 'rsvp', 'gift', 'quote'], event: { titleTop: 'Our Special', title: 'Wedding Event' }, gallery: { titleTop: '', title: 'We Love Each Other' }, rsvp: { titleTop: '', title: 'Write A Wish To Us' } },
+  'standar-32': { order: ['couple', 'gallery', 'event', 'quote', 'rsvp', 'gift'], event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Friend Wishes', title: 'Write A Wish To Us' }, quote: DOA },
+  'standar-33': { event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-34': { event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, gift: { titleTop: 'Wedding', title: 'Gift' }, quote: DOA },
+  'standar-35': { event: { titleTop: '', title: 'Getting Married' }, gallery: { titleTop: '', title: 'Gallery' }, quote: DOA },
+  'standar-36': { order: ['couple', 'event', 'quote', 'gallery', 'rsvp', 'gift'], event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Friend Wishes', title: 'Write A Wish To Us' }, quote: DOA },
+  'standar-37': { order: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'quote'], event: { titleTop: 'Our Special', title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-38': { order: ['couple', 'event', 'quote', 'gallery', 'rsvp', 'gift'], event: { titleTop: 'Our Special', title: 'Wedding Event' }, gallery: { titleTop: '', title: 'We Love Each Other' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' } },
+  'standar-39': { order: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'quote'], event: { titleTop: 'Our Special', title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Give A Wish', title: 'Friends Wishes' } },
+  'standar-40': { event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' } },
+  'standar-41': { order: ['couple', 'event', 'quote', 'gallery', 'rsvp', 'gift'], event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, gallery: { titleTop: '', title: 'Gallery' }, rsvp: { titleTop: 'Friend Wishes', title: 'Write A Wish To Us' }, quote: DOA },
+  'standar-42': { order: ['couple', 'event', 'gallery', 'rsvp', 'gift', 'quote'], rsvp: { titleTop: 'Kirimkan Pesan', title: 'Untuk Kedua Mempelai' }, quote: DOA },
+  'standar-43': { event: { titleTop: "We're Getting Married", title: 'Wedding Event' }, rsvp: { titleTop: '', title: 'Kirimkan Pesan' } },
+}
+
+/** Gabungkan teks cover dan teks isi, per bagian */
+function textOf(id: string): Overrides {
+  const out: Record<string, unknown> = { ...STANDAR_TEXT_OVERRIDES[id] }
+  for (const [key, value] of Object.entries(STANDAR_BODY[id] ?? {})) {
+    out[key] = value && typeof value === 'object' && !Array.isArray(value) ? { ...(out[key] as object | undefined), ...value } : value
+  }
+  return out as Overrides
+}
+
 /** Demo aaprintech memakai lagu berhak cipta; diganti musik piano bebas di Cloudinary aaprintech */
 const SONG = (name: string, v = '1716177324') => `https://res.cloudinary.com/doh2yuweq/video/upload/v${v}/Audio%20Luxee/${name}.mp3`
 const SONGS = [
@@ -142,7 +202,7 @@ export function buildStandarSchema(presetId: string) {
     preset,
     index,
     shared: STANDAR_BASE,
-    overrides: STANDAR_TEXT_OVERRIDES[preset.id] ?? {},
+    overrides: textOf(preset.id),
     musicUrl: SONGS[index % SONGS.length],
     idSuffix: preset.id.replace('standar-', 'sd'),
   })

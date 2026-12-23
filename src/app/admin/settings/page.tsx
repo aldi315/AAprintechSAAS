@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { AdminSettingsView } from './_components/AdminSettingsView'
 import { getDashboardTheme } from '@/lib/dashboard-theme'
 import { getBankAccounts } from '@/lib/bank-transfer'
+import { isMaintenanceMode } from '@/lib/maintenance'
 
 export default async function AdminSettingsPage() {
   const session = await getServerSession(authOptions)
@@ -34,7 +35,7 @@ export default async function AdminSettingsPage() {
     role: user.role ?? 'SUPER_ADMIN'
   }
 
-  const [theme, bankAccounts] = await Promise.all([getDashboardTheme(), getBankAccounts()])
+  const [theme, bankAccounts, maintenanceMode] = await Promise.all([getDashboardTheme(), getBankAccounts(), isMaintenanceMode()])
 
-  return <AdminSettingsView adminReseller={adminReseller} adminUser={adminUser} theme={theme} bankAccounts={bankAccounts} />
+  return <AdminSettingsView adminReseller={adminReseller} adminUser={adminUser} theme={theme} bankAccounts={bankAccounts} maintenanceMode={maintenanceMode} />
 }

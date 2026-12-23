@@ -23,8 +23,10 @@ const lato = Lato({
   display: 'swap',
 })
 
+// Undangan berisi data pribadi (nama, alamat, no. rekening): jangan muncul di Google.
+// Sengaja noindex, bukan diblokir di robots.txt, agar pratinjau link WhatsApp tetap jalan.
 export const metadata: Metadata = {
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: false },
 }
 
 export default function InvitationLayout({ children }: { children: React.ReactNode }) {
