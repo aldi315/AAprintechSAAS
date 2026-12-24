@@ -113,8 +113,11 @@ export default async function InvitationPage({ params, searchParams }: PageProps
   return (
     <main>
       {wedding.status === 'DRAFT' && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-lg pointer-events-none">
-          PREVIEW DRAFT
+        // Di tengah layar & tembus pandang: jelas terlihat, isi undangan tetap terbaca dan bisa diklik
+        <div className="fixed inset-0 z-[10001] flex items-center justify-center pointer-events-none">
+          <span className="whitespace-nowrap opacity-50 rounded-2xl border-4 border-white/70 bg-amber-500/60 px-4 py-3 text-3xl font-extrabold tracking-widest text-white shadow-xl [text-shadow:0_2px_6px_rgb(0_0_0/0.45)] sm:px-10 sm:py-5 sm:text-6xl">
+            PREVIEW DRAFT
+          </span>
         </div>
       )}
       <InvitationRenderer
