@@ -1,3 +1,4 @@
+import { billOf, formatPrice, type ChosenFeature } from '@/lib/features.shared'
 import Link from 'next/link'
 import { ArrowRight, Plus, type LucideIcon } from 'lucide-react'
 
@@ -129,21 +130,22 @@ export function EmptyRow({ children }: { children: React.ReactNode }) {
 }
 
 /** Status bayar per undangan: Gratis / Menunggu pembayaran / Lunas */
-export function PaymentBadge({ price, paidAt }: { price: number; paidAt: string | Date | null }) {
-  if (price <= 0) {
+export function PaymentBadge({ price, paidAt, features }: { price: number; paidAt: string | Date | null; features: ChosenFeature[] }) {
+  const total = price + features.reduce((sum, f) => sum + f.price, 0)
+  const { due } = billOf({ price, paidAt, features })
+  if (total <= 0) {
     return <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Gratis</span>
   }
-  const amount = `Rp ${price.toLocaleString('id-ID')}`
-  if (paidAt) {
+  if (due <= 0) {
     return (
       <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-        Lunas {amount}
+        Lunas {formatPrice(total)}
       </span>
     )
   }
   return (
     <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
-      Menunggu pembayaran {amount}
+      {paidAt || price <= 0 ? 'Fitur tambahan belum dibayar' : 'Menunggu pembayaran'} {formatPrice(due)}
     </span>
   )
 }

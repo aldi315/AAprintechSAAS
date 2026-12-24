@@ -158,11 +158,14 @@ model Wedding {
   publishedAt DateTime? // Pertama kali dipublikasikan; awal hitungan masa aktif, tidak berubah saat terbit ulang
   extendedUntil DateTime? // Perpanjangan masa aktif oleh admin; null = hitungan biasa
 
+  selfieFilter String? @default("gapura-emas") // Desain Filter Selfie di undangan; null = dimatikan
+
   events WeddingEvent[] // Multi-event: akad, resepsi, ngunduh mantu
   guests InvitationGuest[]
   rsvps  RSVP[]
   media  Media[]
   checkInLink CheckInLink?
+  features WeddingFeature[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -172,6 +175,20 @@ model Wedding {
   @@index([customerId])
   @@index([slug])
   @@index([status])
+}
+
+/// Fitur tambahan yang dipilih untuk undangan (lihat src/lib/features.shared.ts); aktif setelah paidAt terisi.
+/// price terpisah dari Wedding.price dan seluruhnya milik AA Printech.
+model WeddingFeature {
+  weddingId String
+  feature   String
+  price     Int
+  paidAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  wedding Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  @@id([weddingId, feature])
 }
 
 model WeddingEvent {
@@ -236,6 +253,21 @@ model PrintDesign {
   /// Arah buka: side (ke samping) atau top (ke atas)
   fold        String  @default("side")
   active      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Filter Selfie milik pemesan, dibuka tamu di /filter/<slug>
+model FilterOrder {
+  id        String   @id @default(cuid())
+  /// Tidak berubah walau nama diperbaiki, supaya QR yang sudah dicetak tetap berlaku
+  slug      String   @unique
+  /// Slug desain di lib/story-filters.ts
+  design    String
+  names     String
+  eventDate DateTime @db.Date
+  active    Boolean  @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

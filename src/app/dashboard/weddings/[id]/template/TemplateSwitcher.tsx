@@ -31,7 +31,7 @@ export function TemplateSwitcher({ weddingId, currentTemplateId, templates, paid
   const picked = templates.find((t) => t.id === templateId)
   const changed = templateId !== currentTemplateId
   const tooExpensive = changed && paidPrice !== null && (picked?.price ?? 0) > paidPrice
-  const editor = `/dashboard/weddings/${weddingId}/editor`
+  const next = `/dashboard/weddings/${weddingId}/fitur`
 
   const save = () => {
     showAlert(
@@ -48,7 +48,7 @@ export function TemplateSwitcher({ weddingId, currentTemplateId, templates, paid
             setError(res.error ?? 'Template gagal diganti.')
             return
           }
-          router.push(editor)
+          router.push(next)
           router.refresh()
         })
       },
@@ -81,9 +81,9 @@ export function TemplateSwitcher({ weddingId, currentTemplateId, templates, paid
         )}
         {error && <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-600">{error}</div>}
         {changed ? (
-          <Button type="button" onClick={save} loading={isPending} disabled={tooExpensive} icon={<ArrowRight className="w-4 h-4" />}>Ganti & lanjut ke desain</Button>
+          <Button type="button" onClick={save} loading={isPending} disabled={tooExpensive} icon={<ArrowRight className="w-4 h-4" />}>Ganti & lanjut ke fitur</Button>
         ) : (
-          <Button type="button" onClick={() => router.push(editor)} icon={<ArrowRight className="w-4 h-4" />}>Lanjut: Desain</Button>
+          <Button type="button" onClick={() => router.push(next)} icon={<ArrowRight className="w-4 h-4" />}>Lanjut: Fitur</Button>
         )}
       </Card>
     </div>

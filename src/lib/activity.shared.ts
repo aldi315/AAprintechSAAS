@@ -11,6 +11,8 @@ export const ACTIVITIES = {
   'wedding.events': 'Mengubah jadwal acara',
   'wedding.design': 'Mengubah desain undangan',
   'wedding.template': 'Mengganti template undangan',
+  'wedding.features': 'Mengubah fitur undangan',
+  'wedding.filter': 'Mengubah Filter Selfie undangan',
   'wedding.published': 'Menerbitkan undangan',
   'wedding.unpublished': 'Menjadikan undangan draft',
   'wedding.archived': 'Menonaktifkan undangan',
@@ -61,6 +63,9 @@ export const ACTIVITIES = {
   'print.created': 'Menambah desain cetak',
   'print.updated': 'Mengubah desain cetak',
   'print.deleted': 'Menghapus desain cetak',
+  'filter.created': 'Membuat filter pesanan',
+  'filter.updated': 'Mengubah filter pesanan',
+  'filter.deleted': 'Menghapus filter pesanan',
 } as const
 
 export type ActivityAction = keyof typeof ACTIVITIES

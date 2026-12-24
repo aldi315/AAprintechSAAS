@@ -50,6 +50,7 @@ export default function TermsPage() {
           <li>Satu pembayaran berlaku untuk <strong>satu acara</strong>. Undangan yang sudah dibayar tidak boleh diubah menjadi undangan untuk acara atau orang lain.</li>
           <li>Perubahan tanggal, tempat, atau penulisan nama untuk acara yang sama tetap diperbolehkan.</li>
           <li>Setelah lunas, template bisa diganti dengan yang harganya sama atau lebih murah, tanpa pengembalian selisih. Untuk template yang lebih mahal, hubungi kami untuk membayar selisihnya.</li>
+          <li>Fitur tambahan (QR Check-in dan Filter Selfie) dibayar terpisah dari harga template, berlaku untuk satu undangan, dan bisa ditambah setelah undangan terbit.</li>
         </ul>
       </LegalSection>
 

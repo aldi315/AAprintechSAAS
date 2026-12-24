@@ -1,11 +1,13 @@
 import Link from 'next/link'
-import { Contact, UserCheck, Users } from 'lucide-react'
+import { Contact, CreditCard, QrCode, UserCheck, Users } from 'lucide-react'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingOptions } from '@/application/queries/wedding.queries'
 import { getCheckInToken, getCheckInTotals, listCheckInGuests } from '@/application/queries/check-in.queries'
 import { arrivalTime } from '@/lib/check-in'
 import { joinNames } from '@/lib/event-kinds'
 import { siteUrl } from '@/lib/site-url'
+import { getFeaturePrices } from '@/lib/features'
+import { formatPrice } from '@/lib/features.shared'
 import { prisma } from '@/lib/prisma'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -38,7 +40,7 @@ export default async function CheckInAdminPage({ searchParams }: PageProps) {
   const weddings = await getWeddingOptions(scope)
   const weddingId = sp.weddingId || (weddings.length === 1 ? weddings[0].id : '')
   const wedding = weddingId
-    ? await prisma.wedding.findFirst({ where: { id: weddingId, ...scope }, select: { id: true, status: true, groomName: true, brideName: true, timezone: true } })
+    ? await prisma.wedding.findFirst({ where: { id: weddingId, ...scope }, select: { id: true, status: true, groomName: true, brideName: true, timezone: true, features: { where: { feature: 'qr' }, select: { feature: true, price: true, paidAt: true } } } })
     : null
 
   const header = (
@@ -61,7 +63,9 @@ export default async function CheckInAdminPage({ searchParams }: PageProps) {
     )
   }
 
-  const [token, totals, { items, total, totalPages }] = await Promise.all([
+  const qr = wedding.features[0]
+  const [prices, token, totals, { items, total, totalPages }] = await Promise.all([
+    getFeaturePrices(),
     getCheckInToken(wedding.id),
     getCheckInTotals(wedding.id),
     listCheckInGuests(wedding.id, { search, arrived: tab.arrived, page }),
@@ -77,7 +81,21 @@ export default async function CheckInAdminPage({ searchParams }: PageProps) {
     <div className="space-y-6">
       {header}
 
-      {wedding.status !== 'PUBLISHED' ? (
+      {!qr?.paidAt ? (
+        <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <p className="font-semibold text-foreground">QR Check-in {qr ? 'menunggu pembayaran' : 'belum dipilih'}</p>
+            <p className="max-w-[65ch] text-sm text-muted-foreground">
+              Fitur tambahan {formatPrice(qr?.price ?? prices.qr)} per undangan. Setiap tamu mendapat QR di undangannya, dan petugas memindainya dari HP tanpa akun.
+            </p>
+          </div>
+          <Button asChild className="shrink-0">
+            {qr
+              ? <Link href={`/dashboard/weddings/${wedding.id}/bayar`}><CreditCard /> Bayar</Link>
+              : <Link href={`/dashboard/weddings/${wedding.id}/fitur`}><QrCode /> Tambah QR Check-in</Link>}
+          </Button>
+        </div>
+      ) : wedding.status !== 'PUBLISHED' ? (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
           Undangan ini belum publish. QR tamu bisa diaktifkan setelah publish.{' '}
           <Link href={`/dashboard/weddings/${wedding.id}/bayar`} className="font-semibold underline underline-offset-4">Bayar & publish</Link>

@@ -13,7 +13,14 @@ import { invitationPath } from '@/lib/wedding-meta'
 import { getPublicWishes } from '@/application/queries/wishes.queries'
 import { guestForQr } from '@/application/queries/check-in.queries'
 import { GuestQr } from '@/presentation/components/GuestQr'
-import { QrCode } from 'lucide-react'
+import { invitationFrameText } from '@/lib/invitation-frame'
+import { findFilter } from '@/lib/story-filters'
+import { Camera, QrCode } from 'lucide-react'
+import { EdgeTray } from './EdgeTray'
+import { hasFeature } from '@/lib/features.shared'
+import { SelfieButton } from './SelfieButton'
+
+const trayButton = 'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-white/10'
 
 /** Draft hanya untuk admin, reseller pengelolanya, dan pelanggan pemiliknya. */
 function canSeeDraft(user: Session['user'] | undefined, wedding: { resellerId: string; customerId: string | null }): boolean {
@@ -149,6 +156,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
     wedding.status === 'PUBLISHED' && !editing && !expired ? guestForQr(wedding.id, guestCode) : null,
   ])
   dto.wishes = wishes
+  const filter = expired || !hasFeature(wedding.features, 'selfie') ? undefined : findFilter(wedding.selfieFilter ?? '')
 
   const draftLabel = wedding.status === 'DRAFT' && (
     // Di tengah layar & tembus pandang: jelas terlihat, isi undangan tetap terbaca dan bisa diklik
@@ -175,14 +183,11 @@ export default async function InvitationPage({ params, searchParams }: PageProps
             guestCode={guestCode}
           />
           {/* Di bawah sampul (z-9999), jadi baru terlihat setelah undangan dibuka */}
-          {qrGuest && (
-            <GuestQr
-              name={qrGuest.name}
-              code={qrGuest.code}
-              className="fixed left-3 bottom-32 z-40 inline-flex h-11 items-center gap-2 rounded-full border border-white/40 bg-[#24170A] px-4 font-sans text-sm font-semibold text-white shadow-lg print:hidden"
-            >
-              <QrCode className="size-5" /> QR Saya
-            </GuestQr>
+          {(qrGuest || filter) && (
+            <EdgeTray label={[qrGuest && 'QR', filter && 'Selfie'].filter(Boolean).join(' & ')}>
+              {qrGuest && <GuestQr name={qrGuest.name} code={qrGuest.code} className={trayButton}><QrCode className="size-5" /> QR Saya</GuestQr>}
+              {filter && <SelfieButton design={filter.slug} text={invitationFrameText(wedding)} className={trayButton}><Camera className="size-5" /> Filter Selfie</SelfieButton>}
+            </EdgeTray>
           )}
         </>
       )}

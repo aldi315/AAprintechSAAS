@@ -7,6 +7,7 @@
  */
 import type { InvitationRenderDTO, GalleryItem, WeddingEventDTO } from '@/core/entities/invitation-render.entity'
 import type { TemplateSchema } from '@/core/entities/template-schema.entity'
+import type { ChosenFeature } from '@/lib/features.shared'
 import { DEFAULT_THEME } from '@/core/entities/template-schema.entity'
 import { parseTemplateSchema } from '@/presentation/invitation/schemas/template.schema'
 
@@ -20,6 +21,8 @@ export interface WeddingWithIncludes {
   price: number
   publishedAt: Date | null
   extendedUntil: Date | null
+  selfieFilter: string | null
+  features: ChosenFeature[]
   brideName: string
   groomName: string
   coverImage: string | null

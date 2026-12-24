@@ -2,7 +2,7 @@ import { joinNames } from '@/lib/event-kinds'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getServerSession } from 'next-auth'
-import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Plus, ShieldCheck } from 'lucide-react'
 import { authOptions } from '@/infrastructure/auth/authOptions'
 import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
@@ -17,6 +17,7 @@ import { WizardSteps } from '../../_components/WizardSteps'
 import { getOfferedBankAccounts, midtransModeFor } from '@/lib/payment-methods'
 import { getQris } from '@/lib/qris'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
+import { FEATURES, billOf, type ChosenFeature } from '@/lib/features.shared'
 
 export const metadata = { title: 'Pembayaran Undangan | AA Printech' }
 
@@ -37,6 +38,7 @@ export default async function PaymentPage({ params }: PageProps) {
     select: {
       id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true, commission: true, publishedAt: true, extendedUntil: true,
       events: { select: { startTime: true, endTime: true } },
+      features: { select: { feature: true, price: true, paidAt: true } },
       template: { select: { name: true, previewImage: true, category: { select: { name: true } } } },
     },
   })
@@ -71,8 +73,14 @@ export default async function PaymentPage({ params }: PageProps) {
       }
     : null
 
-  const paid = Boolean(wedding.paidAt)
-  const free = !(wedding.price > 0)
+  const features = wedding.features as ChosenFeature[]
+  const { due } = billOf(wedding)
+  const total = wedding.price + features.reduce((sum, f) => sum + f.price, 0)
+  const free = total <= 0
+  const paid = !free && due <= 0
+  // Terbit hanya menunggu undangannya lunas, bukan fitur tambahannya
+  const canPublish = Boolean(wedding.paidAt) || wedding.price <= 0
+  const addingOn = canPublish && due > 0
   const until = activeUntil(wedding)
   const online = midtransMode !== null
   const snap = snapClient(midtransMode ?? 'production')
@@ -87,13 +95,13 @@ export default async function PaymentPage({ params }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <WizardSteps current={4} weddingId={wedding.id} />
+      <WizardSteps current={5} weddingId={wedding.id} />
       <div>
         <Link href={`/dashboard/weddings/${wedding.id}/editor`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-4 h-4" /> Kembali ke desain
         </Link>
         <h1 className="mt-2 text-2xl font-bold text-foreground">Bayar & Terbitkan</h1>
-        <p className="text-sm text-muted-foreground mt-1">Bayar sekali untuk menerbitkan undangan {joinNames(wedding.groomName, wedding.brideName)}.</p>
+        <p className="text-sm text-muted-foreground mt-1">{addingOn ? 'Bayar fitur tambahan untuk undangan' : 'Bayar sekali untuk menerbitkan undangan'} {joinNames(wedding.groomName, wedding.brideName)}.</p>
       </div>
 
       <div className={`grid items-start gap-6 lg:grid-cols-2 ${twoMethods ? 'xl:grid-cols-3' : ''}`}>
@@ -117,20 +125,27 @@ export default async function PaymentPage({ params }: PageProps) {
           </div>
 
           <dl className="space-y-2 border-t pt-4 text-sm">
-            <div className="flex justify-between"><dt className="text-muted-foreground">Undangan digital</dt><dd className="text-foreground">{rupiah(wedding.price)}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted-foreground">Biaya layanan</dt><dd className="text-foreground">Rp 0</dd></div>
-            <div className="flex justify-between border-t pt-3 text-base font-semibold"><dt className="text-foreground">Total</dt><dd className="text-foreground">{rupiah(wedding.price)}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Undangan digital{wedding.paidAt && due > 0 && ', sudah lunas'}</dt><dd className="shrink-0 text-foreground">{rupiah(wedding.price)}</dd></div>
+            {FEATURES.flatMap((f) => features.filter((c) => c.feature === f.key).map((c) => (
+              <div key={f.key} className="flex justify-between gap-3"><dt className="text-muted-foreground">{f.name}{c.paidAt && due > 0 && ', sudah aktif'}</dt><dd className="shrink-0 text-foreground">{rupiah(c.price)}</dd></div>
+            )))}
+            <div className="flex justify-between gap-3 border-t pt-3 text-base font-semibold"><dt className="text-foreground">{due > 0 && due < total ? 'Yang perlu dibayar' : 'Total'}</dt><dd className="shrink-0 text-foreground">{rupiah(due > 0 ? due : total)}</dd></div>
           </dl>
+          {features.length < FEATURES.length && (
+            <Link href={`/dashboard/weddings/${wedding.id}/fitur`} className="flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted">
+              <Plus className="size-4" /> Tambah {FEATURES.filter((f) => !features.some((c) => c.feature === f.key)).map((f) => f.name).join(' atau ')}
+            </Link>
+          )}
 
           {ctx.role !== 'MEMBER' && wedding.commission > 0 && (
             <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2.5 text-sm">
-              <span className="text-muted-foreground">Komisi Anda{paid ? ', sudah masuk saldo' : ', masuk saldo setelah lunas'}</span>
+              <span className="text-muted-foreground">Komisi Anda{wedding.paidAt ? ', sudah masuk saldo' : ', masuk saldo setelah lunas'}</span>
               <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">{rupiah(wedding.commission)}</span>
             </div>
           )}
 
           <ul className="space-y-1.5 border-t pt-4 text-sm text-muted-foreground">
-            {[free ? 'Undangan aktif & bisa dibagikan ke tamu' : 'Aktif minimal 6 bulan sejak dipublikasikan', 'Tamu, RSVP & ucapan tanpa batas', 'Isi undangan tetap bisa diedit'].map((f) => (
+            {[wedding.price <= 0 ? 'Undangan aktif & bisa dibagikan ke tamu' : 'Aktif minimal 6 bulan sejak dipublikasikan', 'Tamu, RSVP & ucapan tanpa batas', 'Isi undangan tetap bisa diedit'].map((f) => (
               <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" />{f}</li>
             ))}
           </ul>
@@ -155,7 +170,7 @@ export default async function PaymentPage({ params }: PageProps) {
               </h2>
               <PaymentPanel
                 weddingId={wedding.id}
-                amount={wedding.price}
+                amount={paid ? total : due}
                 paid={paid}
                 free={free}
                 paidAt={wedding.paidAt ? new Date(wedding.paidAt).toISOString() : null}
@@ -182,7 +197,7 @@ export default async function PaymentPage({ params }: PageProps) {
 
           <section className="rounded-xl border bg-card order-last p-5 space-y-4 h-fit">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Terbitkan</h2>
-            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={paid || free} path={invitationPath(wedding.slug)} locked={restricted(ctx.role)} paid={paid && !free} publishedBefore={Boolean(wedding.publishedAt)} activeText={until && activeLabel(until)} />
+            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={canPublish} path={invitationPath(wedding.slug)} locked={restricted(ctx.role)} paid={Boolean(wedding.paidAt) && wedding.price > 0} publishedBefore={Boolean(wedding.publishedAt)} activeText={until && activeLabel(until)} />
           </section>
           </div>
 
@@ -191,7 +206,7 @@ export default async function PaymentPage({ params }: PageProps) {
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{!qris.active ? 'Transfer Bank' : accounts.length ? 'QRIS / Transfer Bank' : 'QRIS'}</h2>
               <TransferPanel
                 weddingId={wedding.id}
-                amount={wedding.price}
+                amount={due}
                 accounts={accounts}
                 qrisUrl={qris.active ? qris.url : null}
                 payerName={session?.user?.name ?? ''}

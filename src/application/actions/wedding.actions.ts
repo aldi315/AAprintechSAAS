@@ -204,7 +204,12 @@ export async function setWeddingPaid(id: string, paid: boolean) {
         where: { id, paidAt: paid ? null : { not: null } },
         data: { paidAt: paid ? new Date() : null },
       })
-      if (count === 0) return false
+      // Fitur yang ditambah setelah undangannya lunas ditandai tersendiri; yang diberikan gratis tidak ikut dibatalkan
+      const features = await tx.weddingFeature.updateMany({
+        where: { weddingId: id, ...(paid ? { paidAt: null } : { paidAt: { not: null }, price: { gt: 0 } }) },
+        data: { paidAt: paid ? new Date() : null },
+      })
+      if (count + features.count === 0) return false
       const wedding = await tx.wedding.findUniqueOrThrow({ where: { id }, select: { id: true, resellerId: true, price: true } })
       await recordManualPayment(tx, wedding, paid)
       await settleCommission(tx, id)

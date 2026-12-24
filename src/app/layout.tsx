@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { faviconUrl } = await getBranding();
   return {
     title: "AA Printech",
-    description: "Undangan pernikahan digital dengan RSVP, buku tamu QR, dan domain sendiri.",
+    description: "Undangan pernikahan digital dengan RSVP, galeri foto, dan buku tamu QR.",
     icons: { icon: faviconUrl },
   };
 }

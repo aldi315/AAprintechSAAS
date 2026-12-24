@@ -1,4 +1,4 @@
-import { QrCode, Globe, Image as ImageIcon, Users, MapPin, Smartphone } from 'lucide-react'
+import { QrCode, Link2, Image as ImageIcon, Users, MapPin, Smartphone } from 'lucide-react'
 import { LatticePattern } from './Patterns'
 
 const features = [
@@ -10,12 +10,12 @@ const features = [
   {
     icon: QrCode,
     title: 'Check-in dengan QR',
-    description: 'Setiap tamu punya kode QR unik. Pindai di pintu masuk, buku tamu terisi sendiri.',
+    description: 'Setiap tamu punya kode QR unik. Pindai di pintu masuk, buku tamu terisi sendiri. Fitur tambahan.',
   },
   {
-    icon: Globe,
-    title: 'Subdomain sendiri',
-    description: 'Tautan seperti raka-ayu.aaprintech.com yang mudah diingat dan dibagikan.',
+    icon: Link2,
+    title: 'Alamat bisa dipilih',
+    description: 'Tentukan sendiri akhiran tautannya, misalnya raka-ayu, sebelum undangan diterbitkan.',
   },
   {
     icon: ImageIcon,
@@ -91,7 +91,7 @@ function GuestDashboardMock() {
 
 export function FeaturesSection() {
   return (
-    <section id="fitur" className="relative scroll-mt-16 overflow-hidden bg-[linear-gradient(160deg,#FFF9EC_0%,#FFF0C8_100%)] py-24">
+    <section className="relative overflow-hidden bg-[linear-gradient(160deg,#FFF9EC_0%,#FFF0C8_100%)] py-24">
       <LatticePattern id="lattice-features" color="#C99416" opacity={0.3} className="[mask-image:radial-gradient(ellipse_55%_70%_at_0%_100%,black,transparent)]" />
       <div className="relative mx-auto grid max-w-7xl gap-14 px-4 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
         <div>

@@ -18,6 +18,7 @@ import { notifyAdmin, rupiah } from '@/lib/telegram'
 import { joinNames } from '@/lib/event-kinds'
 import { TRANSFER_PROVIDER, transferOrderId, type TransferPayload } from '@/lib/bank-transfer.shared'
 import { logWeddingActivity } from '@/lib/activity'
+import { billOf } from '@/lib/features.shared'
 
 type Result = { success: true } | { success: false; error: string }
 
@@ -50,11 +51,11 @@ export async function submitTransferProofAction(formData: FormData): Promise<Res
 
   const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, deletedAt: null, ...weddingScope(ctx) },
-    select: { id: true, resellerId: true, slug: true, price: true, paidAt: true, brideName: true, groomName: true },
+    select: { id: true, resellerId: true, slug: true, price: true, paidAt: true, brideName: true, groomName: true, features: { select: { feature: true, price: true, paidAt: true } } },
   })
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
-  if (wedding.paidAt) return { success: false, error: 'Undangan ini sudah lunas.' }
-  if (!(wedding.price > 0)) return { success: false, error: 'Undangan ini gratis, tidak perlu pembayaran.' }
+  const { due, ...items } = billOf(wedding)
+  if (due <= 0) return { success: false, error: wedding.paidAt ? 'Undangan ini sudah lunas.' : 'Undangan ini gratis, tidak perlu pembayaran.' }
 
   const file = formData.get('proof')
   if (!(file instanceof File) || file.size === 0) return { success: false, error: 'Pilih foto/screenshot bukti bayar.' }
@@ -72,7 +73,7 @@ export async function submitTransferProofAction(formData: FormData): Promise<Res
     const session = await getServerSession(authOptions)
     const db = prisma
 
-    const payload: TransferPayload = { weddingId, method, proofUrl, senderName, senderBank, note, submittedBy: session?.user?.email ?? null }
+    const payload: TransferPayload = { weddingId, method, items, proofUrl, senderName, senderBank, note, submittedBy: session?.user?.email ?? null }
     await db.$transaction([
       // Bukti lama yang belum diperiksa digantikan bukti baru
       db.payment.updateMany({
@@ -84,7 +85,7 @@ export async function submitTransferProofAction(formData: FormData): Promise<Res
           resellerId: wedding.resellerId,
           provider: TRANSFER_PROVIDER,
           externalId: transferOrderId(weddingId),
-          amount: Math.round(wedding.price),
+          amount: due,
           status: 'PENDING',
           payload,
         },
@@ -95,10 +96,10 @@ export async function submitTransferProofAction(formData: FormData): Promise<Res
     return { success: false, error: 'Bukti bayar gagal dikirim karena gangguan server. Coba lagi.' }
   }
 
-  await logWeddingActivity('payment.proof', weddingId, `${rupiah(wedding.price)} lewat ${method === 'qris' ? 'QRIS' : 'transfer bank'}`)
+  await logWeddingActivity('payment.proof', weddingId, `${rupiah(due)} lewat ${method === 'qris' ? 'QRIS' : 'transfer bank'}`)
   notifyAdmin('🧾 Bukti bayar baru, perlu diperiksa', [
     `Undangan: ${joinNames(wedding.groomName, wedding.brideName)}`,
-    `Nominal: ${rupiah(wedding.price)}`,
+    `Nominal: ${rupiah(due)}`,
     `Cara: ${method === 'qris' ? 'QRIS' : 'Transfer bank'}, dari ${senderBank} a.n. ${senderName}`,
     note && `Catatan: ${note}`,
   ], '/admin/invitations')

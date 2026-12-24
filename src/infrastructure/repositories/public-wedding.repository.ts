@@ -29,6 +29,7 @@ export class PublicWeddingRepository {
         events: {
           orderBy: { startTime: 'asc' },
         },
+        features: { select: { feature: true, price: true, paidAt: true } },
         template: {
           select: {
             id: true,
@@ -61,6 +62,7 @@ export class PublicWeddingRepository {
         events: {
           orderBy: { startTime: 'asc' },
         },
+        features: { select: { feature: true, price: true, paidAt: true } },
         template: {
           select: {
             id: true,

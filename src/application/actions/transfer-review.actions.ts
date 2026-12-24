@@ -11,6 +11,7 @@ import { TRANSFER_PROVIDER, type TransferPayload } from '@/lib/bank-transfer.sha
 import { logWeddingActivity } from '@/lib/activity'
 import { settleCommission } from '@/lib/commission'
 import { rupiah } from '@/lib/telegram'
+import { settleBill } from '@/lib/features'
 
 type Result = { success: true } | { success: false; error: string }
 
@@ -26,13 +27,15 @@ export async function reviewTransferAction(paymentId: string, approve: boolean, 
   const rejectReason = reason?.trim()
   if (!approve && !rejectReason) return { success: false, error: 'Tulis alasan penolakan agar pelanggan tahu yang harus diperbaiki.' }
 
+  const amount = Math.round(Number(payment.amount))
+  const base = payload.items ? payload.items.base : amount
   if (approve) {
     const wedding = await db.wedding.findFirst({ where: { id: payload.weddingId }, select: { price: true, paidAt: true } })
     if (!wedding) return { success: false, error: 'Undangan untuk bukti bayar ini sudah tidak ada.' }
-    if (!wedding.paidAt && wedding.price > Math.round(Number(payment.amount))) {
+    if (base > 0 && !wedding.paidAt && wedding.price > base) {
       return {
         success: false,
-        error: `Bukti ini untuk Rp ${Number(payment.amount).toLocaleString('id-ID')}, sedangkan harga undangan sekarang Rp ${wedding.price.toLocaleString('id-ID')}. Tolak bukti ini dan minta pelanggan membayar sesuai harga.`,
+        error: `Bukti ini untuk undangan seharga Rp ${base.toLocaleString('id-ID')}, sedangkan harga undangan sekarang Rp ${wedding.price.toLocaleString('id-ID')}. Tolak bukti ini dan minta pelanggan membayar sesuai harga.`,
       }
     }
   }
@@ -43,7 +46,7 @@ export async function reviewTransferAction(paymentId: string, approve: boolean, 
     if (approve) {
       await db.$transaction(async (tx) => {
         await tx.payment.update({ where: { id: paymentId }, data: { status: 'PAID', payload: reviewed } })
-        await tx.wedding.update({ where: { id: payload.weddingId }, data: { paidAt: new Date() } })
+        await settleBill(tx, payload.weddingId, amount, payload.items)
         await settleCommission(tx, payload.weddingId)
       })
     } else {

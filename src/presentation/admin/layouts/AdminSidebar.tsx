@@ -1,7 +1,7 @@
 'use client'
 import {
   LayoutDashboard, Building2, Palette, Image as ImageIcon,
-  ClipboardList, CreditCard, Activity, Settings, Heart, Users, Tags, Wallet, BookOpen,
+  ClipboardList, CreditCard, Activity, Settings, Heart, Users, Tags, Wallet, BookOpen, Sparkles,
 } from 'lucide-react'
 import { BackofficeSidebar, SidebarStatusCard, type NavGroup } from '@/presentation/backoffice/BackofficeSidebar'
 
@@ -16,6 +16,7 @@ const menuGroups = (newOrders: number, newPayouts: number): NavGroup[] => [
       { href: '/admin/templates', label: 'Template', icon: Palette },
       { href: '/admin/templates/categories', label: 'Kategori Template', icon: Tags },
       { href: '/admin/print-designs', label: 'Undangan Cetak', icon: BookOpen },
+      { href: '/admin/filters', label: 'Filter Selfie', icon: Sparkles },
       { href: '/admin/media', label: 'Media', icon: ImageIcon },
       { href: '/admin/revenue', label: 'Pendapatan', icon: CreditCard },
       { href: '/admin/payouts', label: 'Pencairan Reseller', icon: Wallet, count: newPayouts },

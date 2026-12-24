@@ -10,7 +10,7 @@ import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 
 export default async function AdminRootLayout({ children }: { children: React.ReactNode }) {
   await requireSuperAdmin()
-  const [session, theme, paid, unpaidCount, proofCount, newOrders, newPayouts] = await Promise.all([
+  const [session, theme, paid, paidFeatures, unpaidCount, proofCount, newOrders, newPayouts] = await Promise.all([
     getServerSession(authOptions),
     getDashboardTheme(),
     prisma.wedding.aggregate({
@@ -18,7 +18,8 @@ export default async function AdminRootLayout({ children }: { children: React.Re
       _count: { _all: true },
       _sum: { price: true },
     }),
-    prisma.wedding.count({ where: { deletedAt: null, price: { gt: 0 }, paidAt: null } }),
+    prisma.weddingFeature.aggregate({ where: { paidAt: { not: null }, wedding: { deletedAt: null } }, _sum: { price: true } }),
+    prisma.wedding.count({ where: { deletedAt: null, OR: [{ price: { gt: 0 }, paidAt: null }, { features: { some: { paidAt: null } } }] } }),
     prisma.payment.count({ where: { provider: TRANSFER_PROVIDER, status: 'PENDING' } }),
     countNewOrders(null),
     prisma.resellerPayout.count({ where: { status: 'PENDING' } }),
@@ -30,7 +31,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
       <AdminLayout
         userName={session?.user?.name ?? undefined}
         userEmail={session?.user?.email ?? undefined}
-        payments={{ paidCount: paid._count._all, paidTotal: paid._sum.price ?? 0, unpaidCount, proofCount }}
+        payments={{ paidCount: paid._count._all, paidTotal: (paid._sum.price ?? 0) + (paidFeatures._sum.price ?? 0), unpaidCount, proofCount }}
         newOrders={newOrders}
         newPayouts={newPayouts}
       >

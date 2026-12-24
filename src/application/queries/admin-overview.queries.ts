@@ -55,8 +55,8 @@ export async function getAdminOverview(days = 30): Promise<AdminOverview> {
     }),
     db.wedding.groupBy({ by: ['status'], where: { deletedAt: null }, _count: { _all: true } }),
     db.wedding.count({ where: { deletedAt: null, price: { gt: 0 }, paidAt: { not: null } } }),
-    db.wedding.count({ where: { deletedAt: null, price: { gt: 0 }, paidAt: null } }),
-    db.wedding.count({ where: { deletedAt: null, price: { lte: 0 } } }),
+    db.wedding.count({ where: { deletedAt: null, OR: [{ price: { gt: 0 }, paidAt: null }, { features: { some: { paidAt: null } } }] } }),
+    db.wedding.count({ where: { deletedAt: null, price: { lte: 0 }, features: { none: { paidAt: null } } } }),
     db.weddingEvent.findMany({
       where: { startTime: { gte: weekFrom, lt: weekTo }, wedding: { deletedAt: null } },
       orderBy: { startTime: 'asc' },

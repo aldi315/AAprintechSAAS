@@ -1,19 +1,20 @@
 'use client'
 /**
  * Langkah membuat undangan (sama untuk pelanggan & reseller):
- * Data → Template → Desain → Bayar & terbit.
+ * Data → Template → Fitur → Desain → Bayar & terbit.
  * Untuk undangan yang sudah dibuat, tiap langkah adalah tautan ke halamannya.
  */
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 
-export type WizardStep = 1 | 2 | 3 | 4
+export type WizardStep = 1 | 2 | 3 | 4 | 5
 
-const STEPS = ['Data undangan', 'Template', 'Desain', 'Bayar & terbit'] as const
+const STEPS = ['Data undangan', 'Template', 'Fitur', 'Desain', 'Bayar & terbit'] as const
 
 export function wizardHrefs(weddingId: string): string[] {
   const base = `/dashboard/weddings/${weddingId}`
-  return [base, `${base}/template`, `${base}/editor`, `${base}/bayar`]
+  return [base, `${base}/template`, `${base}/fitur`, `${base}/editor`, `${base}/bayar`]
 }
 
 export function WizardSteps({
@@ -29,8 +30,16 @@ export function WizardSteps({
 }) {
   const hrefs = weddingId ? wizardHrefs(weddingId) : null
 
+  // HP: daftar langkah lebih lebar dari layar, geser sampai langkah yang aktif terlihat
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = nav.current
+    const item = el?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (el && item) el.scrollLeft += item.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - item.offsetWidth) / 2
+  }, [current])
+
   return (
-    <nav aria-label="Langkah membuat undangan" className="overflow-x-auto">
+    <nav ref={nav} aria-label="Langkah membuat undangan" className="overflow-x-auto py-1 [scrollbar-width:none]">
       <ol className="flex min-w-max items-center gap-2 sm:gap-3">
         {STEPS.map((label, i) => {
           const step = (i + 1) as WizardStep

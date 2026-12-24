@@ -9,7 +9,7 @@ import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 /** Ditandai lunas admin tanpa bukti bayar di situs, misalnya tunai atau bukti lewat WhatsApp */
 export const MANUAL_PROVIDER = 'manual'
 
-type Db = Pick<typeof prisma, 'payment'>
+type Db = Pick<typeof prisma, 'payment' | 'weddingFeature'>
 
 /** Panggil hanya saat status lunas benar-benar berubah, di transaksi yang sama */
 export async function recordManualPayment(db: Db, wedding: { id: string; resellerId: string; price: number }, paid: boolean): Promise<void> {
@@ -22,22 +22,16 @@ export async function recordManualPayment(db: Db, wedding: { id: string; reselle
     return
   }
 
-  const proof = await db.payment.findFirst({
-    where: { ...ofWedding, provider: TRANSFER_PROVIDER, status: 'PENDING' },
-    orderBy: { createdAt: 'desc' },
-    select: { id: true },
-  })
-  if (proof) {
-    await db.payment.update({ where: { id: proof.id }, data: { status: 'PAID' } })
-    return
-  }
+  // Bisa lebih dari satu: bukti undangan dan bukti fitur yang ditambah kemudian, setelah status lunasnya dibatalkan
+  await db.payment.updateMany({ where: { ...ofWedding, provider: TRANSFER_PROVIDER, status: 'PENDING' }, data: { status: 'PAID' } })
 
-  // Sebagian bisa sudah masuk lewat Midtrans, misalnya template diganti ke yang lebih mahal setelah membayar
+  // Sebagian bisa sudah masuk: lewat Midtrans, atau undangannya lunas lebih dulu lalu fiturnya ditambah
+  const features = await db.weddingFeature.aggregate({ where: { weddingId: wedding.id }, _sum: { price: true } })
   const recorded = await db.payment.aggregate({
     where: { ...ofWedding, status: 'PAID', provider: { not: MIDTRANS_PROVIDER.sandbox } },
     _sum: { amount: true },
   })
-  const rest = Math.round(wedding.price - Number(recorded._sum.amount ?? 0))
+  const rest = Math.round(wedding.price + (features._sum.price ?? 0) - Number(recorded._sum.amount ?? 0))
   if (rest <= 0) return
   await db.payment.create({
     data: {

@@ -3,6 +3,7 @@
  */
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import type { FeatureKey } from '@/lib/features.shared'
 import type { CheckInGuest, CheckInTotals } from '@/lib/check-in'
 
 const guestSelect = {
@@ -21,11 +22,14 @@ const toGuest = (g: Prisma.InvitationGuestGetPayload<{ select: typeof guestSelec
   arrivedAt: g.checkIn?.arrivedAt.toISOString() ?? null,
 })
 
-/** Undangan dari tautan resepsionis. Tautan hanya berlaku selama undangannya terbit. */
+/** Fitur QR Check-in sudah lunas */
+export const QR_ACTIVE = { some: { feature: 'qr' satisfies FeatureKey, paidAt: { not: null } } }
+
+/** Undangan dari tautan resepsionis. Tautan hanya berlaku selama undangannya terbit dan QR Check-in dibeli. */
 export async function getCheckInWedding(token: string) {
   const link = token ? await prisma.checkInLink.findUnique({ where: { token }, select: { weddingId: true } }) : null
   return link && prisma.wedding.findFirst({
-    where: { id: link.weddingId, status: 'PUBLISHED' },
+    where: { id: link.weddingId, status: 'PUBLISHED', features: QR_ACTIVE },
     select: { id: true, groomName: true, brideName: true, timezone: true },
   })
 }
@@ -74,7 +78,7 @@ export async function guestForQr(weddingId: string, guestCode: string | undefine
   if (typeof guestCode !== 'string' || !guestCode) return null
   try {
     if (!(await getCheckInToken(weddingId))) return null
-    const guest = await prisma.invitationGuest.findFirst({ where: { weddingId, guestCode }, select: { guestName: true, guestCode: true } })
+    const guest = await prisma.invitationGuest.findFirst({ where: { weddingId, guestCode, wedding: { features: QR_ACTIVE } }, select: { guestName: true, guestCode: true } })
     return guest && { name: guest.guestName, code: guest.guestCode }
   } catch (err) {
     // Undangan harus tetap terbuka walaupun QR-nya gagal dibaca

@@ -34,7 +34,7 @@ let n = 0
 const guest = (guestName: string, wedding = weddingId) => db.invitationGuest.findFirstOrThrow({ where: { weddingId: wedding, guestName } })
 const newWedding = async () => {
   const { id } = await createTestWedding(resellerId, templateId, `${SLUG}-${++n}`)
-  await db.wedding.update({ where: { id }, data: { status: 'PUBLISHED' } })
+  await db.wedding.update({ where: { id }, data: { status: 'PUBLISHED', features: { create: { feature: 'qr', price: 0, paidAt: new Date() } } } })
   return id
 }
 

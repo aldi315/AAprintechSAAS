@@ -11,6 +11,7 @@ const columns = [
       { href: '/#template', label: 'Template' },
       { href: '/#harga', label: 'Harga' },
       { href: '/undangan-cetak', label: 'Undangan cetak' },
+      { href: '/filter-selfie', label: 'Filter Selfie' },
       { href: '/form', label: 'Form Pemesanan Manual' },
     ],
   },

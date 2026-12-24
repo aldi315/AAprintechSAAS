@@ -9,6 +9,7 @@ import { ExtendDialog } from './ExtendDialog'
 import { activeLabel, activeUntil, isExpired } from '@/lib/active-period'
 import { deleteWedding, deleteWeddings, setWeddingPaid } from '@/application/actions/wedding.actions'
 import { PaymentBadge } from '@/presentation/backoffice/ui'
+import { billOf } from '@/lib/features.shared'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
@@ -47,6 +48,8 @@ const SORT_OPTIONS = [
 ]
 
 const isAAPrintech = (w: any) => w.reseller?.owner?.role === 'SUPER_ADMIN'
+const dueOf = (w: any) => billOf(w).due
+const totalOf = (w: any): number => w.features.reduce((sum: number, f: any) => sum + f.price, w.price)
 const coupleName = (w: any) => joinNames(w.brideName, w.groomName)
 
 export function WeddingsView({ weddings, resellers, templates, pendingTransfers = {}, initialPayment = 'all', initialSearch = '' }: { weddings: any[], resellers: any[], templates: any[], pendingTransfers?: Record<string, PendingTransfer>, initialPayment?: string, initialSearch?: string }) {
@@ -97,10 +100,10 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
         if (!haystack.includes(q)) return false
       }
       if (statusFilter === 'expired' ? !(w.status === 'PUBLISHED' && isExpired(w)) : statusFilter !== 'all' && w.status !== statusFilter) return false
-      if (paymentFilter === 'free' && w.price > 0) return false
-      if (paymentFilter === 'proof' && !(pendingTransfers[w.id] && !w.paidAt)) return false
-      if (paymentFilter === 'paid' && !(w.price > 0 && w.paidAt)) return false
-      if (paymentFilter === 'unpaid' && !(w.price > 0 && !w.paidAt)) return false
+      if (paymentFilter === 'free' && totalOf(w) > 0) return false
+      if (paymentFilter === 'proof' && !(pendingTransfers[w.id] && dueOf(w) > 0)) return false
+      if (paymentFilter === 'paid' && !(totalOf(w) > 0 && dueOf(w) === 0)) return false
+      if (paymentFilter === 'unpaid' && !(dueOf(w) > 0)) return false
       if (ownerFilter === 'aaprintech' && !isAAPrintech(w)) return false
       if (ownerFilter.startsWith('r:') && (isAAPrintech(w) || w.reseller?.businessName !== ownerFilter.slice(2))) return false
       if (templateFilter !== 'all' && w.templateId !== templateFilter) return false
@@ -113,8 +116,8 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
         case 'name-asc': return naturalCompare(coupleName(a), coupleName(b))
         case 'name-desc': return naturalCompare(coupleName(b), coupleName(a))
         case 'views-desc': return (b.viewCount ?? 0) - (a.viewCount ?? 0) || time(b) - time(a)
-        case 'price-desc': return b.price - a.price || time(b) - time(a)
-        case 'price-asc': return a.price - b.price || time(b) - time(a)
+        case 'price-desc': return totalOf(b) - totalOf(a) || time(b) - time(a)
+        case 'price-asc': return totalOf(a) - totalOf(b) || time(b) - time(a)
         default: return time(b) - time(a)
       }
     })
@@ -178,12 +181,12 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
   const [payingId, setPayingId] = useState<string | null>(null)
 
   const handlePaid = (wedding: any, paid: boolean) => {
-    const amount = `Rp ${wedding.price.toLocaleString('id-ID')}`
+    const amount = `Rp ${dueOf(wedding).toLocaleString('id-ID')}`
     showAlert(
       paid ? 'Konfirmasi pembayaran' : 'Batalkan konfirmasi',
       paid
-        ? `Tandai undangan ${coupleName(wedding)} sudah dibayar ${amount}? Setelah itu pemiliknya bisa menerbitkan undangan.`
-        : `Batalkan status lunas undangan ${coupleName(wedding)}?`,
+        ? `Tandai undangan ${coupleName(wedding)} sudah dibayar ${amount}? ${wedding.price > 0 && !wedding.paidAt ? 'Setelah itu pemiliknya bisa menerbitkan undangan.' : 'Setelah itu fitur tambahannya aktif.'}`
+        : `Batalkan status lunas undangan ${coupleName(wedding)}?${wedding.features.length ? ' Fitur tambahan yang dibayar ikut nonaktif.' : ''}`,
       'confirm',
       async () => {
         setPayingId(wedding.id)
@@ -352,8 +355,8 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col items-start gap-1.5">
-                      <PaymentBadge price={wedding.price} paidAt={wedding.paidAt} />
-                      {!wedding.paidAt && pendingTransfers[wedding.id] && (
+                      <PaymentBadge price={wedding.price} paidAt={wedding.paidAt} features={wedding.features} />
+                      {dueOf(wedding) > 0 && pendingTransfers[wedding.id] && (
                         <button
                           type="button"
                           onClick={() => setReviewing(wedding)}
@@ -362,14 +365,14 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
                           Cek bukti bayar
                         </button>
                       )}
-                      {wedding.price > 0 && (
+                      {totalOf(wedding) > 0 && (
                         <button
                           type="button"
-                          onClick={() => handlePaid(wedding, !wedding.paidAt)}
+                          onClick={() => handlePaid(wedding, dueOf(wedding) > 0)}
                           disabled={payingId === wedding.id}
                           className="text-xs font-semibold text-[#A6720F] hover:underline disabled:opacity-50 dark:text-[#E2B21C]"
                         >
-                          {wedding.paidAt ? 'Batalkan lunas' : 'Tandai lunas'}
+                          {dueOf(wedding) > 0 ? 'Tandai lunas' : 'Batalkan lunas'}
                         </button>
                       )}
                     </div>
@@ -431,7 +434,7 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
         <TransferReviewDialog
           transfer={pendingTransfers[reviewing.id]}
           weddingName={coupleName(reviewing)}
-          price={reviewing.price}
+          price={dueOf(reviewing)}
           onClose={() => setReviewing(null)}
         />
       )}

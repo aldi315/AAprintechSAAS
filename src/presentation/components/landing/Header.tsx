@@ -5,11 +5,13 @@ import { Menu, X } from 'lucide-react'
 import { Logo } from './Logo'
 
 const links = [
+  { href: '/#layanan', label: 'Layanan' },
   { href: '/#cara-kerja', label: 'Cara kerja' },
   { href: '/#fitur', label: 'Fitur' },
   { href: '/#template', label: 'Template' },
   { href: '/#harga', label: 'Harga' },
   { href: '/undangan-cetak', label: 'Undangan cetak' },
+  { href: '/filter-selfie', label: 'Filter Selfie' },
 ]
 
 export function Header() {
@@ -34,15 +36,15 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Logo />
 
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav className="hidden items-center gap-6 xl:flex">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className="text-sm text-[#4A3A22] hover:text-[#3A2508] transition-colors">
+            <Link key={l.href} href={l.href} className="whitespace-nowrap text-sm text-[#4A3A22] hover:text-[#3A2508] transition-colors">
               {l.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-5 lg:flex">
+        <div className="hidden items-center gap-5 xl:flex">
           <Link href="/login" className="text-sm font-medium text-[#3A2508] hover:underline underline-offset-4">
             Masuk
           </Link>
@@ -55,7 +57,7 @@ export function Header() {
         </div>
 
         <button
-          className="rounded p-1 text-[#3A2508] lg:hidden"
+          className="rounded p-1 text-[#3A2508] xl:hidden"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
           aria-expanded={mobileMenuOpen}
@@ -65,7 +67,7 @@ export function Header() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="flex flex-col gap-1 border-t border-[#3A2508]/10 bg-[#FFF7DB] px-4 pb-6 pt-3 lg:hidden">
+        <div className="flex flex-col gap-1 border-t border-[#3A2508]/10 bg-[#FFF7DB] px-4 pb-6 pt-3 xl:hidden">
           {links.map((l) => (
             <Link key={l.href} href={l.href} className="py-2 text-[#3A2508]" onClick={() => setMobileMenuOpen(false)}>
               {l.label}

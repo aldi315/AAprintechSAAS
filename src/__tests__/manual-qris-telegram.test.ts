@@ -133,7 +133,8 @@ describe('notifikasi Telegram', () => {
 
 describe('saklar cara bayar', () => {
   it('transfer bank: ditolak saat dimatikan walau rekening ada, diterima lagi saat dinyalakan', async () => {
-    await db.siteSetting.create({ data: { key: 'payment.bankAccounts', value: JSON.stringify([{ bank: 'BCA', number: '12345678', holder: 'Uji' }]) } })
+    const value = JSON.stringify([{ bank: 'BCA', number: '12345678', holder: 'Uji' }])
+    await db.siteSetting.upsert({ where: { key: 'payment.bankAccounts' }, create: { key: 'payment.bankAccounts', value }, update: { value } })
     await setPaymentMethodAction('bank', false)
     expect((await proof('bank')).success).toBe(false)
     // Saklar lain tidak ikut mati

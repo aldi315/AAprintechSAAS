@@ -1,8 +1,8 @@
 'use client'
 /**
- * Wizard Buat Undangan (pelanggan & reseller), langkah 1–2 dari:
- * Data undangan → Template → Desain → Bayar & terbit.
- * Undangan baru disimpan setelah template dipilih, lalu lanjut ke editor desain.
+ * Wizard Buat Undangan (pelanggan & reseller), langkah 1–3 dari:
+ * Data undangan → Template → Fitur → Desain → Bayar & terbit.
+ * Undangan baru disimpan setelah fitur dipilih, lalu lanjut ke editor desain.
  */
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -16,28 +16,30 @@ import { EVENT_KINDS, eventKindOf, type EventKind } from '@/lib/event-kinds'
 import { SlugField } from './SlugField'
 import { TemplatePicker, type TemplateOption } from './TemplatePicker'
 import { WizardSteps } from '../_components/WizardSteps'
+import { FeaturePicker } from '../_components/FeaturePicker'
+import { FEATURES, formatPrice, type FeatureKey, type FeaturePrices } from '@/lib/features.shared'
 
 interface Props {
   templates: (TemplateOption & { price: number })[]
+  featurePrices: FeaturePrices
   /** Diisi untuk reseller: undangan wajib dibuat untuk salah satu pelanggannya */
   customers?: { id: string; name: string; email: string }[]
   /** Template yang sudah dipilih dari halaman Template (?template=<id>) */
   initialTemplateId?: string
 }
 
-const formatPrice = (price: number) => (price > 0 ? `Rp ${price.toLocaleString('id-ID')}` : 'Gratis')
-
-export function CreateWeddingForm({ templates, customers, initialTemplateId }: Props) {
+export function CreateWeddingForm({ templates, featurePrices, customers, initialTemplateId }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
-  const [step, setStep] = useState<1 | 2>(1)
+  const [step, setStep] = useState<1 | 2 | 3>(1)
 
   const initialTemplate = templates.find((t) => t.id === initialTemplateId)
   const [templateId, setTemplateId] = useState(initialTemplate?.id ?? '')
   const [kindKey, setKindKey] = useState<EventKind>(eventKindOf(initialTemplate?.name).key)
   const kind = EVENT_KINDS[kindKey]
 
+  const [features, setFeatures] = useState<FeatureKey[]>([])
   const [customerId, setCustomerId] = useState('')
   const [groomName, setGroomName] = useState('')
   const [brideName, setBrideName] = useState('')
@@ -77,10 +79,11 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
 
   const selected = templates.find((t) => t.id === templateId)
 
-  const goTemplate = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const total = (selected?.price ?? 0) + features.reduce((sum, key) => sum + featurePrices[key], 0)
+
+  const goStep = (next: 1 | 2 | 3) => {
     setError('')
-    setStep(2)
+    setStep(next)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -96,6 +99,7 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
     fd.set('slug', (slug || baseSlug(groomName, secondName)).replace(/^-+|-+$/g, ''))
     fd.set('templateId', templateId)
     fd.set('timezone', 'Asia/Jakarta')
+    features.forEach((key) => fd.append('features', key))
     if (customers) fd.set('customerId', customerId)
 
     startTransition(async () => {
@@ -104,8 +108,8 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
         router.push(`/dashboard/weddings/${result.id}/editor?baru=1`)
       } else {
         setError(result.error ?? 'Gagal membuat undangan.')
-        // Kesalahan data (nama, slug, pelanggan) diperbaiki di langkah 1
-        if (result.error && !/template/i.test(result.error)) setStep(1)
+        // Kesalahan data (nama, slug, pelanggan) diperbaiki di langkah 1, template di langkah 2
+        if (result.error) setStep(/template/i.test(result.error) ? 2 : 1)
       }
     })
   }
@@ -117,10 +121,10 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
 
   return (
     <div className="space-y-6">
-      <WizardSteps current={step} onStep={() => setStep(1)} />
+      <WizardSteps current={step} onStep={(to) => goStep(to === 1 ? 1 : 2)} />
 
       {step === 1 && (
-        <form onSubmit={goTemplate} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <form onSubmit={(e) => { e.preventDefault(); goStep(2) }} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <Card className="space-y-6">
             <section className="space-y-3">
               <h2 className="text-base font-semibold text-slate-800">Jenis acara</h2>
@@ -198,17 +202,19 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
             <ol className="list-decimal space-y-2 pl-5">
               <li><strong className="text-slate-800">Data undangan</strong>: jenis acara, nama, dan alamat undangan.</li>
               <li><strong className="text-slate-800">Template</strong>: pilih desain sesuai jenis acara.</li>
+              <li><strong className="text-slate-800">Fitur</strong>: tambahkan {FEATURES.map((f) => f.name).join(' atau ')} bila perlu.</li>
               <li><strong className="text-slate-800">Desain</strong>: isi acara, teks, foto, warna, dan huruf dengan pratinjau langsung.</li>
-              <li><strong className="text-slate-800">Bayar & terbit</strong>: bayar sesuai harga template, lalu terbitkan dan bagikan.</li>
+              <li><strong className="text-slate-800">Bayar & terbit</strong>: bayar harga template dan fitur yang dipilih, lalu terbitkan dan bagikan.</li>
             </ol>
             <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs">Membuat dan mengedit undangan gratis. Pembayaran hanya saat akan diterbitkan.</p>
           </Card>
         </form>
       )}
 
-      {step === 2 && (
+      {step > 1 && (
         <div className="grid items-start gap-6 pb-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
-          <Card className="space-y-3">
+          {step === 3 && <FeaturePicker prices={featurePrices} value={features} onChange={setFeatures} />}
+          {step === 2 && <Card className="space-y-3">
             {kindTemplates.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" checked={showAllKinds} onChange={(e) => setShowAllKinds(e.target.checked)} className="h-4 w-4" />
@@ -216,7 +222,7 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
               </label>
             )}
             <TemplatePicker templates={shownTemplates} value={templateId} onChange={pickTemplate} />
-          </Card>
+          </Card>}
 
           <Card className="space-y-4 lg:sticky lg:top-20">
             <h2 className="text-base font-semibold text-slate-800">Ringkasan</h2>
@@ -235,17 +241,21 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Acara</dt><dd className="text-right font-medium text-slate-800">{kind.label}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Nama</dt><dd className="text-right font-medium text-slate-800">{secondName ? `${groomName} & ${secondName}` : groomName}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-500">Template</dt><dd className="text-right font-medium text-slate-800">{selected?.name ?? '—'}</dd></div>
-              <div className="flex justify-between gap-3 border-t pt-2"><dt className="text-slate-500">Harga</dt><dd className="text-right font-semibold text-slate-800">{selected ? formatPrice(selected.price) : '—'}</dd></div>
+              <div className="flex justify-between gap-3 border-t pt-2"><dt className="text-slate-500">Undangan digital</dt><dd className="text-right font-medium text-slate-800">{selected ? formatPrice(selected.price) : '—'}</dd></div>
+              {FEATURES.filter((f) => features.includes(f.key)).map((f) => (
+                <div key={f.key} className="flex justify-between gap-3"><dt className="text-slate-500">{f.name}</dt><dd className="text-right font-medium text-slate-800">{formatPrice(featurePrices[f.key])}</dd></div>
+              ))}
+              <div className="flex justify-between gap-3 border-t pt-2 text-base"><dt className="font-semibold text-slate-800">Total</dt><dd className="text-right font-semibold text-slate-800">{selected ? formatPrice(total) : '—'}</dd></div>
             </dl>
 
             {errorBox}
 
             <div className="flex flex-col gap-2">
-              <Button type="button" onClick={create} loading={isPending} disabled={!templateId} icon={<ArrowRight className="w-4 h-4" />}>
-                Buat & lanjut ke desain
+              <Button type="button" onClick={step === 2 ? () => goStep(3) : create} loading={isPending} disabled={!templateId} icon={<ArrowRight className="w-4 h-4" />}>
+                {step === 2 ? 'Lanjut: Pilih fitur' : 'Buat & lanjut ke desain'}
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setStep(1)} icon={<ArrowLeft className="w-4 h-4" />}>
-                Kembali ke data
+              <Button type="button" variant="ghost" onClick={() => goStep(step === 2 ? 1 : 2)} icon={<ArrowLeft className="w-4 h-4" />}>
+                {step === 2 ? 'Kembali ke data' : 'Kembali ke template'}
               </Button>
             </div>
           </Card>
@@ -255,9 +265,9 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
             <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden">
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-semibold text-slate-800">{selected.name}</p>
-                <p className="text-xs text-slate-500">{formatPrice(selected.price)}</p>
+                <p className="text-xs text-slate-500">{step === 3 && 'Total '}{formatPrice(total)}</p>
               </div>
-              <Button type="button" onClick={create} loading={isPending} icon={<ArrowRight className="w-4 h-4" />}>Buat</Button>
+              <Button type="button" onClick={step === 2 ? () => goStep(3) : create} loading={isPending} icon={<ArrowRight className="w-4 h-4" />}>{step === 2 ? 'Pilih fitur' : 'Buat'}</Button>
             </div>
           )}
         </div>

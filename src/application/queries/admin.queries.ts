@@ -98,6 +98,7 @@ export async function getAllWeddings() {
       customer: { select: { name: true, email: true } },
       template: { select: { name: true } },
       events: { select: { startTime: true, endTime: true } },
+      features: { select: { feature: true, price: true, paidAt: true } },
       _count: {
         select: { guests: true, rsvps: true }
       }

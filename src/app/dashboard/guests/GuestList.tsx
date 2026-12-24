@@ -12,6 +12,7 @@ import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { facebookShareUrl, INSTAGRAM_DM_URL, whatsappSendUrl } from '@/lib/guest-message'
 import type { GuestListItem } from '@/application/queries/guest.queries'
 import { deleteGuestAction, markGuestSentAction } from './_actions/guest.actions'
+import { copyText } from '@/lib/copy-text'
 
 const FacebookIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-4">
@@ -26,25 +27,6 @@ const InstagramIcon = () => (
     <circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none" />
   </svg>
 )
-
-/**
- * Menyalin saat itu juga, sebelum tab Facebook/Instagram terbuka. Clipboard API berjalan belakangan
- * dan ditolak browser bila halaman ini sudah kehilangan fokus, jadi hanya dipakai sebagai cadangan.
- */
-async function copyText(text: string): Promise<void> {
-  const active = document.activeElement as HTMLElement | null
-  const area = document.createElement('textarea')
-  area.value = text
-  area.readOnly = true
-  area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'
-  document.body.appendChild(area)
-  area.select()
-  area.setSelectionRange(0, text.length)
-  const copied = document.execCommand('copy')
-  area.remove()
-  active?.focus({ preventScroll: true })
-  if (!copied) await navigator.clipboard.writeText(text)
-}
 
 const shareClass = 'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:flex-none'
 

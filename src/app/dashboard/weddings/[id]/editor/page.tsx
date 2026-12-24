@@ -38,7 +38,7 @@ export default async function EditorPage({ params, searchParams }: PageProps) {
 
   return (
     <div className="space-y-4">
-      <WizardSteps current={3} weddingId={wedding.id} />
+      <WizardSteps current={4} weddingId={wedding.id} />
       {baru && (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
           Undangan berhasil dibuat. Sesuaikan isi, foto, warna, dan huruf di bawah, lalu simpan dan lanjut ke pembayaran.

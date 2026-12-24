@@ -6,6 +6,7 @@ import type { WeddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { activeUntil } from '@/lib/active-period'
 import { getOwnPrices, sellPrice } from '@/lib/reseller-price'
+import type { ChosenFeature } from '@/lib/features.shared'
 
 export interface WeddingListItem {
   id: string
@@ -22,8 +23,10 @@ export interface WeddingListItem {
   publishedAt: string | null
   /** Akhir masa aktif; null bila belum terbit atau gratis */
   activeUntil: string | null
+  /** Harga template; fitur tambahan dihitung terpisah */
   price: number
   paidAt: string | null
+  features: ChosenFeature[]
   /** Komisi reseller; 0 untuk pelanggan karena harga modal resellernya tidak boleh terlihat */
   commission: number
   createdAt: string
@@ -47,9 +50,12 @@ export interface WeddingDetail {
   gallery: unknown[]
   templateId: string
   template: { id: string; name: string }
+  /** Desain Filter Selfie; null = dimatikan */
+  selfieFilter: string | null
   hasCustomer: boolean
   price: number
   paidAt: string | null
+  features: ChosenFeature[]
   publishedAt: string | null
   /** Komisi reseller; 0 untuk pelanggan karena harga modal resellernya tidak boleh terlihat */
   commission: number
@@ -64,6 +70,8 @@ export interface WeddingDetail {
     note: string | null
   }>
 }
+
+const FEATURE_FIELDS = { feature: true, price: true, paidAt: true } as const
 
 /** Semua undangan untuk kotak pilihan, tanpa batas jumlah supaya undangan yang sedang dibuka selalu ada di daftar */
 export async function getWeddingOptions(scope: WeddingScope): Promise<{ id: string; label: string }[]> {
@@ -103,6 +111,7 @@ export async function getWeddingsByReseller(
         template: { select: { name: true, previewImage: true } },
         customer: { select: { name: true } },
         events: { select: { startTime: true, endTime: true } },
+        features: { select: FEATURE_FIELDS },
         _count: { select: { events: true, guests: true } },
       },
     }),
@@ -126,6 +135,7 @@ export async function getWeddingsByReseller(
       activeUntil: activeUntil(w)?.toISOString() ?? null,
       price: w.price,
       paidAt: w.paidAt?.toISOString() ?? null,
+      features: w.features,
       commission: scope.customerId ? 0 : w.commission,
       createdAt: w.createdAt.toISOString(),
       updatedAt: w.updatedAt.toISOString(),
@@ -141,6 +151,7 @@ export async function getWeddingById(scope: WeddingScope, weddingId: string): Pr
     include: {
       template: { select: { id: true, name: true } },
       events: { orderBy: { startTime: 'asc' } },
+      features: { select: FEATURE_FIELDS },
     },
   })
   if (!w) return null
@@ -162,10 +173,12 @@ export async function getWeddingById(scope: WeddingScope, weddingId: string): Pr
     gallery: Array.isArray(w.gallery) ? w.gallery : [],
     templateId: w.templateId,
     template: w.template,
+    selfieFilter: w.selfieFilter,
     hasCustomer: Boolean(w.customerId),
     commission: scope.customerId ? 0 : w.commission,
     price: w.price,
     paidAt: w.paidAt?.toISOString() ?? null,
+    features: w.features,
     publishedAt: w.publishedAt?.toISOString() ?? null,
     events: w.events.map((e: any) => ({
       id: e.id,

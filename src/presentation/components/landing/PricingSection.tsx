@@ -1,13 +1,15 @@
 import { Check } from 'lucide-react'
 import Link from 'next/link'
 import { getPublicTemplates } from '@/application/queries/catalog.queries'
+import { getFeaturePrices } from '@/lib/features'
+import { FEATURES, formatPrice } from '@/lib/features.shared'
 import { LatticePattern } from './Patterns'
 
 const formatRp = (n: number) => `Rp ${n.toLocaleString('id-ID')}`
 
 const included = [
   'Tamu tanpa batas dengan tautan bernama',
-  'RSVP online dan buku tamu QR',
+  'RSVP online dan ucapan tamu',
   'Galeri foto, musik, dan peta lokasi',
   'Edit undangan kapan saja, termasuk setelah terbit',
   'Aktif minimal 6 bulan sejak dipublikasikan',
@@ -16,12 +18,13 @@ const included = [
 // Urutan pembayaran memang berurutan, jadi pakai nomor
 const steps = [
   { title: 'Buat dan edit gratis', description: 'Pilih template, isi data mempelai dan acara, lalu lihat hasilnya.' },
-  { title: 'Bayar saat siap terbit', description: 'Harga sesuai template yang dipilih, sekali bayar per undangan.' },
+  { title: 'Tambah fitur bila perlu', description: 'QR Check-in untuk buku tamu, Filter Selfie untuk Story para tamu. Bisa juga ditambah setelah terbit.' },
+  { title: 'Bayar saat siap terbit', description: 'Harga template ditambah fitur yang dipilih, sekali bayar per undangan.' },
   { title: 'Terbitkan dan bagikan', description: 'Setelah pembayaran dikonfirmasi, undangan bisa diterbitkan dan dikirim ke tamu.' },
 ]
 
 export async function PricingSection() {
-  const templates = await getPublicTemplates()
+  const [templates, featurePrices] = await Promise.all([getPublicTemplates(), getFeaturePrices()])
   const prices = templates.map((t) => t.price)
   const paid = prices.filter((p) => p > 0)
   const hasFree = prices.some((p) => p === 0)
@@ -57,6 +60,12 @@ export async function PricingSection() {
                 </li>
               ))}
             </ul>
+            <dl className="mt-8 space-y-2 border-t border-white/15 pt-6">
+              <dt className="text-sm text-[#E0C27A]">Fitur tambahan per undangan</dt>
+              {FEATURES.map((f) => (
+                <dd key={f.key} className="flex justify-between gap-4 text-[#F6EBC8]"><span>{f.name}</span><span className="shrink-0 font-semibold text-white">{formatPrice(featurePrices[f.key])}</span></dd>
+              ))}
+            </dl>
             <Link
               href="/register"
               className="mt-10 block rounded-full bg-[#E2B21C] py-3 text-center font-semibold text-[#24170A] transition-colors hover:bg-[#EEC63A]"

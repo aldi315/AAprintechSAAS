@@ -4,6 +4,8 @@
  * Rekening tujuan disimpan Super Admin di SiteSetting (JSON). Bukti transfer disimpan
  * sebagai baris Payment dengan provider 'transfer' — tidak perlu migrasi database.
  */
+import type { BillItems } from '@/lib/features.shared'
+
 export type BankAccount = { bank: string; number: string; holder: string }
 
 export const BANK_ACCOUNTS_KEY = 'payment.bankAccounts'
@@ -18,6 +20,8 @@ export type TransferPayload = {
   weddingId: string
   /** Kosong pada bukti lama = transfer bank */
   method?: ManualMethod
+  /** Yang dibayar; kosong pada bukti lama = undangannya saja */
+  items?: BillItems
   proofUrl: string
   senderName: string
   senderBank: string

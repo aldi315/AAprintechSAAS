@@ -20,6 +20,7 @@ import {
 import { logWeddingActivity } from '@/lib/activity'
 import { midtransModeFor } from '@/lib/payment-methods'
 import { rupiah } from '@/lib/telegram'
+import { billOf, featureName } from '@/lib/features.shared'
 
 type Result<T> = ({ success: true } & T) | { success: false; error: string }
 
@@ -30,6 +31,7 @@ async function findPayableWedding(weddingId: string) {
     select: {
       id: true, resellerId: true, slug: true, brideName: true, groomName: true, price: true, paidAt: true,
       template: { select: { name: true } },
+      features: { select: { feature: true, price: true, paidAt: true } },
     },
   })
   return wedding
@@ -41,19 +43,20 @@ export async function createPaymentAction(weddingId: string): Promise<Result<{ t
 
   const wedding = await findPayableWedding(weddingId)
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
-  if (wedding.paidAt) return { success: false, error: 'Undangan ini sudah lunas.' }
-  if (!(wedding.price > 0)) return { success: false, error: 'Undangan ini gratis, tidak perlu pembayaran.' }
+  const { due, ...items } = billOf(wedding)
+  if (due <= 0) return { success: false, error: wedding.paidAt ? 'Undangan ini sudah lunas.' : 'Undangan ini gratis, tidak perlu pembayaran.' }
 
   const session = await getServerSession(authOptions)
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? process.env.NEXTAUTH_URL ?? 'http://localhost:3000').replace(/\/$/, '')
   const orderId = weddingOrderId(wedding.id)
-  const amount = Math.round(wedding.price)
 
   try {
     const snap = await createSnapTransaction({
       orderId,
-      amount,
-      itemName: `Undangan ${wedding.template?.name ?? ''} - ${joinNames(wedding.groomName, wedding.brideName)}`,
+      items: [
+        ...(items.base > 0 ? [{ name: `Undangan ${wedding.template?.name ?? ''} - ${joinNames(wedding.groomName, wedding.brideName)}`, price: items.base }] : []),
+        ...Object.entries(items.features).map(([key, price]) => ({ name: featureName(key), price })),
+      ],
       customer: { name: session?.user?.name, email: session?.user?.email },
       finishUrl: `${appUrl}/dashboard/weddings/${wedding.id}/bayar`,
     }, mode)
@@ -63,13 +66,13 @@ export async function createPaymentAction(weddingId: string): Promise<Result<{ t
         resellerId: wedding.resellerId,
         provider: MIDTRANS_PROVIDER[mode],
         externalId: orderId,
-        amount,
+        amount: due,
         status: 'PENDING',
-        payload: { weddingId: wedding.id, snapToken: snap.token, redirectUrl: snap.redirect_url },
+        payload: { weddingId: wedding.id, items, snapToken: snap.token, redirectUrl: snap.redirect_url },
       },
     })
 
-    await logWeddingActivity('payment.started', wedding.id, rupiah(amount))
+    await logWeddingActivity('payment.started', wedding.id, rupiah(due))
     return { success: true, token: snap.token, orderId, redirectUrl: snap.redirect_url }
   } catch (e) {
     console.error('[midtrans] create transaction failed', e)
@@ -96,7 +99,8 @@ export async function checkPaymentAction(orderId: string): Promise<Result<{ stat
   const result = await applyTransactionStatus(status)
   revalidatePath('/dashboard/weddings')
   revalidatePath(`/dashboard/weddings/${wedding.id}`)
-  if (result === 'PAID' && !(await findPayableWedding(wedding.id))?.paidAt) {
+  const latest = result === 'PAID' ? await findPayableWedding(wedding.id) : null
+  if (latest && latest.price > 0 && !latest.paidAt) {
     return { success: false, error: 'Pembayaran diterima, tetapi nominalnya kurang dari harga undangan sekarang. Hubungi admin AA Printech untuk menyelesaikannya.' }
   }
   return { success: true, status: result }

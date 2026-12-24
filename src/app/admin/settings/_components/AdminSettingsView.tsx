@@ -11,6 +11,8 @@ import { ContactsSettings } from './ContactsSettings'
 import type { WhatsappContact } from '@/lib/contacts.shared'
 import { PaymentMethodsSettings, type PaymentMethodsState } from './PaymentMethodsSettings'
 import { QrisSettings } from './QrisSettings'
+import { FeaturePriceSettings } from './FeaturePriceSettings'
+import type { FeaturePrices } from '@/lib/features.shared'
 import { TelegramSettings } from './TelegramSettings'
 import type { QrisSetting } from '@/lib/qris'
 import type { TelegramChat } from '@/lib/telegram'
@@ -41,12 +43,13 @@ interface AdminSettingsViewProps {
   bankAccounts: BankAccount[]
   maintenanceMode: boolean
   contacts: WhatsappContact[]
+  featurePrices: FeaturePrices
   qris: QrisSetting
   paymentMethods: PaymentMethodsState
   telegram: { configured: boolean; chat: TelegramChat | null }
 }
 
-export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode, contacts, qris, paymentMethods, telegram }: AdminSettingsViewProps) {
+export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode, contacts, featurePrices, qris, paymentMethods, telegram }: AdminSettingsViewProps) {
   const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
@@ -122,6 +125,8 @@ export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccount
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
+          <FeaturePriceSettings initial={featurePrices} />
+
           <DashboardThemeSettings current={theme} />
 
           <BrandingSettings />

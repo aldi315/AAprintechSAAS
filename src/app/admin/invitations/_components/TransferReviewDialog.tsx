@@ -65,7 +65,7 @@ export function TransferReviewDialog({ transfer, weddingName, price, onClose }: 
             <div><dt className="text-xs text-muted-foreground">Nominal tagihan</dt><dd className="font-semibold text-foreground">{rupiah(price)}</dd></div>
             {mismatch && (
               <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-300">
-                Harga undangan berubah sejak bukti dikirim ({rupiah(transfer.amount)}). Cocokkan dengan nominal di bukti.
+                Tagihannya berubah sejak bukti dikirim ({rupiah(transfer.amount)}). Cocokkan dengan nominal di bukti.
               </p>
             )}
             <div><dt className="text-xs text-muted-foreground">Cara bayar</dt><dd className="text-foreground">{transfer.method === 'qris' ? 'QRIS' : 'Transfer bank'}</dd></div>
@@ -80,7 +80,7 @@ export function TransferReviewDialog({ transfer, weddingName, price, onClose }: 
           </dl>
         </div>
 
-        <p className="text-xs text-muted-foreground">{transfer.method === 'qris' ? 'Cek riwayat transaksi QRIS (aplikasi DANA) Anda dulu:' : 'Cek mutasi rekening Anda dulu:'} pastikan dana {rupiah(price)} benar-benar sudah masuk sebelum mengonfirmasi.</p>
+        <p className="text-xs text-muted-foreground">{transfer.method === 'qris' ? 'Cek riwayat transaksi QRIS (aplikasi DANA) Anda dulu:' : 'Cek mutasi rekening Anda dulu:'} pastikan dana {rupiah(transfer.amount)} benar-benar sudah masuk sebelum mengonfirmasi.</p>
 
         {rejecting ? (
           <div className="space-y-2">

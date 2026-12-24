@@ -4,6 +4,7 @@ import { siteUrl } from '@/lib/site-url'
 import { templatePreviewPath } from '@/lib/template-slug'
 import { isLocked } from '@/core/entities/subscription.entity'
 import { isReservedSlug } from '@/lib/reseller-store'
+import { STORY_FILTERS } from '@/lib/story-filters'
 
 // Template dan reseller dibaca dari database (tidak tersedia saat build)
 export const dynamic = 'force-dynamic'
@@ -22,12 +23,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${base}/undangan-cetak`, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${base}/filter-selfie`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${base}/form`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/register`, changeFrequency: 'yearly', priority: 0.5 },
     { url: `${base}/syarat-ketentuan`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${base}/kebijakan-privasi`, changeFrequency: 'yearly', priority: 0.2 },
     ...stores.map((r) => ({ url: `${base}/${r.slug}`, changeFrequency: 'weekly' as const, priority: 0.7 })),
     ...prints.map((p) => ({ url: `${base}/undangan-cetak/${p.slug}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
+    ...STORY_FILTERS.map((f) => ({ url: `${base}/filter-selfie/${f.slug}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
     ...previews.map((path) => ({ url: `${base}${path}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
   ]
 }

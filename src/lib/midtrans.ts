@@ -15,6 +15,8 @@
  */
 import { createHash } from 'crypto'
 import { settleCommission } from '@/lib/commission'
+import { settleBill, unsettleBill } from '@/lib/features'
+import type { BillItems } from '@/lib/features.shared'
 import { prisma } from '@/lib/prisma'
 import { joinNames } from '@/lib/event-kinds'
 import { notifyAdmin, rupiah } from '@/lib/telegram'
@@ -54,8 +56,8 @@ export const weddingIdFromOrder = (orderId: string) => (orderId.startsWith('WED-
 
 export interface SnapTransactionInput {
   orderId: string
-  amount: number
-  itemName: string
+  /** Rincian tagihan; jumlahnya menjadi nominal transaksi */
+  items: { name: string; price: number }[]
   customer: { name?: string | null; email?: string | null }
   finishUrl: string
 }
@@ -65,8 +67,8 @@ export async function createSnapTransaction(input: SnapTransactionInput, mode: M
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: authHeader(mode) },
     body: JSON.stringify({
-      transaction_details: { order_id: input.orderId, gross_amount: input.amount },
-      item_details: [{ id: input.orderId.slice(0, 50), price: input.amount, quantity: 1, name: input.itemName.slice(0, 50) }],
+      transaction_details: { order_id: input.orderId, gross_amount: input.items.reduce((sum, i) => sum + i.price, 0) },
+      item_details: input.items.map((i, n) => ({ id: `${input.orderId.slice(0, 46)}-${n + 1}`, price: i.price, quantity: 1, name: i.name.slice(0, 50) })),
       customer_details: {
         first_name: input.customer.name ?? undefined,
         email: input.customer.email ?? undefined,
@@ -177,21 +179,17 @@ export async function applyTransactionStatus(n: MidtransStatus): Promise<Payment
   const weddingId = (payment.payload?.weddingId as string | undefined) ?? weddingIdFromOrder(n.order_id)
   // Uang uji coba tidak boleh menambah atau menarik saldo komisi reseller
   const realMoney = payment.provider === MIDTRANS_PROVIDER.production
+  const items = payment.payload?.items as BillItems | undefined
   if (weddingId) {
     if (next === 'PAID') {
-      // Lunas hanya bila nominalnya menutup harga undangan sekarang: transaksi lama bisa
-      // dibayar setelah pindah ke template yang lebih mahal. Sisanya dikonfirmasi admin.
       await prisma.$transaction(async (tx) => {
-        await tx.wedding.updateMany({
-          where: { id: weddingId, paidAt: null, price: { lte: Math.round(Number(payment.amount)) } },
-          data: { paidAt: new Date() },
-        })
+        await settleBill(tx, weddingId, Math.round(Number(payment.amount)), items)
         if (realMoney) await settleCommission(tx, weddingId)
       })
     } else if (next === 'REFUNDED') {
       await prisma.$transaction(async (tx) => {
-        await tx.wedding.updateMany({ where: { id: weddingId }, data: { paidAt: null } })
-        if (realMoney) await settleCommission(tx, weddingId, true)
+        const baseRefunded = await unsettleBill(tx, weddingId, items)
+        if (realMoney && baseRefunded) await settleCommission(tx, weddingId, true)
       })
     }
     if (changed && (next === 'PAID' || next === 'REFUNDED')) {
@@ -205,7 +203,7 @@ export async function applyTransactionStatus(n: MidtransStatus): Promise<Payment
         `Nominal: ${rupiah(Number(payment.amount))}`,
         `Transaksi: ${n.order_id}`,
         test && `🧪 ${test}`,
-        next === 'PAID' && wedding && !wedding.paidAt && '⚠️ Nominal kurang dari harga undangan sekarang, belum ditandai lunas.',
+        next === 'PAID' && wedding && !wedding.paidAt && (!items || items.base > 0) && '⚠️ Nominal kurang dari harga undangan sekarang, belum ditandai lunas.',
       ], '/admin/invitations')
     }
   }
