@@ -8,7 +8,7 @@ export default async function AdminActivityPage() {
   const formatDate = (date: Date) => {
     return new Date(date).toLocaleString('id-ID', {
       day: 'numeric', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', second: '2-digit'
+      hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta'
     })
   }
 
@@ -35,7 +35,7 @@ export default async function AdminActivityPage() {
             {logs.map((log: any) => (
               <TableRow key={log.id}>
                 <TableCell className="font-mono text-xs text-muted-foreground">{formatDate(log.createdAt)}</TableCell>
-                <TableCell className="font-medium">{log.tenant.businessName}</TableCell>
+                <TableCell className="font-medium">{log.reseller?.businessName ?? '-'}</TableCell>
                 <TableCell>
                   <Badge variant="secondary" className="font-mono text-[10px]">
                     {log.action}

@@ -22,7 +22,7 @@ export function GuestRSVPView({ details, guests, rsvps }: { details: any, guests
           <div>
             <h1 className="text-2xl font-bold text-slate-800">Tamu & RSVP: {joinNames(details.brideName, details.groomName)}</h1>
             <p className="text-slate-500 mt-1 flex items-center gap-2">
-              <span>{details.tenant?.businessName}</span>
+              <span>{details.reseller?.businessName}</span>
               <span className="w-1 h-1 rounded-full bg-slate-300"></span>
               <Link href={invitationPath(details.slug)} target="_blank" className="text-indigo-600 hover:underline flex items-center gap-1">
                 /{details.slug} <ExternalLink className="w-3 h-3" />

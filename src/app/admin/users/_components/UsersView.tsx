@@ -33,9 +33,10 @@ export function UsersView({ users, resellerTenants }: { users: any[]; resellerTe
   }
 
   const handleDelete = (id: string, name: string) => {
+    const business = users.find((u) => u.id === id)?.ownedResellers?.[0]?.businessName
     showAlert(
       'Konfirmasi Hapus',
-      `Apakah Anda yakin ingin menghapus pengguna "${name}"?`,
+      `Apakah Anda yakin ingin menghapus pengguna "${name}"${business ? ` beserta toko "${business}"` : ''}? Tindakan ini tidak bisa dibatalkan.`,
       'confirm',
       async () => {
         const res = await deleteUser(id)

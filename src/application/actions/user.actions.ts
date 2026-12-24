@@ -129,16 +129,35 @@ export async function updateUser(id: string, data: {
 export async function deleteUser(id: string) {
   await requireSuperAdmin()
   try {
-    await prisma.user.delete({
-      where: { id }
+    const blocked = await prisma.$transaction(async (tx) => {
+      const owner = await tx.user.findFirst({ where: { id }, select: { role: true } })
+      // Toko yang sudah ditandai terhapus tetap mengunci akun, jadi ikut dihitung
+      const tenants = await tx.reseller.findMany({
+        where: { ownerId: id, deletedAt: undefined },
+        select: { id: true, _count: { select: { weddings: true, customers: true, payments: true, media: true } } },
+      })
+      if (tenants.length) {
+        if (owner?.role === 'SUPER_ADMIN') return 'Akun pemilik AA Printech tidak bisa dihapus.'
+        // Menghapus toko ikut menghapus isinya, jadi hanya toko kosong yang boleh
+        const sum = (k: keyof (typeof tenants)[number]['_count']) => tenants.reduce((n, t) => n + t._count[k], 0)
+        const left = [
+          [sum('weddings'), 'undangan'], [sum('customers'), 'pelanggan'], [sum('payments'), 'transaksi'], [sum('media'), 'media'],
+        ].filter(([n]) => n).map(([n, label]) => `${n} ${label}`)
+        if (left.length) return `Reseller ini masih punya ${left.join(', ')}. Agar datanya tidak hilang, ubah statusnya menjadi Nonaktif di menu Reseller.`
+        await tx.reseller.deleteMany({ where: { id: { in: tenants.map((t) => t.id) } } })
+      }
+      await tx.user.delete({ where: { id } })
+      return null
     })
-    
+    if (blocked) return { success: false, error: blocked }
+
     revalidatePath('/admin/users')
+    revalidatePath('/admin/resellers')
     return { success: true }
   } catch (error: any) {
     console.error('Error deleting user:', error)
     if (error.code === 'P2003') {
-      return { success: false, error: 'Gagal menghapus: User ini memiliki Reseller yang masih aktif.' }
+      return { success: false, error: 'Pengguna ini masih terhubung dengan data lain. Muat ulang halaman, lalu coba lagi.' }
     }
     return { success: false, error: error.message || 'Failed to delete user' }
   }

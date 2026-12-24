@@ -17,7 +17,7 @@ export default async function AdminRevenuePage() {
   const formatDate = (date: Date) => {
     return new Date(date).toLocaleString('id-ID', {
       day: 'numeric', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit'
+      hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'
     })
   }
 
@@ -52,8 +52,8 @@ export default async function AdminRevenuePage() {
                   <TableCell className="pl-6 font-mono text-xs text-muted-foreground">{payment.externalId}</TableCell>
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-medium text-foreground">{payment.tenant.businessName}</span>
-                      <span className="text-xs text-muted-foreground">{payment.tenant.owner.email}</span>
+                      <span className="font-medium text-foreground">{payment.reseller?.businessName ?? '-'}</span>
+                      <span className="text-xs text-muted-foreground">{payment.reseller?.owner?.email}</span>
                     </div>
                   </TableCell>
                   <TableCell>

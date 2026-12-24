@@ -19,6 +19,7 @@ vi.mock('@/lib/reseller-guard', () => ({
 import { saveBankAccountsAction } from '@/app/admin/settings/_actions/bank.actions'
 import { switchTemplateAction } from '@/app/dashboard/weddings/_actions/schema.actions'
 import { submitRsvpAction } from '@/app/invitation/[slug]/_actions/submit-rsvp.action'
+import { deleteUser } from '@/application/actions/user.actions'
 import { reviewTransferAction } from '@/application/actions/transfer-review.actions'
 import { POST as midtransWebhook } from '@/app/api/payments/midtrans/route'
 import { checkPaymentAction } from '@/app/dashboard/weddings/[id]/bayar/_actions/payment.actions'
@@ -172,6 +173,42 @@ describe('nominal pembayaran', () => {
     await setWedding({ price: 50_000 })
     expect((await reviewTransferAction(payment.id, true)).success).toBe(true)
     expect((await wedding()).paidAt).not.toBeNull()
+  })
+})
+
+describe('hapus pengguna', () => {
+  const exists = async (id: string) => (await db.user.count({ where: { id } })) === 1
+  const tenantOf = (ownerId: string) => db.reseller.count({ where: { ownerId } })
+
+  it('reseller dengan toko kosong terhapus beserta tokonya', async () => {
+    const r = await createTestReseller(`${SLUG}-kosong`)
+    expect(await deleteUser(r.userId)).toEqual({ success: true })
+    expect(await exists(r.userId)).toBe(false)
+    expect(await tenantOf(r.userId)).toBe(0)
+  })
+
+  it('reseller yang masih punya data ditolak dan datanya utuh', async () => {
+    const r = await createTestReseller(`${SLUG}-berisi`)
+    const w = await createTestWedding(r.resellerId, cheap, `${SLUG}-berisi`)
+    await db.payment.create({ data: { resellerId: r.resellerId, provider: 'midtrans', externalId: `X-${SLUG}`, amount: 1, payload: {} } })
+    const res = await deleteUser(r.userId)
+    expect(res.success).toBe(false)
+    expect(res.error).toContain('1 undangan, 1 transaksi')
+    expect(await exists(r.userId)).toBe(true)
+    expect(await db.wedding.count({ where: { id: w.id } })).toBe(1)
+
+    // Undangan yang baru ditandai terhapus tetap melindungi tokonya
+    await db.payment.deleteMany({ where: { resellerId: r.resellerId } })
+    await db.wedding.update({ where: { id: w.id }, data: { deletedAt: new Date() } })
+    expect((await deleteUser(r.userId)).error).toContain('1 undangan')
+    await db.wedding.deleteMany({ where: { id: w.id } })
+  })
+
+  it('pemilik toko utama tidak bisa dihapus', async () => {
+    const r = await createTestReseller(`${SLUG}-admin`)
+    await db.user.update({ where: { id: r.userId }, data: { role: 'SUPER_ADMIN' } })
+    expect((await deleteUser(r.userId)).success).toBe(false)
+    expect(await exists(r.userId)).toBe(true)
   })
 })
 
