@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
     },
     proxyClientMaxBodySize: "16mb",
   },
+  // Font untuk PDF dibaca saat berjalan, jadi harus ikut ke hasil build
+  outputFileTracingIncludes: {
+    "/dashboard/rsvp/export": ["src/assets/fonts/*.ttf"],
+  },
   images: {
     remotePatterns: [
       // Demo & development — Unsplash

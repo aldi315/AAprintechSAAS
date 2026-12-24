@@ -68,8 +68,8 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
         data: {
           weddingId,
           guestName,
-          // Form mengirim '' bila tamu membuka tautan umum; kode harus unik, jadi selalu dibuatkan
-          guestCode: guestCode || randomBytes(5).toString('hex').toUpperCase(),
+          // Selalu dibuatkan: kode dari alamat yang tidak ada di daftar tidak boleh menjadi QR tamu yang sah
+          guestCode: randomBytes(5).toString('hex').toUpperCase(),
           attendanceStatus: attendance,
         },
       })

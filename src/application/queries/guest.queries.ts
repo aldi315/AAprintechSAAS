@@ -31,6 +31,7 @@ export interface RsvpListItem {
   message: string
   weddingTitle: string
   weddingSlug: string
+  timezone: string
   createdAt: string
   updatedAt: string
 }
@@ -140,7 +141,7 @@ export async function getRsvpsByReseller(
       orderBy: { createdAt: 'desc' },
       include: {
         guest: { select: { guestName: true } },
-        wedding: { select: { slug: true, brideName: true, groomName: true } },
+        wedding: { select: { slug: true, timezone: true, brideName: true, groomName: true } },
       },
     }),
     prisma.rSVP.count({ where }),
@@ -167,8 +168,9 @@ export async function getRsvpsByReseller(
       attendance: r.attendance,
       totalGuest: r.totalGuest,
       message: r.message ?? '',
-      weddingTitle: `${r.wedding?.brideName ?? ''} & ${r.wedding?.groomName ?? ''}`,
+      weddingTitle: joinNames(r.wedding?.groomName, r.wedding?.brideName),
       weddingSlug: r.wedding?.slug ?? '',
+      timezone: r.wedding?.timezone ?? 'Asia/Jakarta',
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
     })),

@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar'
 import { BackofficeTopbar } from '@/presentation/backoffice/BackofficeTopbar'
 import { Sidebar as DashboardSidebar } from './Sidebar'
+import type { WhatsappContact } from '@/lib/contacts.shared'
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -11,13 +12,14 @@ interface DashboardLayoutProps {
   resellerName?: string
   role?: string
   roleLabel?: string
+  contacts?: WhatsappContact[]
 }
 
-export function DashboardLayout({ children, userName, userEmail, resellerName, role, roleLabel }: DashboardLayoutProps) {
+export function DashboardLayout({ children, userName, userEmail, resellerName, role, roleLabel, contacts }: DashboardLayoutProps) {
   const isCustomer = role === 'MEMBER'
   return (
     <SidebarProvider>
-      <DashboardSidebar role={role} roleLabel={roleLabel} />
+      <DashboardSidebar role={role} roleLabel={roleLabel} contacts={contacts} />
 
       <SidebarInset className="min-w-0 bg-background">
         <BackofficeTopbar
@@ -27,8 +29,7 @@ export function DashboardLayout({ children, userName, userEmail, resellerName, r
           settingsHref={isCustomer ? undefined : '/dashboard/settings'}
           action={{ label: 'Buat undangan', href: '/dashboard/weddings/new', icon: Plus }}
         />
-        {/* Ruang bawah: tombol Hubungi admin tidak menutupi isi terakhir */}
-        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 pb-24 pt-6 lg:px-6">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 pb-10 pt-6 lg:px-6">
           {children}
         </div>
       </SidebarInset>

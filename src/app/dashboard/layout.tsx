@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/infrastructure/auth/authOptions'
 import { DashboardLayout } from '@/presentation/dashboard/layouts/DashboardLayout'
 import { BackofficeTheme } from '@/presentation/backoffice/BackofficeTheme'
-import { ContactAdmin } from '@/presentation/components/ContactAdmin'
+import { getContacts } from '@/lib/contacts'
 import { getDashboardTheme } from '@/lib/dashboard-theme'
 
 export default async function DashboardRootLayout({ children }: { children: React.ReactNode }) {
@@ -17,7 +17,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     select: { businessName: true },
   })
 
-  const theme = await getDashboardTheme()
+  const [theme, contacts] = await Promise.all([getDashboardTheme(), ctx.role === 'SUPER_ADMIN' ? [] : getContacts()])
 
   return (
     <>
@@ -28,10 +28,10 @@ export default async function DashboardRootLayout({ children }: { children: Reac
         resellerName={reseller?.businessName ?? undefined}
         role={ctx.role}
         roleLabel={ctx.role === 'MEMBER' ? 'Pelanggan' : ctx.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Reseller'}
+        contacts={contacts}
       >
         {children}
       </DashboardLayout>
-      {ctx.role !== 'SUPER_ADMIN' && <ContactAdmin />}
     </>
   )
 }

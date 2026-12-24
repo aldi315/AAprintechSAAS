@@ -10,6 +10,9 @@ import { ownPhoto, sharePhotoUrl } from '@/lib/share-image'
 import { siteUrl } from '@/lib/site-url'
 import { invitationPath } from '@/lib/wedding-meta'
 import { getPublicWishes } from '@/application/queries/wishes.queries'
+import { guestForQr } from '@/application/queries/check-in.queries'
+import { GuestQr } from '@/presentation/components/GuestQr'
+import { QrCode } from 'lucide-react'
 
 /** Draft hanya untuk admin, reseller pengelolanya, dan pelanggan pemiliknya. */
 function canSeeDraft(user: Session['user'] | undefined, wedding: { resellerId: string; customerId: string | null }): boolean {
@@ -116,7 +119,11 @@ export default async function InvitationPage({ params, searchParams }: PageProps
 
   // Map DB entity → Renderer DTO
   const dto = InvitationRenderMapper.toDTO(wedding)
-  dto.wishes = await getPublicWishes(wedding.id)
+  const [wishes, qrGuest] = await Promise.all([
+    getPublicWishes(wedding.id),
+    wedding.status === 'PUBLISHED' && !editing ? guestForQr(wedding.id, guestCode) : null,
+  ])
+  dto.wishes = wishes
 
   const draftLabel = wedding.status === 'DRAFT' && (
     // Di tengah layar & tembus pandang: jelas terlihat, isi undangan tetap terbaca dan bisa diklik
@@ -137,6 +144,16 @@ export default async function InvitationPage({ params, searchParams }: PageProps
             guestName={guestName}
             guestCode={guestCode}
           />
+          {/* Di bawah sampul (z-9999), jadi baru terlihat setelah undangan dibuka */}
+          {qrGuest && (
+            <GuestQr
+              name={qrGuest.name}
+              code={qrGuest.code}
+              className="fixed left-3 bottom-32 z-40 inline-flex h-11 items-center gap-2 rounded-full border border-white/40 bg-[#24170A] px-4 font-sans text-sm font-semibold text-white shadow-lg print:hidden"
+            >
+              <QrCode className="size-5" /> QR Saya
+            </GuestQr>
+          )}
         </>
       )}
     </main>

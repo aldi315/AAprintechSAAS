@@ -4,8 +4,9 @@
  */
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Copy, Link2, MessageCircle, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Check, Copy, Link2, MessageCircle, QrCode, Trash2 } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { GuestQr } from '@/presentation/components/GuestQr'
 import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { facebookShareUrl, INSTAGRAM_DM_URL, whatsappSendUrl } from '@/lib/guest-message'
@@ -76,7 +77,7 @@ function GuestRow({ guest, no, showSlug }: { guest: GuestListItem; no: number; s
       }))
 
   return (
-    <li className={`flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between ${sent ? 'bg-muted/40' : ''}`}>
+    <li className={`flex flex-col gap-3 p-4 2xl:flex-row 2xl:items-center 2xl:justify-between ${sent ? 'bg-muted/40' : ''}`}>
       <div className="flex min-w-0 items-start gap-3">
         <span className="w-6 shrink-0 pt-0.5 text-right text-xs text-muted-foreground tabular-nums">{no}</span>
         <div className="min-w-0 space-y-1">
@@ -93,7 +94,7 @@ function GuestRow({ guest, no, showSlug }: { guest: GuestListItem; no: number; s
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pl-9 lg:shrink-0 lg:pl-0">
+      <div className="flex flex-wrap items-center gap-2 pl-9 2xl:shrink-0 2xl:pl-0">
         {guest.canSend && (
           <>
             <a href={whatsappSendUrl(guest.message)} target="_blank" rel="noopener noreferrer" onClick={() => mark(true)} className={`${shareClass} bg-[#128C4A]`}>
@@ -114,6 +115,9 @@ function GuestRow({ guest, no, showSlug }: { guest: GuestListItem; no: number; s
         <Button variant="outline" size="sm" onClick={() => copy('text')}>
           {copied === 'text' ? <Check /> : <Copy />} {copied === 'text' ? 'Tersalin' : 'Salin teks'}
         </Button>
+        <GuestQr name={guest.guestName} code={guest.guestCode} canDownload className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          <QrCode /> QR
+        </GuestQr>
         <Button variant="ghost" size="sm" onClick={remove} disabled={isPending} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
           <Trash2 /> Hapus
         </Button>

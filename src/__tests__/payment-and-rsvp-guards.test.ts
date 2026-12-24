@@ -256,6 +256,7 @@ describe('batas kiriman RSVP', () => {
       expect(await submitRsvpAction({ weddingId, guestName: attendance, attendance, totalGuest: 1 })).toEqual({ success: true })
       const { items, stats } = await getRsvpsByReseller({ id: weddingId } as any, attendance)
       expect(items.map((r) => r.guestName)).toEqual([attendance])
+      expect((await getRsvpsByReseller({ id: weddingId } as any, 'ALL', 1, 20, attendance.toLowerCase())).items.map((r) => r.guestName)).toContain(attendance)
       if (attendance === 'MAYBE') expect(stats).toMatchObject({ total: 3, attending: 1, notAttending: 1, maybe: 1 })
     }
   })

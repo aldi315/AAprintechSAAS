@@ -17,6 +17,8 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
+import type { WhatsappContact } from '@/lib/contacts.shared'
+import { SidebarContacts } from './SidebarContacts'
 
 export type NavGroup = {
   /** Tanpa label: item tampil paling atas tanpa judul grup */
@@ -33,6 +35,8 @@ interface Props {
   statusCard?: React.ReactNode
   /** Kalimat pendek di kaki sidebar */
   footerNote?: string
+  /** Tombol WhatsApp admin di bawah kalimat kaki sidebar */
+  contacts?: WhatsappContact[]
 }
 
 const itemClass = cn(
@@ -51,7 +55,7 @@ const itemClass = cn(
  * Sidebar gelap untuk area admin & dashboard pengguna.
  * Warna diambil dari token --sidebar-* (cokelat espresso + emas).
  */
-export function BackofficeSidebar({ groups, rootHref, badge, statusCard, footerNote }: Props) {
+export function BackofficeSidebar({ groups, rootHref, badge, statusCard, footerNote, contacts = [] }: Props) {
   const pathname = usePathname()
   const { logoUrl } = useBranding()
   const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar()
@@ -133,17 +137,20 @@ export function BackofficeSidebar({ groups, rootHref, badge, statusCard, footerN
         </SidebarGroup>
 
         {/* Ikut ter-scroll agar tidak menutupi menu di layar pendek; mt-auto mendorongnya ke bawah */}
-        {(statusCard || footerNote) && (
-          <div className="mt-auto pt-4 group-data-[collapsible=icon]:hidden">
-            {statusCard && <div className="px-5 pb-5">{statusCard}</div>}
-            {footerNote && (
-              <div className="border-t border-sidebar-border px-6 pb-5 pt-4">
-                <p className="text-xs font-semibold text-sidebar-accent-foreground">AA Printech</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-sidebar-foreground/50">{footerNote}</p>
-              </div>
-            )}
-          </div>
-        )}
+        <div className="mt-auto">
+          {(statusCard || footerNote) && (
+            <div className="pt-4 group-data-[collapsible=icon]:hidden">
+              {statusCard && <div className="px-5 pb-5">{statusCard}</div>}
+              {footerNote && (
+                <div className={cn('border-t border-sidebar-border px-6 pt-4', contacts.length ? 'pb-3' : 'pb-5')}>
+                  <p className="text-xs font-semibold text-sidebar-accent-foreground">AA Printech</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-sidebar-foreground/50">{footerNote}</p>
+                </div>
+              )}
+            </div>
+          )}
+          <SidebarContacts contacts={contacts} />
+        </div>
       </SidebarContent>
 
       <SidebarRail />

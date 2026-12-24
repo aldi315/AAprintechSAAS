@@ -252,7 +252,7 @@ export function CreateWeddingForm({ templates, customers, initialTemplateId }: P
 
           {/* HP: ringkasan ada di bawah daftar template, jadi tombol lanjut ditempel di bawah layar */}
           {selected && (
-            <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden">
+            <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden">
               <div className="min-w-0 flex-1 text-sm">
                 <p className="truncate font-semibold text-slate-800">{selected.name}</p>
                 <p className="text-xs text-slate-500">{formatPrice(selected.price)}</p>

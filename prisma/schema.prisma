@@ -156,6 +156,7 @@ model Wedding {
   guests InvitationGuest[]
   rsvps  RSVP[]
   media  Media[]
+  checkInLink CheckInLink?
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -226,12 +227,31 @@ model InvitationGuest {
 
   wedding Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
   rsvps   RSVP[]
+  checkIn CheckIn?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([weddingId])
   @@index([guestCode])
+}
+
+/// Tautan rahasia untuk resepsionis. Adanya baris ini juga berarti QR tamu aktif di undangan.
+model CheckInLink {
+  weddingId String   @id
+  token     String   @unique
+  createdAt DateTime @default(now())
+
+  wedding Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+}
+
+/// Buku tamu: tamu yang sudah datang di hari acara
+model CheckIn {
+  guestId   String   @id
+  people    Int      @default(1)
+  arrivedAt DateTime @default(now())
+
+  guest InvitationGuest @relation(fields: [guestId], references: [id], onDelete: Cascade)
 }
 
 model RSVP {
