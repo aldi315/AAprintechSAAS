@@ -65,116 +65,123 @@ export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccount
   }
 
   return (
-    <div className="flex flex-col gap-6 max-w-3xl">
+    <div className="flex flex-col gap-6">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground">Pengaturan</h1>
         <p className="text-sm text-muted-foreground mt-1">Konfigurasi global platform dan profil bisnis Super Admin.</p>
       </div>
 
-      <ContactsSettings initial={contacts} />
+      {/* Dua kolom terpisah, bukan baris grid, supaya kartu pendek tidak meninggalkan celah */}
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-6">
+          <ContactsSettings initial={contacts} />
 
-      <BankAccountsSettings initial={bankAccounts} />
+          <BankAccountsSettings initial={bankAccounts} />
 
-      <QrisSettings qris={qris} />
+          <QrisSettings qris={qris} />
 
-      <TelegramSettings configured={telegram.configured} chat={telegram.chat} />
+          <TelegramSettings configured={telegram.configured} chat={telegram.chat} />
 
-      <DashboardThemeSettings current={theme} />
+          <MaintenanceSettings initial={maintenanceMode} />
 
-      <BrandingSettings />
-
-      {/* Admin Profile Card */}
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-3">
-          <div className="p-2 bg-primary/10 rounded-lg">
-            <User className="w-5 h-5 text-primary" />
-          </div>
-          <div className="space-y-1">
-            <CardTitle className="text-base">Profil Super Admin</CardTitle>
-            <CardDescription className="text-xs">Informasi akun administrator utama.</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground uppercase tracking-wider">Nama</Label>
-              <p className="text-sm font-medium">{adminUser?.name || '-'}</p>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground uppercase tracking-wider">Email</Label>
-              <p className="text-sm font-medium">{adminUser?.email || '-'}</p>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground uppercase tracking-wider">Role</Label>
-              <div>
-                <Badge variant="default" className="mt-1">{adminUser?.role}</Badge>
+          {/* Admin Profile Card */}
+          <Card>
+            <CardHeader className="flex flex-row items-center gap-3">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <User className="w-5 h-5 text-primary" />
               </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Business Profile */}
-      {adminReseller ? (
-        <Card>
-          <CardHeader className="flex flex-row items-center gap-3">
-            <div className="p-2 bg-blue-500/10 rounded-lg">
-              <Building2 className="w-5 h-5 text-blue-500" />
-            </div>
-            <div className="space-y-1">
-              <CardTitle className="text-base">Profil Bisnis Admin</CardTitle>
-              <CardDescription className="text-xs">Informasi tenant yang dimiliki Super Admin.</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleBusinessSave} className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="businessName">Nama Bisnis</Label>
-                <Input
-                  id="businessName"
-                  name="businessName"
-                  type="text"
-                  defaultValue={adminReseller.businessName}
-                  required
-                  minLength={2}
-                />
+              <div className="space-y-1">
+                <CardTitle className="text-base">Profil Super Admin</CardTitle>
+                <CardDescription className="text-xs">Informasi akun administrator utama.</CardDescription>
               </div>
-
-              <div className="space-y-2">
-                <Label>Slug (Domain Path)</Label>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 h-10 px-3 border border-input rounded-md bg-muted text-muted-foreground text-sm flex items-center gap-2">
-                    <Globe className="w-4 h-4 shrink-0" />
-                    <span>/{adminReseller.slug}</span>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground uppercase tracking-wider">Nama</Label>
+                  <p className="text-sm font-medium">{adminUser?.name || '-'}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground uppercase tracking-wider">Email</Label>
+                  <p className="text-sm font-medium">{adminUser?.email || '-'}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground uppercase tracking-wider">Role</Label>
+                  <div>
+                    <Badge variant="default" className="mt-1">{adminUser?.role}</Badge>
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">Slug tidak dapat diubah untuk menjaga konsistensi URL.</p>
               </div>
+            </CardContent>
+          </Card>
+        </div>
 
-              <div className="space-y-2">
-                <Label>Status Subscription</Label>
-                <div>
-                  <Badge variant={adminReseller.subscriptionStatus === 'ACTIVE' ? 'default' : 'secondary'}>
-                    {adminReseller.subscriptionStatus}
-                  </Badge>
+        <div className="flex min-w-0 flex-col gap-6">
+          <DashboardThemeSettings current={theme} />
+
+          <BrandingSettings />
+
+          {/* Business Profile */}
+          {adminReseller ? (
+            <Card>
+              <CardHeader className="flex flex-row items-center gap-3">
+                <div className="p-2 bg-blue-500/10 rounded-lg">
+                  <Building2 className="w-5 h-5 text-blue-500" />
                 </div>
-              </div>
+                <div className="space-y-1">
+                  <CardTitle className="text-base">Profil Bisnis Admin</CardTitle>
+                  <CardDescription className="text-xs">Informasi tenant yang dimiliki Super Admin.</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleBusinessSave} className="space-y-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="businessName">Nama Bisnis</Label>
+                    <Input
+                      id="businessName"
+                      name="businessName"
+                      type="text"
+                      defaultValue={adminReseller.businessName}
+                      required
+                      minLength={2}
+                    />
+                  </div>
 
-              <div className="pt-2">
-                <Button type="submit" disabled={isPending}>
-                  {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : saved ? <Check className="w-4 h-4 mr-2" /> : <Save className="w-4 h-4 mr-2" />}
-                  {isPending ? 'Menyimpan...' : saved ? 'Tersimpan!' : 'Simpan Perubahan'}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      ) : (
-        <CreateAdminTenantForm />
-      )}
+                  <div className="space-y-2">
+                    <Label>Slug (Domain Path)</Label>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-10 px-3 border border-input rounded-md bg-muted text-muted-foreground text-sm flex items-center gap-2">
+                        <Globe className="w-4 h-4 shrink-0" />
+                        <span>/{adminReseller.slug}</span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Slug tidak dapat diubah untuk menjaga konsistensi URL.</p>
+                  </div>
 
-      <MaintenanceSettings initial={maintenanceMode} />
+                  <div className="space-y-2">
+                    <Label>Status Subscription</Label>
+                    <div>
+                      <Badge variant={adminReseller.subscriptionStatus === 'ACTIVE' ? 'default' : 'secondary'}>
+                        {adminReseller.subscriptionStatus}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="pt-2">
+                    <Button type="submit" disabled={isPending}>
+                      {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : saved ? <Check className="w-4 h-4 mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                      {isPending ? 'Menyimpan...' : saved ? 'Tersimpan!' : 'Simpan Perubahan'}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          ) : (
+            <CreateAdminTenantForm />
+          )}
+        </div>
+      </div>
     </div>
   )
 }
