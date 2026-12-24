@@ -23,6 +23,14 @@ interface PageProps {
 
 // ─── Dynamic Metadata (SEO + OG) ──────────────────────────────────────────────
 
+/** Foto sampul dari editor, dipakai sebagai gambar saat link dibagikan (mis. di WhatsApp) */
+function coverPhoto(config: Record<string, unknown>): string | null {
+  const sections = (config.sections ?? []) as { type: string; props?: Record<string, unknown> }[]
+  const props = sections.find((s) => s.type.split('_')[0] === 'cover')?.props
+  const url = props?.imageUrl || props?.bgImage
+  return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const wedding = await publicWeddingRepository.findBySlug(slug)
@@ -38,7 +46,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const dto = InvitationRenderMapper.toDTO(wedding)
   const title = dto.seoMeta.title ?? `Undangan ${dto.groomName}${dto.brideName ? ` & ${dto.brideName}` : ''}`
   const description = dto.seoMeta.description ?? `Dengan penuh kebahagiaan, kami mengundang Anda untuk hadir di acara ${dto.groomName}${dto.brideName ? ` & ${dto.brideName}` : ''}.`
-  const ogImage = dto.seoMeta.ogImage ?? dto.coverImage
+  const ogImage = dto.seoMeta.ogImage ?? dto.coverImage ?? coverPhoto(dto.template.themeConfig)
 
   return {
     title,
@@ -48,7 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
       type: 'website',
       locale: 'id_ID',
-      ...(ogImage ? { images: [{ url: ogImage, width: 1200, height: 630, alt: title }] } : {}),
+      ...(ogImage ? { images: [{ url: ogImage, alt: title }] } : {}),
     },
     twitter: {
       card: 'summary_large_image',
@@ -114,22 +122,26 @@ export default async function InvitationPage({ params, searchParams }: PageProps
   const dto = InvitationRenderMapper.toDTO(wedding)
   dto.wishes = await getPublicWishes(wedding.id)
 
+  const draftLabel = wedding.status === 'DRAFT' && (
+    // Di tengah layar & tembus pandang: jelas terlihat, isi undangan tetap terbaca dan bisa diklik
+    <div className="fixed inset-0 z-[10001] flex items-center justify-center pointer-events-none">
+      <span className="whitespace-nowrap opacity-50 rounded-2xl border-4 border-white/70 bg-amber-500/60 px-4 py-3 text-3xl font-extrabold tracking-widest text-white shadow-xl [text-shadow:0_2px_6px_rgb(0_0_0/0.45)] sm:px-10 sm:py-5 sm:text-6xl">
+        PREVIEW DRAFT
+      </span>
+    </div>
+  )
+
   return (
     <main>
-      {wedding.status === 'DRAFT' && (
-        // Di tengah layar & tembus pandang: jelas terlihat, isi undangan tetap terbaca dan bisa diklik
-        <div className="fixed inset-0 z-[10001] flex items-center justify-center pointer-events-none">
-          <span className="whitespace-nowrap opacity-50 rounded-2xl border-4 border-white/70 bg-amber-500/60 px-4 py-3 text-3xl font-extrabold tracking-widest text-white shadow-xl [text-shadow:0_2px_6px_rgb(0_0_0/0.45)] sm:px-10 sm:py-5 sm:text-6xl">
-            PREVIEW DRAFT
-          </span>
-        </div>
-      )}
-      {editing ? <LiveInvitation data={dto} /> : (
-        <InvitationRenderer
-          data={dto}
-          guestName={guestName}
-          guestCode={guestCode}
-        />
+      {editing ? <LiveInvitation data={dto} draftLabel={draftLabel} /> : (
+        <>
+          {draftLabel}
+          <InvitationRenderer
+            data={dto}
+            guestName={guestName}
+            guestCode={guestCode}
+          />
+        </>
       )}
     </main>
   )

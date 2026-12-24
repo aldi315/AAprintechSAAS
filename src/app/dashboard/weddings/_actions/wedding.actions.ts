@@ -24,10 +24,6 @@ const UpdateWeddingSchema = z.object({
   brideName: z.string().optional(),
   groomName: z.string().min(2).optional(),
   slug: z.string().min(3).regex(/^[a-z0-9-]+$/).optional(),
-  coverImage: z.string().nullable().optional(),
-  musicUrl: z.string().nullable().optional(),
-  location: z.string().nullable().optional(),
-  mapsUrl: z.string().nullable().optional(),
   timezone: z.string().optional(),
 })
 
@@ -110,7 +106,7 @@ export async function updateWeddingAction(weddingId: string, formData: FormData)
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
   const data: Record<string, unknown> = {}
-  const fields = ['brideName', 'groomName', 'slug', 'coverImage', 'musicUrl', 'location', 'mapsUrl', 'timezone']
+  const fields = ['brideName', 'groomName', 'slug', 'timezone']
   for (const f of fields) {
     const val = formData.get(f)
     // brideName wajib non-null di DB; kosong = acara satu orang

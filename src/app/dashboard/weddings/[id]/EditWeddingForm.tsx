@@ -54,15 +54,7 @@ export function EditWeddingForm({ wedding, templates }: Props) {
 
         <SlugField groomName={groomName} brideName={kind.single ? '' : brideName} value={slug} onChange={(s) => setSlug(s)} excludeId={wedding.id} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input name="coverImage" label="Cover Image URL" defaultValue={wedding.coverImage ?? ''} />
-          <Input name="musicUrl" label="Music URL" defaultValue={wedding.musicUrl ?? ''} />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input name="location" label="Lokasi" defaultValue={wedding.location ?? ''} />
-          <Input name="mapsUrl" label="Google Maps URL" defaultValue={wedding.mapsUrl ?? ''} />
-        </div>
+        <p className="text-sm text-slate-500">Foto, musik, tanggal, dan lokasi acara diisi di langkah Desain.</p>
 
         <hr className="border-slate-100" />
         <div className="space-y-1">

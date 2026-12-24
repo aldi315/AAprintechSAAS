@@ -3,14 +3,23 @@
  * LiveInvitation — undangan di dalam editor desain. Menerima isi yang sedang diketik
  * dari halaman editor dan langsung menampilkannya, sebelum disimpan.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { InvitationRenderer } from '@/presentation/invitation/renderer/InvitationRenderer'
 import type { InvitationRenderDTO } from '@/core/entities/invitation-render.entity'
 import { EDITOR_READY, EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
 
 const isCover = (type: string) => type.split('_')[0] === 'cover'
 
-export function LiveInvitation({ data }: { data: InvitationRenderDTO }) {
+const noSubscribe = () => () => {}
+
+interface Props {
+  data: InvitationRenderDTO
+  /** Label draft: disembunyikan di dalam editor, tetap tampil bila alamat ini dibuka langsung */
+  draftLabel: ReactNode
+}
+
+export function LiveInvitation({ data, draftLabel }: Props) {
+  const standalone = useSyncExternalStore(noSubscribe, () => window.parent === window, () => false)
   const [state, setState] = useState<EditorState | null>(null)
 
   useEffect(() => {
@@ -45,7 +54,7 @@ export function LiveInvitation({ data }: { data: InvitationRenderDTO }) {
     return () => clearTimeout(timer)
   }, [focusId, focusAt])
 
-  if (!state) return <InvitationRenderer data={data} />
+  if (!state) return <>{standalone && draftLabel}<InvitationRenderer data={data} /></>
 
   return (
     <InvitationRenderer
