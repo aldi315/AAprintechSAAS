@@ -187,6 +187,11 @@ export function RegisterView({ google }: { google: boolean }) {
         </button>
       </form>
 
+      <p className="mt-4 text-center text-xs text-[#7A6A50]">
+        Data Anda kami kelola sesuai{' '}
+        <Link href="/kebijakan-privasi" className="underline underline-offset-4 hover:text-[#3A2508]">Kebijakan privasi</Link>.
+      </p>
+
       <p className="mt-8 text-center text-sm text-[#6B5A40]">
         Sudah punya akun?{' '}
         <Link href="/login" className="font-semibold text-[#3A2508] underline decoration-[#E2B21C] decoration-2 underline-offset-4">

@@ -23,7 +23,7 @@ const columns = [
     title: 'Legal',
     links: [
       { href: '#', label: 'Syarat dan ketentuan' },
-      { href: '#', label: 'Kebijakan privasi' },
+      { href: '/kebijakan-privasi', label: 'Kebijakan privasi' },
     ],
   },
 ]

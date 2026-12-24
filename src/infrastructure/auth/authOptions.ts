@@ -158,7 +158,8 @@ export const authOptions: NextAuthOptions = {
       try {
         const result = await resolveGoogleAccount((profile ?? {}) as GoogleProfile)
         if ('error' in result) return result.error === 'pemeliharaan' ? '/pemeliharaan' : `/login?error=${result.error}`
-        Object.assign(user, result.user, { passwordVersion: passwordVersionOf(result.password) })
+        // image: null → foto profil Google tidak ikut disimpan di cookie sesi
+        Object.assign(user, result.user, { image: null, passwordVersion: passwordVersionOf(result.password) })
         return true
       } catch (err) {
         console.error('[auth] login Google gagal diproses:', err)
