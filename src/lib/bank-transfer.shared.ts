@@ -36,5 +36,19 @@ export function parseBankAccounts(raw: string | null | undefined): BankAccount[]
   }
 }
 
+/** Nomor yang disalin dari WhatsApp/m-banking sering membawa karakter tak terlihat, spasi khusus, atau tanda hubung lain */
+export const cleanAccountNumber = (raw: string) =>
+  raw.replace(/\p{Cf}/gu, '').replace(/\p{Pd}/gu, '-').replace(/\s+/g, ' ').trim()
+
+/** Pesan kesalahan nomor rekening (sudah lewat cleanAccountNumber), null bila benar */
+export function accountNumberError(value: string): string | null {
+  if (!value) return 'Nomor rekening wajib diisi.'
+  const invalid = [...new Set(value.match(/[^0-9 .-]/gu) ?? [])]
+  if (invalid.length) return `Nomor rekening hanya boleh berisi angka. Hapus karakter ini: ${invalid.join(' ')}`
+  const digits = value.replace(/\D/g, '').length
+  if (digits < 5 || value.length > 30) return 'Nomor rekening harus 5 sampai 30 angka.'
+  return null
+}
+
 /** order id transfer: TRF-<weddingId>-<waktu base36> */
 export const transferOrderId = (weddingId: string) => `TRF-${weddingId}-${Date.now().toString(36)}`

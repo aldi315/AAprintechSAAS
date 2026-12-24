@@ -16,7 +16,10 @@ export class LoginUseCase {
 
   async execute(input: LoginInput): Promise<AuthOutput> {
     // 1. Validasi input
-    const validated = LoginInputSchema.parse(input)
+    const parsed = LoginInputSchema.safeParse(input)
+    // Email salah ketik sama dengan login yang salah, bukan gangguan server
+    if (!parsed.success) throw new InvalidCredentialsError()
+    const validated = parsed.data
 
     // 2. Cari user berdasarkan email
     const user = await this.authRepository.findByEmail(validated.email)

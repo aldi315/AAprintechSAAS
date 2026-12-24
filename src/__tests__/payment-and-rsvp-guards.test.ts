@@ -16,6 +16,7 @@ vi.mock('@/lib/reseller-guard', () => ({
   weddingScope: (ctx: { resellerId: string }) => ({ resellerId: ctx.resellerId }),
 }))
 
+import { saveBankAccountsAction } from '@/app/admin/settings/_actions/bank.actions'
 import { switchTemplateAction } from '@/app/dashboard/weddings/_actions/schema.actions'
 import { submitRsvpAction } from '@/app/invitation/[slug]/_actions/submit-rsvp.action'
 import { reviewTransferAction } from '@/application/actions/transfer-review.actions'
@@ -171,6 +172,26 @@ describe('nominal pembayaran', () => {
     await setWedding({ price: 50_000 })
     expect((await reviewTransferAction(payment.id, true)).success).toBe(true)
     expect((await wedding()).paidAt).not.toBeNull()
+  })
+})
+
+describe('rekening transfer', () => {
+  it('menyimpan nomor hasil salin dalam bentuk bersih, menyebut baris yang salah', async () => {
+    const where = { key: 'payment.bankAccounts' }
+    const before = await db.siteSetting.findUnique({ where })
+    const good = { bank: 'BCA', number: '\u202A1234 5678\u201390\u202C', holder: 'Uji Coba' }
+    try {
+      expect(await saveBankAccountsAction([good])).toEqual({ success: true })
+      const saved = JSON.parse((await db.siteSetting.findUniqueOrThrow({ where })).value)
+      expect(saved).toEqual([{ ...good, number: '1234 5678-90' }])
+
+      const res = await saveBankAccountsAction([good, { ...good, bank: 'BRI', number: '' }])
+      expect(res.success).toBe(false)
+      expect(res.error).toBe('Rekening ke-2 (BRI): Nomor rekening wajib diisi.')
+    } finally {
+      await db.siteSetting.deleteMany({ where })
+      if (before) await db.siteSetting.create({ data: { key: before.key, value: before.value } })
+    }
   })
 })
 
