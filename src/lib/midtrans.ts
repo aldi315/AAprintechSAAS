@@ -3,6 +3,8 @@
  *
  * ENV:
  *   MIDTRANS_SERVER_KEY            server key (rahasia, hanya di server)
+ *   MIDTRANS_SIGNATURE_KEY         Signature Secret Key (rahasia), untuk memeriksa notifikasi;
+ *                                  bila kosong dipakai server key
  *   NEXT_PUBLIC_MIDTRANS_CLIENT_KEY client key (dipakai snap.js di browser)
  *   MIDTRANS_IS_PRODUCTION          "true" untuk produksi, selain itu sandbox
  *
@@ -15,6 +17,8 @@ import { prisma } from '@/lib/prisma'
 
 const isProduction = () => process.env.MIDTRANS_IS_PRODUCTION === 'true'
 const serverKey = () => process.env.MIDTRANS_SERVER_KEY ?? ''
+// Midtrans menandatangani notifikasi dengan key tersendiri, yang bisa berbeda dari server key
+const signatureKey = () => process.env.MIDTRANS_SIGNATURE_KEY || serverKey()
 
 export const midtransConfigured = () => Boolean(serverKey() && process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY)
 
@@ -90,11 +94,11 @@ export async function fetchTransactionStatus(orderId: string): Promise<MidtransS
   return data as MidtransStatus
 }
 
-/** signature_key = SHA512(order_id + status_code + gross_amount + server_key) */
+/** signature_key = SHA512(order_id + status_code + gross_amount + Signature Secret Key) */
 export function verifySignature(n: MidtransStatus): boolean {
   if (!n.signature_key) return false
   const expected = createHash('sha512')
-    .update(`${n.order_id}${n.status_code}${n.gross_amount}${serverKey()}`)
+    .update(`${n.order_id}${n.status_code}${n.gross_amount}${signatureKey()}`)
     .digest('hex')
   return expected === n.signature_key
 }

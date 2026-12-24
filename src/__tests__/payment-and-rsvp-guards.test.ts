@@ -142,6 +142,17 @@ describe('nominal pembayaran', () => {
       expect(await checkPaymentAction(payment.externalId!)).toEqual({ success: true, status: 'PENDING' })
     })
 
+    it('Signature Secret Key yang berbeda dari server key dipakai untuk memeriksa notifikasi', async () => {
+      vi.stubEnv('MIDTRANS_SIGNATURE_KEY', 'kunci-tanda-tangan')
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const payment = await pay('midtrans', 'WED', 50_000)
+      answer(200, body(payment.externalId!))
+      expect((await notify(payment.externalId!)).status).toBe(403)
+      expect((await wedding()).paidAt).toBeNull()
+      expect((await notify(payment.externalId!, 'kunci-tanda-tangan')).status).toBe(200)
+      expect((await wedding()).paidAt).not.toBeNull()
+    })
+
     it('notifikasi sah melunasi undangan, tanda tangan palsu ditolak', async () => {
       const payment = await pay('midtrans', 'WED', 50_000)
       answer(200, body(payment.externalId!))

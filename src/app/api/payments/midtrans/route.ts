@@ -16,6 +16,7 @@ export async function POST(request: Request) {
   }
 
   if (!body?.order_id || !verifySignature(body)) {
+    console.warn('[midtrans] notifikasi ditolak: tanda tangan tidak cocok. Periksa MIDTRANS_SIGNATURE_KEY')
     return NextResponse.json({ ok: false, error: 'invalid signature' }, { status: 403 })
   }
 
