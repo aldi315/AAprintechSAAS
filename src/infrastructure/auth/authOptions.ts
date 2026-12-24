@@ -7,6 +7,8 @@
 import { createHash } from 'node:crypto'
 import type { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
+import GoogleProvider from 'next-auth/providers/google'
+import { googleLoginEnabled, resolveGoogleAccount, type GoogleProfile } from '@/infrastructure/auth/google-account'
 import { loginUseCase } from '@/infrastructure/auth/auth.container'
 import { prisma } from '@/lib/prisma'
 import { InvalidCredentialsError } from '@/core/errors/auth.errors'
@@ -133,10 +135,37 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
+    ...(googleLoginEnabled()
+      ? [
+          GoogleProvider({
+            clientId: process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+            // Selalu tampilkan pilihan akun; di HP bersama orang bisa memakai akun yang salah
+            authorization: { params: { scope: 'openid email profile', prompt: 'select_account' } },
+          }),
+        ]
+      : []),
   ],
 
   // ─── Callbacks ─────────────────────────────────────────────────────────────
   callbacks: {
+    /**
+     * signIn: untuk Google, profil diganti dengan akun di database kita
+     * (objek user yang sama diteruskan NextAuth ke callback jwt).
+     */
+    async signIn({ user, account, profile }) {
+      if (account?.provider !== 'google') return true
+      try {
+        const result = await resolveGoogleAccount((profile ?? {}) as GoogleProfile)
+        if ('error' in result) return result.error === 'pemeliharaan' ? '/pemeliharaan' : `/login?error=${result.error}`
+        Object.assign(user, result.user, { passwordVersion: passwordVersionOf(result.password) })
+        return true
+      } catch (err) {
+        console.error('[auth] login Google gagal diproses:', err)
+        return '/login?error=google-gagal'
+      }
+    },
+
     /**
      * jwt: dijalankan saat token dibuat/diperbarui.
      * Persist custom fields ke JWT payload.

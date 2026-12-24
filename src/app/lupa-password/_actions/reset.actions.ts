@@ -31,13 +31,10 @@ export async function requestResetAction(emailRaw: string): Promise<Result> {
   }
 
   const email = parsed.data
-  // findFirst menyaring akun terhapus; akun tanpa password (OAuth) tidak bisa direset di sini
-  const user = await (prisma as any).user.findFirst({ where: { email }, select: { id: true, password: true } })
+  // findFirst menyaring akun terhapus. Akun Google tanpa password boleh membuat password di sini
+  const user = await (prisma as any).user.findFirst({ where: { email }, select: { id: true } })
   if (!user) {
     return { success: false, error: 'Email ini belum terdaftar. Periksa lagi penulisannya.', field: 'email', notRegistered: true }
-  }
-  if (!user.password) {
-    return { success: false, error: 'Akun ini tidak memakai password. Hubungi admin AA Printech.', field: 'email' }
   }
 
   try {
