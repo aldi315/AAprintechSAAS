@@ -18,13 +18,13 @@ export async function getMediaByReseller(
   const skip = (page - 1) * perPage
 
   const [media, total] = await Promise.all([
-    (prisma as any).media.findMany({
+    prisma.media.findMany({
       where: scope,
       skip,
       take: perPage,
       orderBy: { createdAt: 'desc' },
     }),
-    (prisma as any).media.count({ where: scope }),
+    prisma.media.count({ where: scope }),
   ])
 
   return {

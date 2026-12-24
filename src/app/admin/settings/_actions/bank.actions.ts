@@ -33,7 +33,7 @@ export async function saveBankAccountsAction(accounts: BankAccount[]): Promise<A
 
   const value = JSON.stringify(parsed.data)
   try {
-    await (prisma as any).siteSetting.upsert({
+    await prisma.siteSetting.upsert({
       where: { key: BANK_ACCOUNTS_KEY },
       create: { key: BANK_ACCOUNTS_KEY, value },
       update: { value },

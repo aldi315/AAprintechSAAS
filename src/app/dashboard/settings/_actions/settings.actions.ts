@@ -55,7 +55,7 @@ export async function updateResellerSettingsAction(formData: FormData): Promise<
   }
   const { businessName, slug, tagline, logoUrl, primaryColor, layout } = parsed.data
 
-  const tenant = await (prisma as any).reseller.findFirst({
+  const tenant = await prisma.reseller.findFirst({
     where: { id: ctx.resellerId },
     select: { slug: true, settings: true },
   })
@@ -64,7 +64,7 @@ export async function updateResellerSettingsAction(formData: FormData): Promise<
 
   if (slug !== tenant.slug) {
     // Slug unik di seluruh reseller, termasuk akun yang sudah dihapus (kolom slug @unique)
-    const taken = await (prisma as any).reseller.findFirst({
+    const taken = await prisma.reseller.findFirst({
       where: { slug, deletedAt: undefined, NOT: { id: ctx.resellerId } },
       select: { id: true },
     })
@@ -72,7 +72,7 @@ export async function updateResellerSettingsAction(formData: FormData): Promise<
   }
 
   try {
-    await (prisma as any).reseller.update({
+    await prisma.reseller.update({
       where: { id: ctx.resellerId },
       data: {
         businessName,
@@ -124,7 +124,7 @@ export async function checkSlugAction(raw: string): Promise<SlugCheck> {
   const ctx = await requireTenantManager()
   const parsed = UpdateSettingsSchema.shape.slug.safeParse(raw)
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Slug tidak valid.' }
-  const taken = await (prisma as any).reseller.findFirst({
+  const taken = await prisma.reseller.findFirst({
     where: { slug: parsed.data, deletedAt: undefined, NOT: { id: ctx.resellerId } },
     select: { id: true },
   })

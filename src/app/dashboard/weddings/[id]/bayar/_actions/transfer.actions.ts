@@ -47,7 +47,7 @@ export async function submitTransferProofAction(formData: FormData): Promise<Res
     return { success: false, error: 'Cara bayar ini sedang tidak aktif. Muat ulang halaman, lalu pilih cara lain.' }
   }
 
-  const wedding = await (prisma as any).wedding.findFirst({
+  const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, deletedAt: null, ...weddingScope(ctx) },
     select: { id: true, resellerId: true, slug: true, price: true, paidAt: true, brideName: true, groomName: true },
   })
@@ -69,7 +69,7 @@ export async function submitTransferProofAction(formData: FormData): Promise<Res
     // Nama acak: bukti bayar tidak bisa ditebak dari slug undangan saja
     const proofUrl = await saveFile(`transfer-${wedding.slug}-${uuidv4()}.${image.ext}`, buffer, image.mime)
     const session = await getServerSession(authOptions)
-    const db = prisma as any
+    const db = prisma
 
     const payload: TransferPayload = { weddingId, method, proofUrl, senderName, senderBank, note, submittedBy: session?.user?.email ?? null }
     await db.$transaction([

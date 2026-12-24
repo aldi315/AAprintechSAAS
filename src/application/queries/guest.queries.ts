@@ -3,6 +3,9 @@ import { invitationPath } from '@/lib/wedding-meta'
  * APPLICATION QUERIES — Guest & RSVP Queries (reseller-scoped)
  */
 import type { WeddingScope } from '@/lib/reseller-guard'
+import { siteUrl } from '@/lib/site-url'
+import { joinNames } from '@/lib/event-kinds'
+import { fillMessage, messagePresets } from '@/lib/guest-message'
 import { prisma } from '@/lib/prisma'
 
 export interface GuestListItem {
@@ -13,6 +16,11 @@ export interface GuestListItem {
   attendanceStatus: string
   weddingSlug: string
   invitationUrl: string
+  /** Teks pengantar yang sudah berisi nama & tautan tamu ini */
+  message: string
+  sentAt: string | null
+  /** Undangan sudah terbit, jadi tautannya bisa dibuka tamu */
+  canSend: boolean
 }
 
 export interface RsvpListItem {
@@ -35,7 +43,8 @@ export interface RsvpStats {
   totalExpectedGuests: number
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+const messageOf = (w: { guestMessage: string | null; groomName: string; brideName: string }) =>
+  w.guestMessage ?? messagePresets(joinNames(w.groomName, w.brideName))[0].text
 
 export async function getGuestsByReseller(
   scope: WeddingScope,
@@ -43,11 +52,13 @@ export async function getGuestsByReseller(
   perPage = 20,
   search = '',
   weddingId?: string,
+  unsentOnly = false,
 ): Promise<{ items: GuestListItem[]; total: number; totalPages: number }> {
   const skip = (page - 1) * perPage
   const where: any = {
     wedding: scope,
     ...(weddingId ? { weddingId } : {}),
+    ...(unsentOnly ? { sentAt: null } : {}),
     ...(search ? {
       OR: [
         { guestName: { contains: search, mode: 'insensitive' } },
@@ -58,29 +69,53 @@ export async function getGuestsByReseller(
   }
 
   const [guests, total] = await Promise.all([
-    (prisma as any).invitationGuest.findMany({
+    prisma.invitationGuest.findMany({
       where,
       skip,
       take: perPage,
       orderBy: { createdAt: 'desc' },
-      include: { wedding: { select: { slug: true } } },
+      include: { wedding: { select: { slug: true, status: true, guestMessage: true, groomName: true, brideName: true } } },
     }),
-    (prisma as any).invitationGuest.count({ where }),
+    prisma.invitationGuest.count({ where }),
   ])
 
   return {
-    items: guests.map((g: any) => ({
-      id: g.id,
-      guestName: g.guestName,
-      guestCode: g.guestCode,
-      phone: g.phone,
-      attendanceStatus: g.attendanceStatus,
-      weddingSlug: g.wedding?.slug ?? '',
-      invitationUrl: `${BASE_URL}${invitationPath(g.wedding?.slug ?? '')}?to=${encodeURIComponent(g.guestName)}&code=${g.guestCode}`,
-    })),
+    items: guests.map((g) => {
+      const invitationUrl = `${siteUrl()}${invitationPath(g.wedding.slug)}?to=${encodeURIComponent(g.guestName)}&code=${g.guestCode}`
+      return {
+        id: g.id,
+        guestName: g.guestName,
+        guestCode: g.guestCode,
+        phone: g.phone,
+        attendanceStatus: g.attendanceStatus,
+        weddingSlug: g.wedding.slug,
+        invitationUrl,
+        message: fillMessage(messageOf(g.wedding), g.guestName, invitationUrl),
+        sentAt: g.sentAt?.toISOString() ?? null,
+        canSend: g.wedding.status === 'PUBLISHED',
+      }
+    }),
     total,
     totalPages: Math.ceil(total / perPage),
   }
+}
+
+export async function getGuestCounts(scope: WeddingScope, weddingId?: string): Promise<{ total: number; unsent: number }> {
+  const where = { wedding: scope, ...(weddingId ? { weddingId } : {}) }
+  const [total, unsent] = await Promise.all([
+    prisma.invitationGuest.count({ where }),
+    prisma.invitationGuest.count({ where: { ...where, sentAt: null } }),
+  ])
+  return { total, unsent }
+}
+
+/** Undangan yang dipilih di halaman Tamu, beserta teks pengantarnya. */
+export async function getGuestWedding(scope: WeddingScope, weddingId: string) {
+  const w = await prisma.wedding.findFirst({
+    where: { id: weddingId, ...scope },
+    select: { id: true, status: true, guestMessage: true, groomName: true, brideName: true },
+  })
+  return w && { id: w.id, status: w.status, message: messageOf(w), hosts: joinNames(w.groomName, w.brideName) }
 }
 
 export async function getRsvpsByReseller(
@@ -98,7 +133,7 @@ export async function getRsvpsByReseller(
   }
 
   const [rsvps, total, allRsvps] = await Promise.all([
-    (prisma as any).rSVP.findMany({
+    prisma.rSVP.findMany({
       where,
       skip,
       take: perPage,
@@ -108,8 +143,8 @@ export async function getRsvpsByReseller(
         wedding: { select: { slug: true, brideName: true, groomName: true } },
       },
     }),
-    (prisma as any).rSVP.count({ where }),
-    (prisma as any).rSVP.findMany({
+    prisma.rSVP.count({ where }),
+    prisma.rSVP.findMany({
       where: { wedding: scope },
       select: { attendance: true, totalGuest: true },
     }),

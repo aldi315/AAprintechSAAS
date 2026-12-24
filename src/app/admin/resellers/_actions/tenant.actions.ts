@@ -10,7 +10,7 @@ interface ActionResult { success: boolean; error?: string }
 
 async function setTenantStatus(resellerId: string, status: 'ACTIVE' | 'INACTIVE'): Promise<ActionResult> {
   await requireSuperAdmin()
-  const tenant = await (prisma as any).reseller.findFirst({
+  const tenant = await prisma.reseller.findFirst({
     where: { id: resellerId },
     select: { slug: true, owner: { select: { role: true } } },
   })
@@ -18,7 +18,7 @@ async function setTenantStatus(resellerId: string, status: 'ACTIVE' | 'INACTIVE'
   // Akun platform milik Super Admin tidak boleh dinonaktifkan
   if (tenant.owner?.role === 'SUPER_ADMIN') return { success: false, error: 'Akun AA Printech tidak bisa diubah statusnya.' }
 
-  await (prisma as any).reseller.update({
+  await prisma.reseller.update({
     where: { id: resellerId },
     data: { subscriptionStatus: status, trialEndsAt: null },
   })

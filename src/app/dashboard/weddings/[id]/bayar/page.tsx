@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { midtransConfigured, snapScriptUrl } from '@/lib/midtrans'
 import { invitationPath } from '@/lib/wedding-meta'
+import { activeLabel, activeUntil } from '@/lib/active-period'
 import { PaymentPanel } from './PaymentPanel'
 import { TransferPanel, type LastTransfer } from './TransferPanel'
 import { PublishPanel } from './PublishPanel'
@@ -32,7 +33,8 @@ export default async function PaymentPage({ params }: PageProps) {
   const wedding = await (prisma as any).wedding.findFirst({
     where: { id, deletedAt: null, ...weddingScope(ctx) },
     select: {
-      id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true,
+      id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true, publishedAt: true,
+      events: { select: { startTime: true, endTime: true } },
       template: { select: { name: true, previewImage: true, category: { select: { name: true } } } },
     },
   })
@@ -68,6 +70,7 @@ export default async function PaymentPage({ params }: PageProps) {
 
   const paid = Boolean(wedding.paidAt)
   const free = !(wedding.price > 0)
+  const until = activeUntil(wedding)
   const online = midtransConfigured()
   const transfer = accounts.length > 0 || qris.active
   // Panel Midtrans tetap dipakai untuk status lunas/gratis, dan sebagai pemberitahuan bila belum ada metode bayar
@@ -114,7 +117,7 @@ export default async function PaymentPage({ params }: PageProps) {
           </dl>
 
           <ul className="space-y-1.5 border-t pt-4 text-sm text-muted-foreground">
-            {[free ? 'Undangan aktif & bisa dibagikan ke tamu' : 'Aktif minimal 6 bulan sejak dibayar', 'Tamu, RSVP & ucapan tanpa batas', 'Edit isi undangan kapan saja'].map((f) => (
+            {[free ? 'Undangan aktif & bisa dibagikan ke tamu' : 'Aktif minimal 6 bulan sejak dipublikasikan', 'Tamu, RSVP & ucapan tanpa batas', 'Edit isi undangan kapan saja'].map((f) => (
               <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" />{f}</li>
             ))}
           </ul>
@@ -159,7 +162,7 @@ export default async function PaymentPage({ params }: PageProps) {
 
           <section className="rounded-xl border bg-card order-last p-5 space-y-4 h-fit">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Terbitkan</h2>
-            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={paid || free} path={invitationPath(wedding.slug)} />
+            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={paid || free} path={invitationPath(wedding.slug)} customer={ctx.role === 'MEMBER'} paid={paid && !free} publishedBefore={Boolean(wedding.publishedAt)} activeText={until && activeLabel(until)} />
           </section>
           </div>
 

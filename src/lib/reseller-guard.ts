@@ -146,7 +146,7 @@ export async function canAccessReseller(targetResellerId: string): Promise<boole
  * Pastikan reseller dengan resellerId ada di database.
  */
 export async function validateResellerExists(resellerId: string): Promise<void> {
-  const reseller = await (prisma as any).reseller.findFirst({ where: { id: resellerId } })
+  const reseller = await prisma.reseller.findFirst({ where: { id: resellerId } })
   if (!reseller) throw new ResellerNotFoundError()
 }
 

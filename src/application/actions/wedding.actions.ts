@@ -25,6 +25,7 @@ export async function createWedding(data: {
         brideName: data.brideName,
         groomName: data.groomName,
         status: data.status,
+        publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
         customConfig: customConfig as any
       }
     })
@@ -66,6 +67,7 @@ export async function updateWedding(id: string, data: {
         brideName: data.brideName,
         groomName: data.groomName,
         status: data.status,
+        ...(data.status === 'PUBLISHED' && !existing?.publishedAt ? { publishedAt: new Date() } : {}),
         ...(shouldUpdateConfig ? { customConfig: customConfigToSave as any } : {})
       }
     })
@@ -136,6 +138,10 @@ export async function updateWeddingStatus(id: string, status: 'DRAFT' | 'PUBLISH
       where: { id },
       data: { status }
     })
+    // Masa aktif dihitung sejak terbit pertama; terbit ulang tidak memperpanjangnya
+    if (status === 'PUBLISHED' && !wedding.publishedAt) {
+      await prisma.wedding.update({ where: { id }, data: { publishedAt: new Date() } })
+    }
     
     revalidatePath(`/admin/invitations/${id}/design`)
     revalidatePath('/admin/invitations')

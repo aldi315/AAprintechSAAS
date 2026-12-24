@@ -83,7 +83,7 @@ export async function createTestReseller(slug: string): Promise<TestReseller> {
       },
     })
 
-    const reseller = await (tx as any).reseller.create({
+    const reseller = await tx.reseller.create({
       data: {
         businessName: `Business ${slug}`,
         slug,

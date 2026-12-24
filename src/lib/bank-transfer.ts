@@ -7,7 +7,7 @@ import { BANK_ACCOUNTS_KEY, parseBankAccounts, type BankAccount } from '@/lib/ba
 
 export const getBankAccounts = cache(async (): Promise<BankAccount[]> => {
   try {
-    const row = await (prisma as any).siteSetting.findUnique({ where: { key: BANK_ACCOUNTS_KEY } })
+    const row = await prisma.siteSetting.findUnique({ where: { key: BANK_ACCOUNTS_KEY } })
     return parseBankAccounts(row?.value)
   } catch (err) {
     console.error('[bank-transfer] gagal membaca rekening:', err)

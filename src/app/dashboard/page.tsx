@@ -12,13 +12,13 @@ export default async function DashboardHomePage() {
   const [stats, recentRsvps, tenant, customerCount] = await Promise.all([
     getDashboardStats(weddingScope(ctx)),
     getRecentRsvps(weddingScope(ctx), 6),
-    (prisma as any).reseller.findFirst({
+    prisma.reseller.findFirst({
       where: { id: ctx.resellerId },
       select: { businessName: true },
     }),
     isCustomer
       ? Promise.resolve(0)
-      : (prisma as any).user.count({ where: { tenantId: ctx.resellerId, role: 'MEMBER', deletedAt: null } }),
+      : prisma.user.count({ where: { tenantId: ctx.resellerId, role: 'MEMBER', deletedAt: null } }),
   ])
 
   // Langkah awal — urutan memang berurutan, jadi pakai nomor

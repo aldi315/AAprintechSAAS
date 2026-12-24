@@ -20,7 +20,7 @@ export default async function AdminSettingsPage() {
 
   let adminReseller = null
   if (user.resellerId) {
-    adminReseller = await (prisma as any).reseller.findUnique({
+    adminReseller = await prisma.reseller.findUnique({
       where: { id: user.resellerId },
       select: {
         id: true,

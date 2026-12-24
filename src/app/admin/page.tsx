@@ -68,7 +68,7 @@ export default async function AdminHomePage() {
     getServerSession(authOptions),
     getAdminSystemStats(),
     getAllResellers(),
-    (prisma as any).user.count({ where: { role: 'MEMBER', deletedAt: null } }),
+    prisma.user.count({ where: { role: 'MEMBER', deletedAt: null } }),
     getAdminOverview(30),
   ])
 

@@ -26,15 +26,15 @@ export interface RecentRsvp {
 
 export async function getDashboardStats(scope: WeddingScope): Promise<DashboardStats> {
   const [weddings, guests, rsvps] = await Promise.all([
-    (prisma as any).wedding.findMany({
+    prisma.wedding.findMany({
       where: scope,
       select: { id: true, status: true },
     }),
-    (prisma as any).invitationGuest.findMany({
+    prisma.invitationGuest.findMany({
       where: { wedding: scope },
       select: { id: true },
     }),
-    (prisma as any).rSVP.findMany({
+    prisma.rSVP.findMany({
       where: { wedding: scope },
       select: { id: true, attendance: true },
     }),
@@ -57,7 +57,7 @@ export async function getDashboardStats(scope: WeddingScope): Promise<DashboardS
 }
 
 export async function getRecentRsvps(scope: WeddingScope, limit = 5): Promise<RecentRsvp[]> {
-  const rsvps = await (prisma as any).rSVP.findMany({
+  const rsvps = await prisma.rSVP.findMany({
     where: { wedding: scope },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -79,9 +79,9 @@ export async function getRecentRsvps(scope: WeddingScope, limit = 5): Promise<Re
 
 export async function getSystemStats() {
   const [resellerCount, weddingCount, rsvpCount] = await Promise.all([
-    (prisma as any).reseller.count(),
-    (prisma as any).wedding.count(),
-    (prisma as any).rSVP.count(),
+    prisma.reseller.count(),
+    prisma.wedding.count(),
+    prisma.rSVP.count(),
   ])
   return { resellerCount, weddingCount, rsvpCount }
 }

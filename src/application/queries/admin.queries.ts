@@ -18,11 +18,11 @@ export interface AdminSystemStats {
 
 export async function getAdminSystemStats(): Promise<AdminSystemStats> {
   const [resellerCount, weddingCount, rsvpCount, subscriptions, payments] = await Promise.all([
-    (prisma as any).reseller.count(),
-    (prisma as any).wedding.count(),
-    (prisma as any).rSVP.count(),
-    (prisma as any).subscription.count({ where: { paymentStatus: 'PAID' } }),
-    (prisma as any).payment.findMany({ where: { status: 'PAID' }, select: { amount: true } })
+    prisma.reseller.count(),
+    prisma.wedding.count(),
+    prisma.rSVP.count(),
+    prisma.subscription.count({ where: { paymentStatus: 'PAID' } }),
+    prisma.payment.findMany({ where: { status: 'PAID' }, select: { amount: true } })
   ])
 
   const totalRevenue = payments.reduce((acc: number, p: any) => acc + Number(p.amount), 0)
@@ -37,7 +37,7 @@ export async function getAdminSystemStats(): Promise<AdminSystemStats> {
 }
 
 export async function getAllResellers() {
-  return (prisma as any).reseller.findMany({
+  return prisma.reseller.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
       owner: { select: { email: true, name: true, role: true } },
@@ -49,7 +49,7 @@ export async function getAllResellers() {
 }
 
 export async function getAllPayments() {
-  return (prisma as any).payment.findMany({
+  return prisma.payment.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
       reseller: { select: { businessName: true, owner: { select: { email: true } } } }
@@ -59,7 +59,7 @@ export async function getAllPayments() {
 }
 
 export async function getAllTemplates() {
-  return (prisma as any).template.findMany({
+  return prisma.template.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
       category: true
@@ -68,7 +68,7 @@ export async function getAllTemplates() {
 }
 
 export async function getAllCategories() {
-  return (prisma as any).templateCategory.findMany({
+  return prisma.templateCategory.findMany({
     orderBy: { name: 'asc' },
     include: {
       _count: {
@@ -79,7 +79,7 @@ export async function getAllCategories() {
 }
 
 export async function getAllMedia() {
-  return (prisma as any).media.findMany({
+  return prisma.media.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
       reseller: { select: { businessName: true } }
@@ -89,7 +89,7 @@ export async function getAllMedia() {
 }
 
 export async function getGlobalActivityLogs() {
-  return (prisma as any).activityLog.findMany({
+  return prisma.activityLog.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
       reseller: { select: { businessName: true } }
@@ -99,12 +99,13 @@ export async function getGlobalActivityLogs() {
 }
 
 export async function getAllWeddings() {
-  return (prisma as any).wedding.findMany({
+  return prisma.wedding.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
       reseller: { select: { businessName: true, owner: { select: { role: true } } } },
       customer: { select: { name: true, email: true } },
       template: { select: { name: true } },
+      events: { select: { startTime: true, endTime: true } },
       _count: {
         select: { guests: true, rsvps: true }
       }
@@ -114,7 +115,7 @@ export async function getAllWeddings() {
 
 /** Bukti bayar bank yang menunggu diperiksa, dikelompokkan per undangan */
 export async function getPendingTransfers(): Promise<Record<string, PendingTransfer>> {
-  const rows = await (prisma as any).payment.findMany({
+  const rows = await prisma.payment.findMany({
     where: { provider: TRANSFER_PROVIDER, status: 'PENDING' },
     orderBy: { createdAt: 'desc' },
     select: { id: true, amount: true, createdAt: true, payload: true },
@@ -139,7 +140,7 @@ export async function getPendingTransfers(): Promise<Record<string, PendingTrans
 }
 
 export async function getWeddingDetails(id: string) {
-  return (prisma as any).wedding.findUnique({
+  return prisma.wedding.findUnique({
     where: { id },
     include: {
       reseller: { select: { businessName: true } },
@@ -149,14 +150,14 @@ export async function getWeddingDetails(id: string) {
 }
 
 export async function getWeddingGuests(weddingId: string) {
-  return (prisma as any).invitationGuest.findMany({
+  return prisma.invitationGuest.findMany({
     where: { weddingId },
     orderBy: { createdAt: 'desc' }
   })
 }
 
 export async function getWeddingRSVPs(weddingId: string) {
-  return (prisma as any).rSVP.findMany({
+  return prisma.rSVP.findMany({
     where: { weddingId },
     orderBy: { createdAt: 'desc' },
     include: {
@@ -166,7 +167,7 @@ export async function getWeddingRSVPs(weddingId: string) {
 }
 
 export async function getAllUsers() {
-  return (prisma as any).user.findMany({
+  return prisma.user.findMany({
     orderBy: { createdAt: 'desc' },
     // Hasilnya dikirim ke browser: hash password tidak boleh ikut
     omit: { password: true },
@@ -182,7 +183,7 @@ export async function getAllUsers() {
 
 /** Tenant reseller (bukan milik Super Admin) untuk pilihan "Milik" pelanggan */
 export async function getResellerTenantOptions(): Promise<{ id: string; businessName: string }[]> {
-  return (prisma as any).reseller.findMany({
+  return prisma.reseller.findMany({
     where: { deletedAt: null, owner: { role: 'RESELLER' } },
     orderBy: { businessName: 'asc' },
     select: { id: true, businessName: true },

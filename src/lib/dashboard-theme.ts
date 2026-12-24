@@ -7,7 +7,7 @@ import { DEFAULT_THEME, THEME_KEYS, parseTheme, type DashboardTheme } from '@/li
 
 export const getDashboardTheme = cache(async (): Promise<DashboardTheme> => {
   try {
-    const rows: { key: string; value: string }[] = await (prisma as any).siteSetting.findMany({
+    const rows: { key: string; value: string }[] = await prisma.siteSetting.findMany({
       where: { key: { in: Object.values(THEME_KEYS) } },
     })
     const get = (key: string) => rows.find((r) => r.key === key)?.value ?? null

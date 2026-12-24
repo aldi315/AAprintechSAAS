@@ -8,7 +8,7 @@ import { SettingsForm } from './SettingsForm'
 export default async function SettingsPage() {
   const ctx = await requireTenantManager()
   const [tenant, templates] = await Promise.all([
-    (prisma as any).reseller.findFirst({
+    prisma.reseller.findFirst({
       where: { id: ctx.resellerId },
       select: { id: true, businessName: true, slug: true, settings: true },
     }),

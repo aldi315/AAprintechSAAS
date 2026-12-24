@@ -5,6 +5,7 @@ import { invitationPath } from '@/lib/wedding-meta'
 import { useMemo, useState } from 'react'
 import { Plus, Search, Edit2, Trash2, ExternalLink, Users, Palette, X } from 'lucide-react'
 import { WeddingModal } from './WeddingModal'
+import { activeLabel, activeUntil } from '@/lib/active-period'
 import { deleteWedding, deleteWeddings, setWeddingPaid } from '@/application/actions/wedding.actions'
 import { PaymentBadge } from '@/presentation/backoffice/ui'
 import Link from 'next/link'
@@ -337,6 +338,9 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
                     }>
                       {wedding.status}
                     </Badge>
+                    {wedding.status === 'PUBLISHED' && activeUntil(wedding) && (
+                      <p className="mt-1 text-xs text-muted-foreground">{activeLabel(activeUntil(wedding)!)}</p>
+                    )}
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col items-start gap-1.5">

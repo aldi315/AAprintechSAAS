@@ -10,12 +10,12 @@ import { requireSuperAdmin } from '@/lib/session'
 type Result = { success: boolean; error?: string }
 
 async function clearMessage(id: string, weddingWhere: Record<string, unknown>): Promise<Result> {
-  const rsvp = await (prisma as any).rSVP.findFirst({
+  const rsvp = await prisma.rSVP.findFirst({
     where: { id, wedding: weddingWhere },
     select: { id: true, wedding: { select: { id: true, slug: true } } },
   })
   if (!rsvp) return { success: false, error: 'Ucapan tidak ditemukan.' }
-  await (prisma as any).rSVP.update({ where: { id }, data: { message: '' } })
+  await prisma.rSVP.update({ where: { id }, data: { message: '' } })
   revalidatePath(`/invitation/${rsvp.wedding.slug}`)
   return { success: true }
 }

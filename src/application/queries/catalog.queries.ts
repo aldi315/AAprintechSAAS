@@ -25,7 +25,7 @@ type ThemeConfig = {
 }
 
 export async function getPublicTemplates(): Promise<PublicTemplate[]> {
-  const templates = await (prisma as any).template.findMany({
+  const templates = await prisma.template.findMany({
     where: { active: true },
     orderBy: { createdAt: 'asc' },
     select: {

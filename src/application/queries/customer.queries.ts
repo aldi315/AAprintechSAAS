@@ -14,7 +14,7 @@ export interface CustomerListItem {
 }
 
 export async function getCustomersByTenant(tenantId: string): Promise<CustomerListItem[]> {
-  const customers = await (prisma as any).user.findMany({
+  const customers = await prisma.user.findMany({
     where: { tenantId, role: 'MEMBER', deletedAt: null },
     orderBy: { createdAt: 'desc' },
     select: {

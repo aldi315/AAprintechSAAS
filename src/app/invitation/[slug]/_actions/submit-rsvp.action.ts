@@ -36,7 +36,7 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
 
   try {
     // Verifikasi wedding exists + PUBLISHED (security check)
-    const wedding = await (prisma as any).wedding.findFirst({
+    const wedding = await prisma.wedding.findFirst({
       where: { id: weddingId, status: 'PUBLISHED' },
       select: { id: true },
     })
@@ -55,7 +55,7 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
     // Temukan atau buat InvitationGuest berdasarkan guestCode (jika ada)
     let guest = null
     if (guestCode) {
-      guest = await (prisma as any).invitationGuest.findFirst({
+      guest = await prisma.invitationGuest.findFirst({
         where: { weddingId, guestCode },
         select: { id: true },
       })
@@ -63,7 +63,7 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
 
     if (!guest) {
       // Buat guest baru jika belum ada
-      guest = await (prisma as any).invitationGuest.create({
+      guest = await prisma.invitationGuest.create({
         data: {
           weddingId,
           guestName,
@@ -73,20 +73,20 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
       })
     } else {
       // Update attendanceStatus guest
-      await (prisma as any).invitationGuest.update({
+      await prisma.invitationGuest.update({
         where: { id: guest.id },
         data: { attendanceStatus: attendance },
       })
     }
 
     // Upsert RSVP
-    const existing = await (prisma as any).rSVP.findFirst({
+    const existing = await prisma.rSVP.findFirst({
       where: { weddingId, guestId: guest.id },
       select: { id: true },
     })
 
     if (existing) {
-      await (prisma as any).rSVP.update({
+      await prisma.rSVP.update({
         where: { id: existing.id },
         data: {
           attendance,
@@ -96,7 +96,7 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
         },
       })
     } else {
-      await (prisma as any).rSVP.create({
+      await prisma.rSVP.create({
         data: {
           weddingId,
           guestId: guest.id,

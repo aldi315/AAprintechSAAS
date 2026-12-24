@@ -23,7 +23,7 @@ interface PageProps {
 
 const getStore = cache(async (slug: string) => {
   if (!/^[a-z0-9-]{3,}$/.test(slug) || isReservedSlug(slug)) return null
-  const reseller = await (prisma as any).reseller.findFirst({
+  const reseller = await prisma.reseller.findFirst({
     where: { slug },
     select: { businessName: true, slug: true, settings: true, subscriptionStatus: true },
   })

@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 import type { WishDTO } from '@/core/entities/invitation-render.entity'
 
 export async function getPublicWishes(weddingId: string, take = 100): Promise<WishDTO[]> {
-  const rows = await (prisma as any).rSVP.findMany({
+  const rows = await prisma.rSVP.findMany({
     where: { weddingId, message: { not: '' }, NOT: { message: null } },
     orderBy: { createdAt: 'desc' },
     take,

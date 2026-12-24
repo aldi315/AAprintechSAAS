@@ -34,8 +34,8 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
 
     // Get Tenant Slug and Wedding Slug
     const [tenant, wedding] = await Promise.all([
-      (prisma as any).reseller.findUnique({ where: { id: ctx.resellerId }, select: { slug: true } }),
-      (prisma as any).wedding.findFirst({ where: { id: weddingId, ...weddingScope(ctx) }, select: { slug: true, customerId: true } })
+      prisma.reseller.findUnique({ where: { id: ctx.resellerId }, select: { slug: true } }),
+      prisma.wedding.findFirst({ where: { id: weddingId, ...weddingScope(ctx) }, select: { slug: true, customerId: true } })
     ])
 
     if (!tenant) return { success: false, error: 'Tenant tidak ditemukan.' }
@@ -46,7 +46,7 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     const publicUrl = await saveFile(filename, buffer, image.mime)
 
     // Save to Prisma
-    await (prisma as any).media.create({
+    await prisma.media.create({
       data: {
         resellerId: ctx.resellerId,
         // Media ikut pemilik undangan, supaya terlihat oleh pelanggan maupun resellernya
@@ -71,7 +71,7 @@ export async function deleteMediaAction(mediaId: string): Promise<ActionResult> 
   try {
     const ctx = await requireReseller()
     
-    const media = await (prisma as any).media.findFirst({
+    const media = await prisma.media.findFirst({
       where: { id: mediaId, ...weddingScope(ctx) }
     })
     
@@ -84,7 +84,7 @@ export async function deleteMediaAction(mediaId: string): Promise<ActionResult> 
     }
 
     // Hapus dari Prisma
-    await (prisma as any).media.delete({ where: { id: mediaId } })
+    await prisma.media.delete({ where: { id: mediaId } })
 
     revalidatePath('/dashboard/media')
     return { success: true }

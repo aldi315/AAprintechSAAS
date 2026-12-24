@@ -12,7 +12,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
   const ctx = await requireReseller()
   const session = await getServerSession(authOptions)
 
-  const reseller = await (prisma as any).reseller.findFirst({
+  const reseller = await prisma.reseller.findFirst({
     where: { id: ctx.resellerId },
     select: { businessName: true },
   })

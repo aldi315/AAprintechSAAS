@@ -1,98 +1,114 @@
-import { requireReseller, weddingScope } from '@/lib/reseller-guard'
-import { getGuestsByReseller } from '@/application/queries/guest.queries'
-import { getWeddingsByReseller } from '@/application/queries/wedding.queries'
-import { Card, CardContent } from '@/components/ui/card'
-import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
-import { EmptyState } from '@/presentation/dashboard/components/ui/EmptyState'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Button } from "@/components/ui/button"
-import { Users, Plus, Copy, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
-import { GuestCopyUrl } from './GuestCopyUrl'
+import { Plus, Users } from 'lucide-react'
+import { requireReseller, weddingScope } from '@/lib/reseller-guard'
+import { getGuestCounts, getGuestsByReseller, getGuestWedding } from '@/application/queries/guest.queries'
+import { getWeddingsByReseller } from '@/application/queries/wedding.queries'
+import { joinNames } from '@/lib/event-kinds'
+import { Card, CardContent } from '@/components/ui/card'
+import { EmptyState } from '@/presentation/dashboard/components/ui/EmptyState'
+import { Button } from '@/components/ui/button'
+import { GuestList } from './GuestList'
+import { MessageEditor } from './MessageEditor'
+import { WeddingFilter } from './WeddingFilter'
 
 interface PageProps {
-  searchParams: Promise<{ page?: string; search?: string; weddingId?: string }>
+  searchParams: Promise<{ page?: string; search?: string; weddingId?: string; kirim?: string; tambah?: string; lewat?: string }>
 }
+
+const PER_PAGE = 50
 
 export default async function GuestsPage({ searchParams }: PageProps) {
   const ctx = await requireReseller()
+  const scope = weddingScope(ctx)
   const sp = await searchParams
-  const page = Number(sp.page) || 1
+  const page = Math.max(1, Number(sp.page) || 1)
   const search = sp.search ?? ''
-  const weddingId = sp.weddingId
+  const unsent = sp.kirim === 'belum'
 
-  const { items, total, totalPages } = await getGuestsByReseller(weddingScope(ctx), page, 20, search, weddingId)
-  const { items: weddings } = await getWeddingsByReseller(weddingScope(ctx), 1, 100)
+  const { items: weddings } = await getWeddingsByReseller(scope, 1, 100)
+  // Pelanggan umumnya hanya punya satu undangan, jadi tidak perlu memilih
+  const weddingId = sp.weddingId || (weddings.length === 1 ? weddings[0].id : undefined)
+  const [{ items, total, totalPages }, counts, wedding] = await Promise.all([
+    getGuestsByReseller(scope, page, PER_PAGE, search, weddingId, unsent),
+    getGuestCounts(scope, weddingId),
+    weddingId ? getGuestWedding(scope, weddingId) : null,
+  ])
+
+  const href = (params: Record<string, string | undefined>) => {
+    const q = new URLSearchParams()
+    for (const [k, v] of Object.entries({ weddingId: sp.weddingId, search: search || undefined, kirim: unsent ? 'belum' : undefined, ...params })) if (v) q.set(k, v)
+    return `/dashboard/guests${q.size ? `?${q}` : ''}`
+  }
+  const newHref = `/dashboard/guests/new${weddingId ? `?weddingId=${weddingId}` : ''}`
+  const added = Number(sp.tambah) || 0
+  const skipped = Number(sp.lewat) || 0
+  const tab = (active: boolean) => `rounded-lg px-3 py-1.5 text-sm font-medium ${active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Daftar Tamu</h1>
-          <p className="text-sm text-muted-foreground mt-1">{total} tamu total</p>
+          <p className="text-sm text-muted-foreground mt-1">{counts.total} tamu, {counts.total - counts.unsent} sudah dikirim</p>
         </div>
         <Button asChild>
-          <Link href="/dashboard/guests/new">
-            <Plus className="w-4 h-4 mr-2" /> Tambah Tamu
-          </Link>
+          <Link href={newHref}><Plus /> Tambah Tamu</Link>
         </Button>
       </div>
 
-      {items.length === 0 ? (
+      {(added > 0 || skipped > 0) && (
+        <p role="status" className="rounded-lg bg-muted px-4 py-3 text-sm text-foreground">
+          {added} tamu ditambahkan.{skipped > 0 && ` ${skipped} dilewati karena sudah ada di daftar.`}
+        </p>
+      )}
+
+      {weddings.length > 1 && (
+        <WeddingFilter value={weddingId ?? ''} weddings={weddings.map((w) => ({ id: w.id, label: `${joinNames(w.groomName, w.brideName)} (/${w.slug})` }))} />
+      )}
+
+      {wedding ? (
+        <>
+          {wedding.status !== 'PUBLISHED' && (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+              Undangan ini belum publish, jadi tamu belum bisa membukanya. Tombol WhatsApp dan Facebook muncul setelah publish.{' '}
+              <Link href={`/dashboard/weddings/${wedding.id}/bayar`} className="font-semibold underline underline-offset-4">Bayar & publish</Link>
+            </p>
+          )}
+          <MessageEditor key={wedding.id} weddingId={wedding.id} initial={wedding.message} hosts={wedding.hosts} />
+        </>
+      ) : weddings.length > 1 && (
+        <p className="text-sm text-muted-foreground">Pilih satu undangan untuk mengubah teks pengantarnya.</p>
+      )}
+
+      {counts.total > 0 && (
+        <nav aria-label="Saring tamu" className="flex gap-1">
+          <Link href={href({ kirim: undefined })} className={tab(!unsent)}>Semua ({counts.total})</Link>
+          <Link href={href({ kirim: 'belum' })} className={tab(unsent)}>Belum dikirim ({counts.unsent})</Link>
+        </nav>
+      )}
+
+      {items.length > 0 ? (
+        <GuestList key={`${unsent}`} guests={items} startNo={(page - 1) * PER_PAGE + 1} showSlug={!weddingId} />
+      ) : (
         <Card>
           <CardContent className="pt-6">
             <EmptyState
               icon={Users}
-              title="Belum ada tamu"
-              description="Tambahkan tamu untuk membagikan undangan."
-              action={
-                <Button asChild>
-                  <Link href="/dashboard/guests/new">
-                    <Plus className="w-4 h-4 mr-2" /> Tambah Tamu
-                  </Link>
-                </Button>
-              }
+              title={counts.total ? 'Tidak ada tamu di sini' : 'Belum ada tamu'}
+              description={unsent && counts.total ? 'Semua undangan sudah dikirim.' : 'Masukkan banyak nama sekaligus, lalu kirim undangannya satu per satu.'}
+              action={<Button asChild><Link href={newHref}><Plus /> Tambah Tamu</Link></Button>}
             />
           </CardContent>
         </Card>
-      ) : (
-        <div className="rounded-md border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nama Tamu</TableHead>
-                <TableHead>Kode</TableHead>
-                <TableHead>Telepon</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Undangan</TableHead>
-                <TableHead className="text-right">Link</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((g) => (
-                <TableRow key={g.id}>
-                  <TableCell className="font-medium">{g.guestName}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">{g.guestCode}</TableCell>
-                  <TableCell className="text-muted-foreground text-xs">{g.phone ?? '-'}</TableCell>
-                  <TableCell><StatusBadge status={g.attendanceStatus} /></TableCell>
-                  <TableCell className="text-muted-foreground text-xs">/{g.weddingSlug}</TableCell>
-                  <TableCell className="text-right">
-                    <GuestCopyUrl url={g.invitationUrl} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+      )}
 
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-3 border-t border-border">
-              <p className="text-xs text-muted-foreground">Halaman {page} dari {totalPages}</p>
-              <div className="flex gap-2">
-                {page > 1 && <Button variant="outline" size="sm" asChild><Link href={`/dashboard/guests?page=${page - 1}`}>Prev</Link></Button>}
-                {page < totalPages && <Button variant="outline" size="sm" asChild><Link href={`/dashboard/guests?page=${page + 1}`}>Next</Link></Button>}
-              </div>
-            </div>
-          )}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-muted-foreground">Halaman {page} dari {totalPages} ({total} tamu)</p>
+          <div className="flex gap-2">
+            {page > 1 && <Button variant="outline" size="sm" asChild><Link href={href({ page: String(page - 1) })}>Sebelumnya</Link></Button>}
+            {page < totalPages && <Button variant="outline" size="sm" asChild><Link href={href({ page: String(page + 1) })}>Berikutnya</Link></Button>}
+          </div>
         </div>
       )}
     </div>

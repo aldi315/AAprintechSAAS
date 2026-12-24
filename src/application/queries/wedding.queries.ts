@@ -3,6 +3,7 @@
  */
 import type { WeddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
+import { activeUntil } from '@/lib/active-period'
 
 export interface WeddingListItem {
   id: string
@@ -16,6 +17,9 @@ export interface WeddingListItem {
   templateName: string
   templatePreview: string | null
   customerName: string | null
+  publishedAt: string | null
+  /** Akhir masa aktif; null bila belum terbit atau gratis */
+  activeUntil: string | null
   price: number
   paidAt: string | null
   createdAt: string
@@ -72,7 +76,7 @@ export async function getWeddingsByReseller(
   }
 
   const [weddings, total] = await Promise.all([
-    (prisma as any).wedding.findMany({
+    prisma.wedding.findMany({
       where,
       skip,
       take: perPage,
@@ -80,10 +84,11 @@ export async function getWeddingsByReseller(
       include: {
         template: { select: { name: true, previewImage: true } },
         customer: { select: { name: true } },
+        events: { select: { startTime: true, endTime: true } },
         _count: { select: { events: true, guests: true } },
       },
     }),
-    (prisma as any).wedding.count({ where }),
+    prisma.wedding.count({ where }),
   ])
 
   return {
@@ -99,6 +104,8 @@ export async function getWeddingsByReseller(
       templateName: w.template?.name ?? '-',
       templatePreview: w.template?.previewImage ?? null,
       customerName: w.customer?.name ?? null,
+      publishedAt: w.publishedAt?.toISOString() ?? null,
+      activeUntil: activeUntil(w)?.toISOString() ?? null,
       price: w.price,
       paidAt: w.paidAt?.toISOString() ?? null,
       createdAt: w.createdAt.toISOString(),
@@ -110,7 +117,7 @@ export async function getWeddingsByReseller(
 }
 
 export async function getWeddingById(scope: WeddingScope, weddingId: string): Promise<WeddingDetail | null> {
-  const w = await (prisma as any).wedding.findFirst({
+  const w = await prisma.wedding.findFirst({
     where: { id: weddingId, ...scope },
     include: {
       template: { select: { id: true, name: true } },
@@ -161,7 +168,7 @@ const usesPublicPrice = (isPlatform: boolean, who?: PriceAudience) => isPlatform
 /** Template aktif beserta harga yang berlaku untuk pengguna ini. */
 export async function getTemplateOptions(resellerId?: string, who?: PriceAudience) {
   const [templates, isPlatform] = await Promise.all([
-    (prisma as any).template.findMany({
+    prisma.template.findMany({
       where: { active: true },
       select: { id: true, name: true, category: true, price: true, resellerPrice: true, previewImage: true },
       orderBy: { name: 'asc' },
@@ -174,7 +181,7 @@ export async function getTemplateOptions(resellerId?: string, who?: PriceAudienc
 
 /** Tenant milik Super Admin = AA Printech (pelanggannya membayar harga publik). */
 export async function isPlatformTenant(resellerId: string): Promise<boolean> {
-  const tenant = await (prisma as any).reseller.findFirst({
+  const tenant = await prisma.reseller.findFirst({
     where: { id: resellerId },
     select: { owner: { select: { role: true } } },
   })
@@ -184,7 +191,7 @@ export async function isPlatformTenant(resellerId: string): Promise<boolean> {
 /** Harga undangan untuk template tertentu, sesuai tenant dan pengguna yang membuat/mengubahnya. */
 export async function priceForTemplate(resellerId: string, templateId: string, who?: PriceAudience): Promise<number> {
   const [template, isPlatform] = await Promise.all([
-    (prisma as any).template.findFirst({ where: { id: templateId }, select: { price: true, resellerPrice: true } }),
+    prisma.template.findFirst({ where: { id: templateId }, select: { price: true, resellerPrice: true } }),
     isPlatformTenant(resellerId),
   ])
   if (!template) return 0
@@ -193,7 +200,7 @@ export async function priceForTemplate(resellerId: string, templateId: string, w
 
 /** Tenant AA Printech: tenant tertua milik Super Admin, tempat pendaftar publik bergabung. */
 export async function getPlatformTenant(): Promise<{ id: string; slug: string } | null> {
-  return (prisma as any).reseller.findFirst({
+  return prisma.reseller.findFirst({
     where: { deletedAt: null, owner: { role: 'SUPER_ADMIN' } },
     orderBy: { createdAt: 'asc' },
     select: { id: true, slug: true },

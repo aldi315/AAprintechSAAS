@@ -149,6 +149,8 @@ model Wedding {
   // (harga publik untuk tenant AA Printech, harga reseller untuk tenant reseller)
   price  Int       @default(0)
   paidAt DateTime? // Diisi admin saat pembayaran dikonfirmasi
+  guestMessage String? @db.Text // Teks pengantar kiriman undangan; null = teks bawaan
+  publishedAt DateTime? // Pertama kali dipublikasikan; awal hitungan masa aktif, tidak berubah saat terbit ulang
 
   events WeddingEvent[] // Multi-event: akad, resepsi, ngunduh mantu
   guests InvitationGuest[]
@@ -220,6 +222,7 @@ model InvitationGuest {
   guestCode        String           @unique // Kode unik. URL dibentuk runtime: domain/slug?to=guestCode
   qrCode           String? // QR image URL (generated dari guestCode)
   attendanceStatus AttendanceStatus @default(UNKNOWN)
+  sentAt           DateTime? // Terakhir kali tombol kirim diklik; bukan bukti pesan diterima
 
   wedding Wedding @relation(fields: [weddingId], references: [id], onDelete: Cascade)
   rsvps   RSVP[]

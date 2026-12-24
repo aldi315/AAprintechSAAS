@@ -19,7 +19,7 @@ export async function updateDashboardThemeAction(input: { accent: string; sideba
   }
 
   try {
-    const db = prisma as any
+    const db = prisma
     await db.$transaction([
       db.siteSetting.upsert({ where: { key: THEME_KEYS.accent }, create: { key: THEME_KEYS.accent, value: accent }, update: { value: accent } }),
       db.siteSetting.upsert({ where: { key: THEME_KEYS.sidebar }, create: { key: THEME_KEYS.sidebar, value: input.sidebar }, update: { value: input.sidebar } }),
@@ -36,7 +36,7 @@ export async function updateDashboardThemeAction(input: { accent: string; sideba
 
 export async function resetDashboardThemeAction(): Promise<ActionResult> {
   await requireSuperAdmin()
-  await (prisma as any).siteSetting.deleteMany({ where: { key: { in: Object.values(THEME_KEYS) } } })
+  await prisma.siteSetting.deleteMany({ where: { key: { in: Object.values(THEME_KEYS) } } })
   revalidatePath('/admin', 'layout')
   revalidatePath('/dashboard', 'layout')
   return { success: true }

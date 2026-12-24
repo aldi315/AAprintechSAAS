@@ -45,7 +45,7 @@ export async function getAdminOverview(days = 30): Promise<AdminOverview> {
   const weekFrom = wibStart(weekDays[0])
   const weekTo = new Date(wibStart(weekDays[6]).getTime() + DAY_MS)
 
-  const db = prisma as any
+  const db = prisma
   const [weddings, rsvps, signups, statusGroups, paid, unpaid, free, events, recentUsers] = await Promise.all([
     db.wedding.findMany({ where: { deletedAt: null, createdAt: { gte: since } }, select: { createdAt: true } }),
     db.rSVP.findMany({ where: { createdAt: { gte: since }, wedding: { deletedAt: null } }, select: { createdAt: true } }),

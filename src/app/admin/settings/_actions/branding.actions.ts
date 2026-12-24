@@ -54,7 +54,7 @@ export async function updateBrandingAction(kind: Kind, formData: FormData): Prom
 
   try {
     const url = await saveFile(`branding-${kind}-${Date.now()}.${ext}`, buffer, file.type)
-    await (prisma as any).siteSetting.upsert({
+    await prisma.siteSetting.upsert({
       where: { key: BRANDING_KEYS[kind] },
       create: { key: BRANDING_KEYS[kind], value: url },
       update: { value: url },
@@ -71,7 +71,7 @@ export async function updateBrandingAction(kind: Kind, formData: FormData): Prom
 
 export async function resetBrandingAction(kind: Kind): Promise<ActionResult> {
   await requireSuperAdmin()
-  await (prisma as any).siteSetting.deleteMany({ where: { key: BRANDING_KEYS[kind] } })
+  await prisma.siteSetting.deleteMany({ where: { key: BRANDING_KEYS[kind] } })
   revalidatePath('/', 'layout')
   return { success: true }
 }

@@ -12,13 +12,13 @@ export default async function AdminRootLayout({ children }: { children: React.Re
   const [session, theme, paid, unpaidCount, proofCount] = await Promise.all([
     getServerSession(authOptions),
     getDashboardTheme(),
-    (prisma as any).wedding.aggregate({
+    prisma.wedding.aggregate({
       where: { deletedAt: null, price: { gt: 0 }, paidAt: { not: null } },
       _count: { _all: true },
       _sum: { price: true },
     }),
-    (prisma as any).wedding.count({ where: { deletedAt: null, price: { gt: 0 }, paidAt: null } }),
-    (prisma as any).payment.count({ where: { provider: TRANSFER_PROVIDER, status: 'PENDING' } }),
+    prisma.wedding.count({ where: { deletedAt: null, price: { gt: 0 }, paidAt: null } }),
+    prisma.payment.count({ where: { provider: TRANSFER_PROVIDER, status: 'PENDING' } }),
   ])
 
   return (

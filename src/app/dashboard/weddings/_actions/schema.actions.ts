@@ -47,7 +47,7 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
   const { weddingId, sections, theme } = parsed.data
 
   // Verify ownership
-  const wedding = await (prisma as any).wedding.findFirst({
+  const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, ...weddingScope(ctx) },
     select: { id: true, templateId: true, customConfig: true },
   })
@@ -57,7 +57,7 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
   const own = wedding.customConfig as any
   let currentConfig = own && Array.isArray(own.sections) && own.sections.length ? own : null
   if (!currentConfig) {
-    const template = await (prisma as any).template.findFirst({
+    const template = await prisma.template.findFirst({
       where: { id: wedding.templateId },
       select: { themeConfig: true },
     })
@@ -71,7 +71,7 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
     sections: sections ?? currentConfig.sections ?? [],
   }
 
-  await (prisma as any).wedding.update({
+  await prisma.wedding.update({
     where: { id: weddingId },
     data: {
       customConfig: updatedConfig,
@@ -88,13 +88,13 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
 export async function switchTemplateAction(weddingId: string, templateId: string): Promise<ActionResult> {
   const ctx = await requireReseller()
 
-  const wedding = await (prisma as any).wedding.findFirst({
+  const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, ...weddingScope(ctx) },
     select: { id: true, paidAt: true, price: true, status: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
-  const template = await (prisma as any).template.findFirst({
+  const template = await prisma.template.findFirst({
     where: { id: templateId },
     select: { id: true },
   })
@@ -112,10 +112,10 @@ export async function switchTemplateAction(weddingId: string, templateId: string
     }
     // Terbit gratis lalu pindah ke template berbayar = terbit tanpa bayar
     if (wedding.status === 'PUBLISHED') {
-      return { success: false, error: 'Undangan sudah terbit. Jadikan draft dulu, lalu ganti ke template ini dan lakukan pembayaran.' }
+      return { success: false, error: `Undangan sudah terbit. ${ctx.role === 'MEMBER' ? 'Hubungi admin untuk menjadikannya draft' : 'Jadikan draft dulu'}, lalu ganti ke template ini dan lakukan pembayaran.` }
     }
     // Bukti bayar yang sedang diperiksa dibuat untuk harga lama
-    const reviewing = await (prisma as any).payment.findFirst({
+    const reviewing = await prisma.payment.findFirst({
       where: { provider: TRANSFER_PROVIDER, status: 'PENDING', externalId: { startsWith: `TRF-${weddingId}-` } },
       select: { id: true },
     })
@@ -125,7 +125,7 @@ export async function switchTemplateAction(weddingId: string, templateId: string
   }
 
   // Syarat paidAt & status: batal bila pembayaran atau penerbitan terjadi bersamaan
-  const { count } = await (prisma as any).wedding.updateMany({
+  const { count } = await prisma.wedding.updateMany({
     where: { id: weddingId, paidAt: wedding.paidAt, status: wedding.status },
     // Ganti template = desain ikut template baru; harga ikut template baru selama belum lunas
     data: {

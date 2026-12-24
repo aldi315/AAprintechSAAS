@@ -32,13 +32,14 @@ export default function TermsPage() {
           <li>Harga mengikuti template yang dipilih dan dibayar sekali per undangan, tanpa langganan.</li>
           <li>Undangan berbayar bisa diterbitkan setelah pembayaran terkonfirmasi. Transfer bank diperiksa lebih dulu oleh admin.</li>
           <li>Perubahan harga template tidak berlaku untuk undangan yang sudah lunas.</li>
+          <li>Undangan yang sudah dibayar tidak bisa dihapus sendiri, dan yang sudah dipublikasikan tidak bisa ditarik kembali sendiri. Hubungi kami bila perlu.</li>
         </ul>
       </LegalSection>
 
       <LegalSection title="Masa aktif">
         <p>
-          Undangan berbayar aktif <strong>minimal 6 bulan sejak pembayaran terkonfirmasi, atau sampai 1 bulan setelah
-          tanggal acara</strong>, mana yang lebih lama. Setelah itu, undangan dapat kami nonaktifkan. Simpan foto, daftar tamu, dan ucapan yang Anda perlukan sebelum masa aktif berakhir.
+          Undangan berbayar aktif <strong>minimal 6 bulan sejak pertama kali dipublikasikan, atau sampai 1 bulan setelah
+          tanggal acara</strong>, mana yang lebih lama. Anda menentukan sendiri kapan undangan dipublikasikan. Setelah masa aktif berakhir, undangan dapat kami nonaktifkan. Simpan foto, daftar tamu, dan ucapan yang Anda perlukan sebelum masa aktif berakhir.
         </p>
       </LegalSection>
 

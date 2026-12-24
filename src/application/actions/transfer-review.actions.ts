@@ -13,7 +13,7 @@ type Result = { success: true } | { success: false; error: string }
 
 export async function reviewTransferAction(paymentId: string, approve: boolean, reason?: string): Promise<Result> {
   await requireSuperAdmin()
-  const db = prisma as any
+  const db = prisma
 
   const payment = await db.payment.findFirst({ where: { id: paymentId, provider: TRANSFER_PROVIDER } })
   if (!payment) return { success: false, error: 'Bukti bayar tidak ditemukan.' }

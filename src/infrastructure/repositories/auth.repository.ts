@@ -81,7 +81,7 @@ export class PrismaAuthRepository implements IAuthRepository {
         },
       })
 
-      const reseller = await (tx as any).reseller.create({
+      const reseller = await tx.reseller.create({
         data: {
           businessName: data.businessName,
           slug: data.slug,

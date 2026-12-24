@@ -41,6 +41,7 @@ export function StatusBadge({ status }: { status: string }) {
     ATTENDING: { variant: 'success', label: 'Hadir' },
     NOT_ATTENDING: { variant: 'danger', label: 'Tidak Hadir' },
     MAYBE: { variant: 'warning', label: 'Mungkin' },
+    UNKNOWN: { variant: 'neutral', label: 'Belum menjawab' },
     PENDING: { variant: 'info', label: 'Pending' },
   }
   const cfg = map[status] ?? { variant: 'neutral' as BadgeVariant, label: status }

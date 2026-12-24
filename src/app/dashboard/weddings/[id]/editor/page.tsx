@@ -20,11 +20,11 @@ export default async function EditorPage({ params, searchParams }: PageProps) {
 
   // Desain milik undangan ini (bila sudah pernah diedit), selain itu titik awal dari template
   const [template, own] = await Promise.all([
-    (prisma as any).template.findFirst({
+    prisma.template.findFirst({
       where: { id: wedding.templateId },
       select: { id: true, name: true, themeConfig: true },
     }),
-    (prisma as any).wedding.findFirst({ where: { id: wedding.id }, select: { customConfig: true } }),
+    prisma.wedding.findFirst({ where: { id: wedding.id }, select: { customConfig: true } }),
   ])
 
   const custom = own?.customConfig as any

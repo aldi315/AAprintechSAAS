@@ -16,7 +16,7 @@ const RESEND_GAP_MS = 60 * 1000
 const MAX_PER_HOUR = 5
 const MAX_ATTEMPTS = 5
 
-const db = () => prisma as any
+const db = () => prisma
 
 const hashCode = (email: string, purpose: OtpPurpose, code: string) =>
   createHmac('sha256', process.env.NEXTAUTH_SECRET || 'otp')

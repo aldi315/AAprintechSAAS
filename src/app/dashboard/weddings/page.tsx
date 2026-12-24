@@ -6,8 +6,9 @@ import { Card, CardContent } from '@/components/ui/card'
 import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
 import { EmptyState } from '@/presentation/dashboard/components/ui/EmptyState'
 import { Button } from "@/components/ui/button"
-import { Heart, Plus, Eye, CalendarDays, Users, CreditCard } from 'lucide-react'
+import { Heart, Plus, Eye, CalendarDays, CalendarClock, Users, CreditCard } from 'lucide-react'
 import Link from 'next/link'
+import { activeLabel } from '@/lib/active-period'
 import { WeddingActions } from './WeddingActions'
 
 interface PageProps {
@@ -98,11 +99,28 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                     </Link>
                   )}
 
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(w.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </span>
-                    <WeddingActions weddingId={w.id} slug={w.slug} status={w.status} />
+                  {w.activeUntil ? (
+                    <p className="flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-xs font-semibold text-foreground">
+                      <CalendarClock className="w-3.5 h-3.5 shrink-0" /> {activeLabel(w.activeUntil)}
+                    </p>
+                  ) : w.paidAt && w.price > 0 && (
+                    <p className="flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+                      <CalendarClock className="w-3.5 h-3.5 shrink-0" /> Masa aktif dihitung sejak Anda publish
+                    </p>
+                  )}
+
+                  <div className="mt-auto space-y-2 border-t pt-3">
+                    <p className="text-xs text-muted-foreground">
+                      Dibuat {new Date(w.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </p>
+                    <WeddingActions
+                      weddingId={w.id}
+                      slug={w.slug}
+                      status={w.status}
+                      customer={ctx.role === 'MEMBER'}
+                      paid={Boolean(w.paidAt)}
+                      publishedBefore={Boolean(w.publishedAt)}
+                    />
                   </div>
                 </div>
               </div>

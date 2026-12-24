@@ -11,7 +11,7 @@ export { BRANDING_KEYS, DEFAULT_BRANDING, type Branding }
 // cache(): satu query per request walau dipanggil dari layout dan metadata
 export const getBranding = cache(async (): Promise<Branding> => {
   try {
-    const rows: { key: string; value: string }[] = await (prisma as any).siteSetting.findMany({
+    const rows: { key: string; value: string }[] = await prisma.siteSetting.findMany({
       where: { key: { in: Object.values(BRANDING_KEYS) } },
     })
     const get = (key: string) => rows.find((r) => r.key === key)?.value || null

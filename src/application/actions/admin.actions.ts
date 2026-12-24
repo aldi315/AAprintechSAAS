@@ -18,7 +18,7 @@ export async function deleteMediaGlobal(mediaId: string) {
       revalidatePath('/admin/media')
       return { success: true }
     }
-    const media = await (prisma as any).media.findUnique({
+    const media = await prisma.media.findUnique({
       where: { id: mediaId }
     })
 
@@ -27,7 +27,7 @@ export async function deleteMediaGlobal(mediaId: string) {
     // File fisik dihapus sesuai provider (Garage/lokal/Supabase lama); gagal hapus file tidak memblokir
     await removeMediaFile(media)
 
-    await (prisma as any).media.delete({ where: { id: mediaId } })
+    await prisma.media.delete({ where: { id: mediaId } })
 
     revalidatePath('/admin/media')
     return { success: true }
@@ -48,7 +48,7 @@ export async function uploadGlobalMediaAction(formData: FormData) {
 
     if (file.size > MAX_AUDIO_SIZE) return { success: false, error: 'Ukuran file maksimal 15MB.' }
 
-    const reseller = await (prisma as any).reseller.findUnique({ where: { id: resellerId }, select: { slug: true } })
+    const reseller = await prisma.reseller.findUnique({ where: { id: resellerId }, select: { slug: true } })
     if (!reseller) return { success: false, error: 'Reseller tidak ditemukan.' }
 
     const buffer = Buffer.from(await file.arrayBuffer())
@@ -61,7 +61,7 @@ export async function uploadGlobalMediaAction(formData: FormData) {
 
     const fileUrl = await saveFile(filename, buffer, image.mime)
 
-    await (prisma as any).media.create({
+    await prisma.media.create({
       data: {
         resellerId,
         provider: STORAGE_PROVIDER,

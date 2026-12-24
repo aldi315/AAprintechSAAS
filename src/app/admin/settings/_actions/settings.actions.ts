@@ -27,7 +27,7 @@ export async function updateAdminResellerSettings(formData: FormData) {
   }
 
   try {
-    await (prisma as any).reseller.update({
+    await prisma.reseller.update({
       where: { id: session.user.resellerId },
       data: { businessName: businessName.trim() }
     })
@@ -57,12 +57,12 @@ export async function createAdminResellerAction(formData: FormData) {
     const baseSlug = 'admin-' + businessName.trim().toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-')
     let slug = baseSlug
     let counter = 0
-    while (await (prisma as any).reseller.findUnique({ where: { slug } })) {
+    while (await prisma.reseller.findUnique({ where: { slug } })) {
       counter++
       slug = `${baseSlug}-${counter}`
     }
 
-    await (prisma as any).reseller.create({
+    await prisma.reseller.create({
       data: {
         businessName: businessName.trim(),
         slug,

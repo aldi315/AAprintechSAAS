@@ -21,7 +21,7 @@ type Result<T> = ({ success: true } & T) | { success: false; error: string }
 
 async function findPayableWedding(weddingId: string) {
   const ctx = await requireReseller()
-  const wedding = await (prisma as any).wedding.findFirst({
+  const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, deletedAt: null, ...weddingScope(ctx) },
     select: {
       id: true, resellerId: true, slug: true, brideName: true, groomName: true, price: true, paidAt: true,
@@ -53,7 +53,7 @@ export async function createPaymentAction(weddingId: string): Promise<Result<{ t
       finishUrl: `${appUrl}/dashboard/weddings/${wedding.id}/bayar`,
     })
 
-    await (prisma as any).payment.create({
+    await prisma.payment.create({
       data: {
         resellerId: wedding.resellerId,
         provider: 'midtrans',

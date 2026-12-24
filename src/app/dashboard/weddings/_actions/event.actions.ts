@@ -44,7 +44,7 @@ export async function saveEventsAction(input: z.input<typeof SaveEventsInput>): 
   const { weddingId, timezone, events } = parsed.data
 
   const ctx = await requireReseller()
-  const wedding = await (prisma as any).wedding.findFirst({ where: { id: weddingId, ...weddingScope(ctx) }, select: { id: true } })
+  const wedding = await prisma.wedding.findFirst({ where: { id: weddingId, ...weddingScope(ctx) }, select: { id: true } })
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
 
   if (events.some((e) => e.mapsUrl && !/^https?:\/\//i.test(e.mapsUrl))) {
@@ -70,11 +70,11 @@ export async function saveEventsAction(input: z.input<typeof SaveEventsInput>): 
     })
   }
 
-  await (prisma as any).$transaction([
-    (prisma as any).weddingEvent.deleteMany({ where: { weddingId } }),
-    ...(rows.length ? [(prisma as any).weddingEvent.createMany({ data: rows })] : []),
+  await prisma.$transaction([
+    prisma.weddingEvent.deleteMany({ where: { weddingId } }),
+    ...(rows.length ? [prisma.weddingEvent.createMany({ data: rows })] : []),
     // Sentuh undangan agar preview & daftar ikut diperbarui; simpan zona waktu
-    (prisma as any).wedding.update({ where: { id: weddingId }, data: { timezone } }),
+    prisma.wedding.update({ where: { id: weddingId }, data: { timezone } }),
   ])
 
   revalidatePath(`/dashboard/weddings/${weddingId}`)

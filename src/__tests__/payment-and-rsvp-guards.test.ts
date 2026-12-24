@@ -18,8 +18,9 @@ vi.mock('@/lib/reseller-guard', () => ({
 
 import { saveBankAccountsAction } from '@/app/admin/settings/_actions/bank.actions'
 import { switchTemplateAction } from '@/app/dashboard/weddings/_actions/schema.actions'
+import { createGuestsAction, deleteGuestAction, markGuestSentAction, saveGuestMessageAction } from '@/app/dashboard/guests/_actions/guest.actions'
 import { submitRsvpAction } from '@/app/invitation/[slug]/_actions/submit-rsvp.action'
-import { getRsvpsByReseller } from '@/application/queries/guest.queries'
+import { getGuestCounts, getGuestsByReseller, getRsvpsByReseller } from '@/application/queries/guest.queries'
 import { deleteUser } from '@/application/actions/user.actions'
 import { reviewTransferAction } from '@/application/actions/transfer-review.actions'
 import { POST as midtransWebhook } from '@/app/api/payments/midtrans/route'
@@ -257,5 +258,59 @@ describe('batas kiriman RSVP', () => {
       expect(items.map((r) => r.guestName)).toEqual([attendance])
       if (attendance === 'MAYBE') expect(stats).toMatchObject({ total: 3, attending: 1, notAttending: 1, maybe: 1 })
     }
+  })
+})
+
+describe('tamu dari dashboard', () => {
+  it('ditambahkan, menjawab lewat kodenya tanpa jadi ganda, lalu dihapus', async () => {
+    await setWedding({ status: 'PUBLISHED' })
+    state.ip = '4.4.4.4'
+    expect(await createGuestsAction(weddingId, 'Dilla')).toMatchObject({ success: true, added: 1 })
+    const guests = () => db.invitationGuest.findMany({ where: { weddingId } })
+    const [guest] = await guests()
+    expect(guest).toMatchObject({ guestName: 'Dilla', attendanceStatus: 'UNKNOWN' })
+
+    expect(await submitRsvpAction({ weddingId, guestName: 'Dilla', guestCode: guest.guestCode, attendance: 'ATTENDING', totalGuest: 2 })).toEqual({ success: true })
+    expect(await guests()).toMatchObject([{ id: guest.id, attendanceStatus: 'ATTENDING' }])
+    expect(await deleteGuestAction(guest.id)).toEqual({ success: true })
+    expect(await guests()).toEqual([])
+  })
+  it('banyak tamu sekaligus: urut seperti diketik, yang sudah ada dilewati', async () => {
+    const scope = { resellerId }
+    expect(await createGuestsAction(weddingId, '1. Budi Santoso, 0812-3456-7890\n\nIbu Ratna & Keluarga\nbudi santoso\nDrs. Agus, M.Pd')).toEqual({ success: true, added: 3, skipped: 1 })
+    expect(await createGuestsAction(weddingId, 'Ibu Ratna & Keluarga\nAlumni 2010')).toMatchObject({ added: 1, skipped: 1 })
+    const { items } = await getGuestsByReseller(scope, 1, 50, '', weddingId)
+    // Nomor yang ikut tertempel tidak menjadi bagian nama
+    expect(items.map((g) => g.guestName)).toEqual(['Alumni 2010', 'Budi Santoso', 'Ibu Ratna & Keluarga', 'Drs. Agus, M.Pd'])
+    // Belum terbit: tautannya belum bisa dibuka tamu
+    expect(items.every((g) => !g.canSend)).toBe(true)
+
+    for (const text of ['', '081234567890', 'a'.repeat(101)]) {
+      const before = await db.invitationGuest.count({ where: { weddingId } })
+      expect((await createGuestsAction(weddingId, text)).success).toBe(false)
+      expect(await db.invitationGuest.count({ where: { weddingId } })).toBe(before)
+    }
+    expect((await createGuestsAction('undangan-orang-lain', 'Budi')).success).toBe(false)
+  })
+
+  it('teks pengantar per undangan dan tanda sudah dikirim', async () => {
+    await setWedding({ status: 'PUBLISHED' })
+    await createGuestsAction(weddingId, 'Budi & Ani')
+    const load = async (unsent = false) => (await getGuestsByReseller({ resellerId }, 1, 50, '', weddingId, unsent)).items
+    const [guest] = await load()
+    expect(guest.canSend).toBe(true)
+    expect(guest.invitationUrl).toContain('?to=Budi%20%26%20Ani&code=')
+    expect(guest.message).toContain('*Budi & Ani*')
+    expect(guest.message).toContain(guest.invitationUrl)
+
+    expect((await saveGuestMessageAction(weddingId, 'Halo [nama]')).success).toBe(false)
+    expect((await saveGuestMessageAction(weddingId, 'Halo [nama], buka [link-undangan]')).success).toBe(true)
+    expect((await load())[0].message).toBe(`Halo Budi & Ani, buka ${guest.invitationUrl}`)
+
+    expect((await markGuestSentAction(guest.id, true)).success).toBe(true)
+    expect(await load(true)).toEqual([])
+    expect(await getGuestCounts({ resellerId }, weddingId)).toEqual({ total: 1, unsent: 0 })
+    await markGuestSentAction(guest.id, false)
+    expect(await load(true)).toHaveLength(1)
   })
 })

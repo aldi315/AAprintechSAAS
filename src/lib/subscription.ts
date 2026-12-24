@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { getAccessState, isLocked } from '@/core/entities/subscription.entity'
 
 export async function getTenantSubscription(resellerId: string) {
-  const tenant = await (prisma as any).reseller.findFirst({
+  const tenant = await prisma.reseller.findFirst({
     where: { id: resellerId },
     select: { subscriptionStatus: true },
   }) as { subscriptionStatus: string } | null
