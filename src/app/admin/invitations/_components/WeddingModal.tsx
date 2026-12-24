@@ -17,6 +17,8 @@ interface WeddingModalProps {
   templates: any[]
 }
 
+const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
+
 export function WeddingModal({ isOpen, onClose, wedding, resellers, templates }: WeddingModalProps) {
   const { showAlert } = useAlert()
   const [isLoading, setIsLoading] = useState(false)
@@ -289,12 +291,12 @@ export function WeddingModal({ isOpen, onClose, wedding, resellers, templates }:
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium">URL Slug</label>
-                  <div className="flex items-center">
-                    <span className="px-3 py-2 bg-muted border border-r-0 border-input rounded-l-md text-muted-foreground text-sm flex items-center justify-center h-9">
-                      domain.com/invitation/
+                  <div className="flex flex-col sm:flex-row sm:items-center">
+                    <span className="shrink-0 whitespace-nowrap px-3 py-2 bg-muted border border-b-0 sm:border-b sm:border-r-0 border-input rounded-t-md sm:rounded-tr-none sm:rounded-l-md text-muted-foreground text-sm flex items-center h-9">
+                      {ROOT_DOMAIN}/invitation/
                     </span>
                     <Input
                       type="text"
@@ -302,7 +304,7 @@ export function WeddingModal({ isOpen, onClose, wedding, resellers, templates }:
                       value={formData.slug}
                       onChange={e => setFormData({ ...formData, slug: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
                       placeholder={invitationType === 'Wedding' ? 'wedding-romeo-juliet' : invitationType === 'Khitanan' ? 'khitanan-fulan' : 'event-judul'}
-                      className="rounded-l-none"
+                      className="min-w-0 rounded-t-none sm:rounded-tr-lg sm:rounded-l-none"
                     />
                   </div>
                 </div>
