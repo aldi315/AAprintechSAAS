@@ -30,7 +30,7 @@ export function AdminLayout({ children, userName, userEmail, payments }: AdminLa
           settingsHref="/admin/settings"
           status={
             payments.proofCount
-              ? { label: `${payments.proofCount} bukti transfer perlu dicek`, tone: 'warning', href: '/admin/invitations?pay=proof' }
+              ? { label: `${payments.proofCount} bukti bayar perlu dicek`, tone: 'warning', href: '/admin/invitations?pay=proof' }
               : payments.unpaidCount > 0
                 ? { label: `${payments.unpaidCount} undangan menunggu pembayaran`, tone: 'warning', href: '/admin/invitations' }
                 : undefined

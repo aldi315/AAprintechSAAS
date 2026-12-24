@@ -47,7 +47,7 @@ export function BankAccountsSettings({ initial }: { initial: BankAccount[] }) {
         <div className="space-y-1">
           <CardTitle className="text-base">Rekening Transfer Bank</CardTitle>
           <CardDescription className="text-xs">
-            Ditampilkan di halaman pembayaran. Pelanggan transfer ke salah satu rekening ini lalu mengunggah bukti transfer untuk Anda periksa.
+            Ditampilkan di halaman pembayaran. Pelanggan transfer ke salah satu rekening ini lalu mengunggah bukti bayar untuk Anda periksa.
           </CardDescription>
         </div>
       </CardHeader>

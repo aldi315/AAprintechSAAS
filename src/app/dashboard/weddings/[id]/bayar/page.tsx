@@ -13,6 +13,7 @@ import { TransferPanel, type LastTransfer } from './TransferPanel'
 import { PublishPanel } from './PublishPanel'
 import { WizardSteps } from '../../_components/WizardSteps'
 import { getBankAccounts } from '@/lib/bank-transfer'
+import { getQris } from '@/lib/qris'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 
 export const metadata = { title: 'Pembayaran Undangan | AA Printech' }
@@ -44,8 +45,9 @@ export default async function PaymentPage({ params }: PageProps) {
     select: { externalId: true, status: true, createdAt: true },
   })
 
-  const [accounts, lastTransferRow] = await Promise.all([
+  const [accounts, qris, lastTransferRow] = await Promise.all([
     getBankAccounts(),
+    getQris(),
     (prisma as any).payment.findFirst({
       where: { provider: TRANSFER_PROVIDER, externalId: { startsWith: `TRF-${wedding.id}-` } },
       orderBy: { createdAt: 'desc' },
@@ -55,6 +57,7 @@ export default async function PaymentPage({ params }: PageProps) {
   const lastTransfer: LastTransfer | null = lastTransferRow
     ? {
         status: lastTransferRow.status,
+        method: lastTransferRow.payload?.method ?? 'bank',
         proofUrl: lastTransferRow.payload?.proofUrl ?? '',
         senderName: lastTransferRow.payload?.senderName ?? '',
         senderBank: lastTransferRow.payload?.senderBank ?? '',
@@ -66,7 +69,7 @@ export default async function PaymentPage({ params }: PageProps) {
   const paid = Boolean(wedding.paidAt)
   const free = !(wedding.price > 0)
   const online = midtransConfigured()
-  const transfer = accounts.length > 0
+  const transfer = accounts.length > 0 || qris.active
   // Panel Midtrans tetap dipakai untuk status lunas/gratis, dan sebagai pemberitahuan bila belum ada metode bayar
   const showOnline = paid || free || online || !transfer
   const showTransfer = transfer && !paid && !free
@@ -162,11 +165,12 @@ export default async function PaymentPage({ params }: PageProps) {
 
           {showTransfer && (
             <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Transfer Bank</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{!qris.active ? 'Transfer Bank' : accounts.length ? 'QRIS / Transfer Bank' : 'QRIS'}</h2>
               <TransferPanel
                 weddingId={wedding.id}
                 amount={wedding.price}
                 accounts={accounts}
+                qrisUrl={qris.active ? qris.url : null}
                 payerName={session?.user?.name ?? ''}
                 last={lastTransfer}
               />

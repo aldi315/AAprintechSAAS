@@ -5,12 +5,14 @@ import { Check, ExternalLink, Loader2, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
+import type { ManualMethod } from '@/lib/bank-transfer.shared'
 import { reviewTransferAction } from '@/application/actions/transfer-review.actions'
 
 export type PendingTransfer = {
   id: string
   amount: number
   createdAt: string
+  method: ManualMethod
   proofUrl: string
   senderName: string
   senderBank: string
@@ -51,13 +53,13 @@ export function TransferReviewDialog({ transfer, weddingName, price, onClose }: 
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Bukti transfer — {weddingName}</DialogTitle>
+          <DialogTitle>Bukti bayar — {weddingName}</DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-4 sm:grid-cols-[1fr_220px]">
           <a href={transfer.proofUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border bg-muted">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={transfer.proofUrl} alt="Bukti transfer" className="max-h-[60vh] w-full object-contain" />
+            <img src={transfer.proofUrl} alt="Bukti bayar" className="max-h-[60vh] w-full object-contain" />
           </a>
           <dl className="space-y-3 text-sm">
             <div><dt className="text-xs text-muted-foreground">Nominal tagihan</dt><dd className="font-semibold text-foreground">{rupiah(price)}</dd></div>
@@ -66,8 +68,9 @@ export function TransferReviewDialog({ transfer, weddingName, price, onClose }: 
                 Harga undangan berubah sejak bukti dikirim ({rupiah(transfer.amount)}). Cocokkan dengan nominal di bukti.
               </p>
             )}
+            <div><dt className="text-xs text-muted-foreground">Cara bayar</dt><dd className="text-foreground">{transfer.method === 'qris' ? 'QRIS' : 'Transfer bank'}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Pengirim</dt><dd className="text-foreground">{transfer.senderName}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Bank pengirim</dt><dd className="text-foreground">{transfer.senderBank}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Bank / e-wallet pengirim</dt><dd className="text-foreground">{transfer.senderBank}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Dikirim</dt><dd className="text-foreground">{new Date(transfer.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</dd></div>
             {transfer.submittedBy && <div><dt className="text-xs text-muted-foreground">Akun</dt><dd className="break-all text-foreground">{transfer.submittedBy}</dd></div>}
             {transfer.note && <div><dt className="text-xs text-muted-foreground">Catatan</dt><dd className="text-foreground">{transfer.note}</dd></div>}
@@ -77,7 +80,7 @@ export function TransferReviewDialog({ transfer, weddingName, price, onClose }: 
           </dl>
         </div>
 
-        <p className="text-xs text-muted-foreground">Cek mutasi rekening Anda dulu: pastikan dana {rupiah(price)} benar-benar sudah masuk sebelum mengonfirmasi.</p>
+        <p className="text-xs text-muted-foreground">{transfer.method === 'qris' ? 'Cek riwayat transaksi QRIS (aplikasi DANA) Anda dulu:' : 'Cek mutasi rekening Anda dulu:'} pastikan dana {rupiah(price)} benar-benar sudah masuk sebelum mengonfirmasi.</p>
 
         {rejecting ? (
           <div className="space-y-2">

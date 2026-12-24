@@ -1,9 +1,10 @@
 import { Header } from './Header'
 import { Footer } from './Footer'
 import { bodyFont } from './fonts'
-
-/** Kontak publik AA Printech di halaman legal */
-const CONTACT = { label: '+62 816-1122-201', href: 'https://wa.me/628161122201' }
+import { ContactAdmin } from '@/presentation/components/ContactAdmin'
+import { getContacts } from '@/lib/contacts'
+import { DEFAULT_CONTACTS } from '@/lib/contacts.shared'
+import { formatWhatsapp, waLink } from '@/lib/phone'
 
 export const legalLinkClass = 'font-semibold text-[#3A2508] underline decoration-[#E2B21C] decoration-2 underline-offset-4'
 
@@ -18,6 +19,7 @@ export function LegalPage({ title, effective, children }: { title: string; effec
         {children}
       </main>
       <Footer />
+      <ContactAdmin />
     </div>
   )
 }
@@ -31,10 +33,12 @@ export function LegalSection({ title, children }: { title: string; children: Rea
   )
 }
 
-export function LegalContact() {
+/** Halaman legal selalu butuh kontak, walau tombol melayangnya disembunyikan */
+export async function LegalContact() {
+  const { number } = (await getContacts())[0] ?? DEFAULT_CONTACTS[0]
   return (
-    <a href={CONTACT.href} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>
-      WhatsApp {CONTACT.label}
+    <a href={waLink(number)} target="_blank" rel="noopener noreferrer" className={legalLinkClass}>
+      WhatsApp {formatWhatsapp(number)}
     </a>
   )
 }

@@ -13,6 +13,7 @@ import { authRepository } from '@/infrastructure/repositories/auth.repository'
 import { AuthError, EmailAlreadyTakenError } from '@/core/errors/auth.errors'
 import { RegisterCustomerInputSchema, type RegisterCustomerInput } from '@/application/dtos/auth.dto'
 import { mailerConfigured } from '@/lib/mailer'
+import { notifyAdmin } from '@/lib/telegram'
 import { issueOtp, verifyOtp, OtpError } from '@/lib/email-otp'
 
 interface ActionResult {
@@ -21,6 +22,11 @@ interface ActionResult {
   field?: keyof RegisterCustomerInput | 'code'
   /** true: kode sudah dikirim, tampilkan langkah verifikasi */
   needsCode?: boolean
+}
+
+async function createAccount(data: RegisterCustomerInput) {
+  await registerCustomerUseCase.execute(data)
+  notifyAdmin('👤 Pelanggan baru mendaftar', [`Nama: ${data.name}`, `Email: ${data.email}`, data.phone && `WhatsApp: ${data.phone}`], '/admin/users')
 }
 
 function toResult(err: unknown, where: string): ActionResult {
@@ -41,7 +47,7 @@ export async function registerStartAction(input: RegisterCustomerInput): Promise
   try {
     const data = RegisterCustomerInputSchema.parse(input)
     if (!mailerConfigured()) {
-      await registerCustomerUseCase.execute(data)
+      await createAccount(data)
       return { success: true, needsCode: false }
     }
     if (await authRepository.isEmailTaken(data.email)) throw new EmailAlreadyTakenError()
@@ -71,7 +77,7 @@ export async function registerVerifyAction(input: RegisterCustomerInput & { code
   try {
     const data = RegisterCustomerInputSchema.parse(input)
     await verifyOtp(data.email, 'register', input.code)
-    await registerCustomerUseCase.execute(data)
+    await createAccount(data)
     return { success: true }
   } catch (err) {
     return toResult(err, 'registerVerifyAction')

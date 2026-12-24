@@ -8,8 +8,9 @@ import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { priceForTemplate } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
-import { autoMeta, slugCandidates, slugify } from '@/lib/wedding-meta'
-import { eventKindOf } from '@/lib/event-kinds'
+import { autoMeta, invitationPath, slugCandidates, slugify } from '@/lib/wedding-meta'
+import { eventKindOf, joinNames } from '@/lib/event-kinds'
+import { notifyAdmin, rupiah } from '@/lib/telegram'
 
 const CreateWeddingSchema = z.object({
   // Acara satu orang (ulang tahun, khitan, aqiqah, …) tidak memakai nama kedua
@@ -90,6 +91,13 @@ export async function createWeddingAction(formData: FormData): Promise<ActionRes
       ...autoMeta(groomName, brideName, template?.name),
     },
   })
+
+  notifyAdmin('💌 Undangan baru dibuat', [
+    `Undangan: ${joinNames(groomName, brideName)}`,
+    `Template: ${template?.name ?? '-'}`,
+    `Harga: ${wedding.price > 0 ? rupiah(wedding.price) : 'Gratis'}`,
+    `Oleh: ${ctx.role === 'MEMBER' ? 'pelanggan' : ctx.role === 'RESELLER' ? 'reseller' : 'admin'}`,
+  ], '/admin/invitations')
 
   revalidatePath('/dashboard/weddings')
   return { success: true, id: wedding.id }
@@ -187,7 +195,7 @@ export async function togglePublishAction(weddingId: string): Promise<ActionResu
   const ctx = await requireReseller()
   const wedding = await (prisma as any).wedding.findFirst({
     where: { id: weddingId, ...weddingScope(ctx) },
-    select: { id: true, status: true, price: true, paidAt: true },
+    select: { id: true, status: true, price: true, paidAt: true, slug: true, groomName: true, brideName: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
@@ -201,6 +209,9 @@ export async function togglePublishAction(weddingId: string): Promise<ActionResu
 
   const newStatus = wedding.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED'
   await (prisma as any).wedding.update({ where: { id: weddingId }, data: { status: newStatus } })
+  if (newStatus === 'PUBLISHED') {
+    notifyAdmin('🚀 Undangan terbit', [`Undangan: ${joinNames(wedding.groomName, wedding.brideName)}`], invitationPath(wedding.slug))
+  }
 
   revalidatePath('/dashboard/weddings')
   return { success: true }

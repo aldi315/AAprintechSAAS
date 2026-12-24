@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/infrastructure/auth/authOptions'
 import { DashboardLayout } from '@/presentation/dashboard/layouts/DashboardLayout'
 import { BackofficeTheme } from '@/presentation/backoffice/BackofficeTheme'
+import { ContactAdmin } from '@/presentation/components/ContactAdmin'
 import { getDashboardTheme } from '@/lib/dashboard-theme'
 
 export default async function DashboardRootLayout({ children }: { children: React.ReactNode }) {
@@ -30,6 +31,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       >
         {children}
       </DashboardLayout>
+      {ctx.role !== 'SUPER_ADMIN' && <ContactAdmin compact />}
     </>
   )
 }

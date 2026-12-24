@@ -27,7 +27,8 @@ export function DashboardLayout({ children, userName, userEmail, resellerName, r
           settingsHref={isCustomer ? undefined : '/dashboard/settings'}
           action={{ label: 'Buat undangan', href: '/dashboard/weddings/new', icon: Plus }}
         />
-        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 lg:px-6">
+        {/* Ruang bawah: tombol Hubungi admin tidak menutupi isi terakhir */}
+        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 pb-24 pt-6 lg:px-6">
           {children}
         </div>
       </SidebarInset>

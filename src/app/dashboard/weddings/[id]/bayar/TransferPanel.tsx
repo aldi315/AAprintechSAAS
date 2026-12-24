@@ -1,12 +1,13 @@
 'use client'
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Clock, Copy, ImageUp, Landmark, Loader2, XCircle } from 'lucide-react'
-import type { BankAccount } from '@/lib/bank-transfer.shared'
+import { Check, Clock, Copy, Download, ImageUp, Landmark, Loader2, QrCode, XCircle } from 'lucide-react'
+import type { BankAccount, ManualMethod } from '@/lib/bank-transfer.shared'
 import { submitTransferProofAction } from './_actions/transfer.actions'
 
 export type LastTransfer = {
   status: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED'
+  method: ManualMethod
   proofUrl: string
   senderName: string
   senderBank: string
@@ -36,15 +37,20 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   )
 }
 
-export function TransferPanel({ weddingId, amount, accounts, payerName, last }: {
+export function TransferPanel({ weddingId, amount, accounts, qrisUrl, payerName, last }: {
   weddingId: string
   amount: number
   accounts: BankAccount[]
+  /** null = QRIS tidak dipakai */
+  qrisUrl: string | null
   payerName: string
   last: LastTransfer | null
 }) {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
+  const [picked, setPicked] = useState<ManualMethod>(last?.method ?? 'qris')
+  const method: ManualMethod = !qrisUrl ? 'bank' : !accounts.length ? 'qris' : picked
+  const isQris = method === 'qris'
   const [preview, setPreview] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [isPending, startTransition] = useTransition()
@@ -58,6 +64,7 @@ export function TransferPanel({ weddingId, amount, accounts, payerName, last }: 
     setError('')
     const fd = new FormData(e.currentTarget)
     fd.set('weddingId', weddingId)
+    fd.set('method', method)
     startTransition(async () => {
       const res = await submitTransferProofAction(fd)
       if (!res.success) { setError(res.error); return }
@@ -69,14 +76,45 @@ export function TransferPanel({ weddingId, amount, accounts, payerName, last }: 
 
   return (
     <div className="space-y-4 text-sm">
+      {qrisUrl && accounts.length > 0 && (
+        <div className="flex rounded-lg bg-muted p-1" role="group" aria-label="Cara bayar">
+          {([['qris', 'QRIS', QrCode], ['bank', 'Transfer Bank', Landmark]] as const).map(([key, label, Icon]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setPicked(key)}
+              aria-pressed={method === key}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-2 text-sm font-semibold ${method === key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}
+            >
+              <Icon className="w-4 h-4" /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="flex items-baseline justify-between">
-        <span className="text-muted-foreground">Total transfer</span>
+        <span className="text-muted-foreground">Total bayar</span>
         <span className="flex items-center gap-2">
           <span className="text-xl font-bold text-foreground">{rupiah(amount)}</span>
           <CopyButton text={String(Math.round(amount))} label="nominal" />
         </span>
       </div>
 
+      {isQris && qrisUrl ? (
+        <div className="space-y-3">
+          <a href={qrisUrl} target="_blank" rel="noreferrer" title="Buka QRIS ukuran penuh" className="mx-auto block max-w-[300px] overflow-hidden rounded-lg border">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qrisUrl} alt="Kode QRIS AA Printech" className="w-full" />
+          </a>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Pindai dengan aplikasi bank atau e-wallet apa saja, lalu ketik nominal <b className="text-foreground">{rupiah(amount)}</b>.
+            Membayar dari HP ini? Simpan gambarnya, lalu pilih dari galeri di menu pindai QRIS.
+          </p>
+          <a href={qrisUrl} download className="flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 font-medium text-foreground hover:bg-muted">
+            <Download className="w-4 h-4" /> Simpan gambar QRIS
+          </a>
+        </div>
+      ) : (
       <div className="space-y-2">
         <p className="text-xs font-medium text-muted-foreground">Transfer ke salah satu rekening:</p>
         {accounts.map((a) => (
@@ -92,18 +130,19 @@ export function TransferPanel({ weddingId, amount, accounts, payerName, last }: 
           </div>
         ))}
       </div>
+      )}
 
       {waiting && last && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-          <p className="flex items-center gap-2 font-semibold"><Clock className="w-4 h-4" /> Bukti transfer sedang diperiksa</p>
+          <p className="flex items-center gap-2 font-semibold"><Clock className="w-4 h-4" /> Bukti bayar sedang diperiksa</p>
           <p className="mt-1 text-xs">
-            Dikirim {new Date(last.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} · {last.senderBank} a.n. {last.senderName}.
+            Dikirim {new Date(last.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} · {last.method === 'qris' ? 'QRIS' : 'Transfer'} dari {last.senderBank} a.n. {last.senderName}.
             Undangan bisa diterbitkan setelah admin mengonfirmasi.
           </p>
           <div className="mt-2 flex items-center gap-3">
             <a href={last.proofUrl} target="_blank" rel="noreferrer">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={last.proofUrl} alt="Bukti transfer yang dikirim" className="h-16 w-16 rounded-md border object-cover" />
+              <img src={last.proofUrl} alt="Bukti bayar yang dikirim" className="h-16 w-16 rounded-md border object-cover" />
             </a>
             {!resend && (
               <button type="button" onClick={() => setResend(true)} className="text-xs font-semibold underline">
@@ -116,31 +155,31 @@ export function TransferPanel({ weddingId, amount, accounts, payerName, last }: 
 
       {last?.status === 'FAILED' && last.rejectReason && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-          <p className="flex items-center gap-2 font-semibold"><XCircle className="w-4 h-4" /> Bukti transfer ditolak</p>
+          <p className="flex items-center gap-2 font-semibold"><XCircle className="w-4 h-4" /> Bukti bayar ditolak</p>
           <p className="mt-1 text-xs">Alasan: {last.rejectReason}. Silakan kirim bukti yang benar.</p>
         </div>
       )}
 
       {showForm && (
         <form onSubmit={submit} className="space-y-3 border-t pt-4">
-          <p className="text-xs font-medium text-muted-foreground">Sudah transfer? Kirim buktinya:</p>
+          <p className="text-xs font-medium text-muted-foreground">Sudah bayar? Kirim buktinya:</p>
           <div>
-            <label htmlFor="senderName" className="text-xs font-medium text-foreground">Nama pemilik rekening pengirim</label>
-            <input id="senderName" name="senderName" required defaultValue={payerName} className={fieldClass} placeholder="Sesuai buku tabungan" />
+            <label htmlFor="senderName" className="text-xs font-medium text-foreground">{isQris ? 'Nama pengirim' : 'Nama pemilik rekening pengirim'}</label>
+            <input id="senderName" name="senderName" required defaultValue={payerName} className={fieldClass} placeholder={isQris ? 'Sesuai akun e-wallet atau bank' : 'Sesuai buku tabungan'} />
           </div>
           <div>
             <label htmlFor="senderBank" className="text-xs font-medium text-foreground">Bank / e-wallet pengirim</label>
             <input id="senderBank" name="senderBank" required className={fieldClass} placeholder="BCA, BRI, DANA, ..." />
           </div>
           <div>
-            <label htmlFor="proof" className="text-xs font-medium text-foreground">Foto / screenshot bukti transfer</label>
+            <label htmlFor="proof" className="text-xs font-medium text-foreground">Foto / screenshot bukti bayar</label>
             <label
               htmlFor="proof"
               className="mt-1 flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed border-slate-300 p-3 hover:bg-muted/50"
             >
               {preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="Pratinjau bukti transfer" className="h-16 w-16 rounded-md object-cover" />
+                <img src={preview} alt="Pratinjau bukti bayar" className="h-16 w-16 rounded-md object-cover" />
               ) : (
                 <span className="flex h-16 w-16 items-center justify-center rounded-md bg-muted"><ImageUp className="w-6 h-6 text-muted-foreground" /></span>
               )}
@@ -174,7 +213,7 @@ export function TransferPanel({ weddingId, amount, accounts, payerName, last }: 
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageUp className="w-4 h-4" />}
-              Kirim Bukti Transfer
+              Kirim Bukti Bayar
             </button>
             {resend && (
               <button type="button" onClick={() => setResend(false)} className="rounded-lg border px-4 text-sm font-medium text-foreground hover:bg-muted">

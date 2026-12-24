@@ -14,6 +14,8 @@
  */
 import { createHash } from 'crypto'
 import { prisma } from '@/lib/prisma'
+import { joinNames } from '@/lib/event-kinds'
+import { notifyAdmin, rupiah } from '@/lib/telegram'
 
 const isProduction = () => process.env.MIDTRANS_IS_PRODUCTION === 'true'
 const serverKey = () => process.env.MIDTRANS_SERVER_KEY ?? ''
@@ -144,6 +146,8 @@ export async function applyTransactionStatus(n: MidtransStatus): Promise<Payment
 
   // Jangan turunkan status yang sudah lunas karena notifikasi lama datang terlambat
   const next = payment.status === 'PAID' && status === 'PENDING' ? 'PAID' : status
+  // Notifikasi Midtrans bisa datang bersamaan: hanya yang pertama mengubah status yang mengabari admin
+  const { count: changed } = await db.payment.updateMany({ where: { id: payment.id, status: { not: next } }, data: { status: next } })
   await db.payment.update({
     where: { id: payment.id },
     data: { status: next, payload: { ...(payment.payload ?? {}), last: n } },
@@ -160,6 +164,15 @@ export async function applyTransactionStatus(n: MidtransStatus): Promise<Payment
       })
     } else if (next === 'REFUNDED') {
       await db.wedding.updateMany({ where: { id: weddingId }, data: { paidAt: null } })
+    }
+    if (changed && (next === 'PAID' || next === 'REFUNDED')) {
+      const wedding = await db.wedding.findFirst({ where: { id: weddingId }, select: { groomName: true, brideName: true, paidAt: true } })
+      notifyAdmin(next === 'PAID' ? '💰 Pembayaran online masuk' : '↩️ Pembayaran online dikembalikan', [
+        wedding ? `Undangan: ${joinNames(wedding.groomName, wedding.brideName)}` : 'Undangannya sudah dihapus',
+        `Nominal: ${rupiah(Number(payment.amount))}`,
+        `Transaksi: ${n.order_id}`,
+        next === 'PAID' && wedding && !wedding.paidAt && '⚠️ Nominal kurang dari harga undangan sekarang, belum ditandai lunas.',
+      ], '/admin/invitations')
     }
   }
   return next

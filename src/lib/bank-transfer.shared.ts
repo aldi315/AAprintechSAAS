@@ -10,9 +10,14 @@ export const BANK_ACCOUNTS_KEY = 'payment.bankAccounts'
 export const MAX_BANK_ACCOUNTS = 5
 export const TRANSFER_PROVIDER = 'transfer'
 
+/** Cara bayar manual; keduanya diperiksa admin lewat bukti yang sama */
+export type ManualMethod = 'bank' | 'qris'
+
 /** Isi payload Payment untuk transfer manual */
 export type TransferPayload = {
   weddingId: string
+  /** Kosong pada bukti lama = transfer bank */
+  method?: ManualMethod
   proofUrl: string
   senderName: string
   senderBank: string

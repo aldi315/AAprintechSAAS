@@ -1,6 +1,6 @@
 'use server'
 /**
- * Server Actions — Super Admin memeriksa bukti transfer bank manual.
+ * Server Actions — Super Admin memeriksa bukti bayar bank manual.
  * Konfirmasi: Payment → PAID dan undangan ditandai lunas.
  * Tolak: Payment → FAILED dengan alasan, pelanggan bisa mengirim bukti baru.
  */
@@ -16,8 +16,8 @@ export async function reviewTransferAction(paymentId: string, approve: boolean, 
   const db = prisma as any
 
   const payment = await db.payment.findFirst({ where: { id: paymentId, provider: TRANSFER_PROVIDER } })
-  if (!payment) return { success: false, error: 'Bukti transfer tidak ditemukan.' }
-  if (payment.status !== 'PENDING') return { success: false, error: 'Bukti transfer ini sudah diproses.' }
+  if (!payment) return { success: false, error: 'Bukti bayar tidak ditemukan.' }
+  if (payment.status !== 'PENDING') return { success: false, error: 'Bukti bayar ini sudah diproses.' }
 
   const payload = payment.payload as TransferPayload
   const rejectReason = reason?.trim()
@@ -25,7 +25,7 @@ export async function reviewTransferAction(paymentId: string, approve: boolean, 
 
   if (approve) {
     const wedding = await db.wedding.findFirst({ where: { id: payload.weddingId }, select: { price: true, paidAt: true } })
-    if (!wedding) return { success: false, error: 'Undangan untuk bukti transfer ini sudah tidak ada.' }
+    if (!wedding) return { success: false, error: 'Undangan untuk bukti bayar ini sudah tidak ada.' }
     if (!wedding.paidAt && wedding.price > Math.round(Number(payment.amount))) {
       return {
         success: false,

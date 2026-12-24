@@ -114,13 +114,13 @@ export async function switchTemplateAction(weddingId: string, templateId: string
     if (wedding.status === 'PUBLISHED') {
       return { success: false, error: 'Undangan sudah terbit. Jadikan draft dulu, lalu ganti ke template ini dan lakukan pembayaran.' }
     }
-    // Bukti transfer yang sedang diperiksa dibuat untuk harga lama
+    // Bukti bayar yang sedang diperiksa dibuat untuk harga lama
     const reviewing = await (prisma as any).payment.findFirst({
       where: { provider: TRANSFER_PROVIDER, status: 'PENDING', externalId: { startsWith: `TRF-${weddingId}-` } },
       select: { id: true },
     })
     if (reviewing) {
-      return { success: false, error: 'Bukti transfer Anda sedang diperiksa. Ganti ke template yang lebih mahal bisa dilakukan setelah pemeriksaan selesai.' }
+      return { success: false, error: 'Bukti bayar Anda sedang diperiksa. Ganti ke template yang lebih mahal bisa dilakukan setelah pemeriksaan selesai.' }
     }
   }
 

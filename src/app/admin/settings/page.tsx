@@ -5,6 +5,9 @@ import { redirect } from 'next/navigation'
 import { AdminSettingsView } from './_components/AdminSettingsView'
 import { getDashboardTheme } from '@/lib/dashboard-theme'
 import { getBankAccounts } from '@/lib/bank-transfer'
+import { getContacts } from '@/lib/contacts'
+import { getQris } from '@/lib/qris'
+import { getTelegramChat, telegramConfigured } from '@/lib/telegram'
 import { isMaintenanceMode } from '@/lib/maintenance'
 
 export default async function AdminSettingsPage() {
@@ -35,7 +38,9 @@ export default async function AdminSettingsPage() {
     role: user.role ?? 'SUPER_ADMIN'
   }
 
-  const [theme, bankAccounts, maintenanceMode] = await Promise.all([getDashboardTheme(), getBankAccounts(), isMaintenanceMode()])
+  const [theme, bankAccounts, maintenanceMode, qris, telegramChat, contacts] = await Promise.all([
+    getDashboardTheme(), getBankAccounts(), isMaintenanceMode(), getQris(), getTelegramChat(), getContacts(),
+  ])
 
-  return <AdminSettingsView adminReseller={adminReseller} adminUser={adminUser} theme={theme} bankAccounts={bankAccounts} maintenanceMode={maintenanceMode} />
+  return <AdminSettingsView adminReseller={adminReseller} adminUser={adminUser} theme={theme} bankAccounts={bankAccounts} maintenanceMode={maintenanceMode} contacts={contacts} qris={qris} telegram={{ configured: telegramConfigured(), chat: telegramChat }} />
 }

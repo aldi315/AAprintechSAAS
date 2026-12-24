@@ -27,7 +27,7 @@ const STATUS_OPTIONS = [
 
 const PAYMENT_OPTIONS = [
   { value: 'all', label: 'Semua pembayaran' },
-  { value: 'proof', label: 'Bukti transfer perlu dicek' },
+  { value: 'proof', label: 'Bukti bayar perlu dicek' },
   { value: 'unpaid', label: 'Menunggu pembayaran' },
   { value: 'paid', label: 'Lunas' },
   { value: 'free', label: 'Gratis' },
@@ -347,7 +347,7 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
                           onClick={() => setReviewing(wedding)}
                           className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800 hover:bg-sky-200 dark:bg-sky-500/15 dark:text-sky-300"
                         >
-                          Cek bukti transfer
+                          Cek bukti bayar
                         </button>
                       )}
                       {wedding.price > 0 && (

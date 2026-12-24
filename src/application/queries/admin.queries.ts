@@ -112,7 +112,7 @@ export async function getAllWeddings() {
   })
 }
 
-/** Bukti transfer bank yang menunggu diperiksa, dikelompokkan per undangan */
+/** Bukti bayar bank yang menunggu diperiksa, dikelompokkan per undangan */
 export async function getPendingTransfers(): Promise<Record<string, PendingTransfer>> {
   const rows = await (prisma as any).payment.findMany({
     where: { provider: TRANSFER_PROVIDER, status: 'PENDING' },
@@ -127,6 +127,7 @@ export async function getPendingTransfers(): Promise<Record<string, PendingTrans
       id: r.id,
       amount: Number(r.amount),
       createdAt: new Date(r.createdAt).toISOString(),
+      method: p.method ?? 'bank',
       proofUrl: p.proofUrl,
       senderName: p.senderName,
       senderBank: p.senderBank,

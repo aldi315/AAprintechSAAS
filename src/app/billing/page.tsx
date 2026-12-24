@@ -5,6 +5,9 @@ import { authOptions } from '@/infrastructure/auth/authOptions'
 import { getTenantSubscription } from '@/lib/subscription'
 import { Logo } from '@/presentation/components/landing/Logo'
 import { bodyFont } from '@/presentation/components/landing/fonts'
+import { ContactAdmin } from '@/presentation/components/ContactAdmin'
+import { getContacts } from '@/lib/contacts'
+import { contactLink } from '@/lib/contacts.shared'
 import { LogoutButton } from './LogoutButton'
 
 export const metadata = {
@@ -20,7 +23,7 @@ export default async function BillingPage() {
   const subscription = await getTenantSubscription(session.user.resellerId)
   if (!subscription) redirect('/login')
 
-  const salesWhatsapp = process.env.NEXT_PUBLIC_SALES_WHATSAPP
+  const [contact] = await getContacts()
   const active = subscription.state === 'ACTIVE'
   const heading = active ? 'Akun reseller Anda aktif' : 'Akun reseller Anda nonaktif'
   const body = active
@@ -48,9 +51,9 @@ export default async function BillingPage() {
             Kembali ke dashboard
           </Link>
         ) : (
-          salesWhatsapp && (
+          contact && (
             <a
-              href={`https://wa.me/${salesWhatsapp}`}
+              href={contactLink(contact)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-8 inline-block rounded-full bg-gradient-to-b from-[#F2CF2E] to-[#D49B16] px-6 py-3 font-semibold text-[#24170A]"
@@ -60,6 +63,7 @@ export default async function BillingPage() {
           )
         )}
       </main>
+      <ContactAdmin />
     </div>
   )
 }

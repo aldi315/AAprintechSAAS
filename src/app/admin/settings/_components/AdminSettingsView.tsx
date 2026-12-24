@@ -7,6 +7,12 @@ import { BrandingSettings } from './BrandingSettings'
 import { DashboardThemeSettings } from './DashboardThemeSettings'
 import { MaintenanceSettings } from './MaintenanceSettings'
 import { BankAccountsSettings } from './BankAccountsSettings'
+import { ContactsSettings } from './ContactsSettings'
+import type { WhatsappContact } from '@/lib/contacts.shared'
+import { QrisSettings } from './QrisSettings'
+import { TelegramSettings } from './TelegramSettings'
+import type { QrisSetting } from '@/lib/qris'
+import type { TelegramChat } from '@/lib/telegram'
 import type { BankAccount } from '@/lib/bank-transfer.shared'
 import type { DashboardTheme } from '@/lib/dashboard-theme.shared'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
@@ -33,9 +39,12 @@ interface AdminSettingsViewProps {
   theme: DashboardTheme
   bankAccounts: BankAccount[]
   maintenanceMode: boolean
+  contacts: WhatsappContact[]
+  qris: QrisSetting
+  telegram: { configured: boolean; chat: TelegramChat | null }
 }
 
-export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode }: AdminSettingsViewProps) {
+export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode, contacts, qris, telegram }: AdminSettingsViewProps) {
   const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
@@ -63,7 +72,13 @@ export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccount
         <p className="text-sm text-muted-foreground mt-1">Konfigurasi global platform dan profil bisnis Super Admin.</p>
       </div>
 
+      <ContactsSettings initial={contacts} />
+
       <BankAccountsSettings initial={bankAccounts} />
+
+      <QrisSettings qris={qris} />
+
+      <TelegramSettings configured={telegram.configured} chat={telegram.chat} />
 
       <DashboardThemeSettings current={theme} />
 
