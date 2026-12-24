@@ -70,7 +70,7 @@ export default async function GuestsPage({ searchParams }: PageProps) {
         <>
           {wedding.status !== 'PUBLISHED' && (
             <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
-              Undangan ini belum publish, jadi tamu belum bisa membukanya. Tombol WhatsApp dan Facebook muncul setelah publish.{' '}
+              Undangan ini belum publish, jadi tamu belum bisa membukanya. Tombol WhatsApp, Facebook, dan DM Instagram muncul setelah publish.{' '}
               <Link href={`/dashboard/weddings/${wedding.id}/bayar`} className="font-semibold underline underline-offset-4">Bayar & publish</Link>
             </p>
           )}
@@ -85,6 +85,12 @@ export default async function GuestsPage({ searchParams }: PageProps) {
           <Link href={href({ kirim: undefined })} className={tab(!unsent)}>Semua ({counts.total})</Link>
           <Link href={href({ kirim: 'belum' })} className={tab(unsent)}>Belum dikirim ({counts.unsent})</Link>
         </nav>
+      )}
+
+      {items.some((g) => g.canSend) && (
+        <p className="text-sm text-muted-foreground">
+          WhatsApp langsung berisi teks pengantar. Untuk Facebook dan DM Instagram, teksnya tersalin otomatis: pilih penerimanya, lalu tempel.
+        </p>
       )}
 
       {items.length > 0 ? (

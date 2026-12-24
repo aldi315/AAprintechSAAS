@@ -54,6 +54,9 @@ export function MessageEditor({ weddingId, initial, hosts }: { weddingId: string
           <p className="whitespace-pre-wrap break-words rounded-lg bg-muted p-4 text-sm text-foreground">
             {fillMessage(text, 'Budi Santoso', 'https://…/undangan-anda')}
           </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Foto kecil di WhatsApp diambil dari foto sampul yang Anda unggah di langkah Desain. Bila belum ada, yang tampil kartu berisi nama acara.
+          </p>
         </div>
       </div>
     </details>

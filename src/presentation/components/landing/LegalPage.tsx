@@ -1,7 +1,6 @@
 import { Header } from './Header'
 import { Footer } from './Footer'
 import { bodyFont } from './fonts'
-import { ContactAdmin } from '@/presentation/components/ContactAdmin'
 import { getContacts } from '@/lib/contacts'
 import { DEFAULT_CONTACTS } from '@/lib/contacts.shared'
 import { formatWhatsapp, waLink } from '@/lib/phone'
@@ -19,7 +18,6 @@ export function LegalPage({ title, effective, children }: { title: string; effec
         {children}
       </main>
       <Footer />
-      <ContactAdmin />
     </div>
   )
 }

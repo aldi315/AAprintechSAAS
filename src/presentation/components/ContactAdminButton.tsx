@@ -16,7 +16,7 @@ function WhatsappIcon({ className }: { className?: string }) {
 const buttonClass =
   'flex h-13 min-w-13 items-center justify-center gap-2 rounded-full bg-[#0F7A45] px-3.5 text-sm font-semibold text-white shadow-lg shadow-black/20 transition-colors hover:bg-[#0B6638] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F7A45]'
 
-export function ContactAdminButton({ contacts, compact }: { contacts: WhatsappContact[]; compact?: boolean }) {
+export function ContactAdminButton({ contacts }: { contacts: WhatsappContact[] }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
@@ -45,7 +45,7 @@ export function ContactAdminButton({ contacts, compact }: { contacts: WhatsappCo
     >
       {contacts.length === 1 ? (
         <a href={contactLink(contacts[0])} target="_blank" rel="noopener noreferrer" aria-label="Hubungi admin lewat WhatsApp" title="Hubungi admin" className={buttonClass}>
-          <WhatsappIcon className="h-6 w-6" /> {!compact && <span className="max-sm:hidden sm:pr-1.5">Hubungi admin</span>}
+          <WhatsappIcon className="h-6 w-6" />
         </a>
       ) : (
         <>
@@ -68,7 +68,7 @@ export function ContactAdminButton({ contacts, compact }: { contacts: WhatsappCo
             </div>
           )}
           <button ref={toggleRef} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="kontak-admin" aria-label="Hubungi admin lewat WhatsApp" title="Hubungi admin" className={buttonClass}>
-            {open ? <X className="h-6 w-6" /> : <WhatsappIcon className="h-6 w-6" />} {!compact && <span className="max-sm:hidden sm:pr-1.5">Hubungi admin</span>}
+            {open ? <X className="h-6 w-6" /> : <WhatsappIcon className="h-6 w-6" />}
           </button>
         </>
       )}

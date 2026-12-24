@@ -5,7 +5,6 @@ import { authOptions } from '@/infrastructure/auth/authOptions'
 import { getTenantSubscription } from '@/lib/subscription'
 import { Logo } from '@/presentation/components/landing/Logo'
 import { bodyFont } from '@/presentation/components/landing/fonts'
-import { ContactAdmin } from '@/presentation/components/ContactAdmin'
 import { getContacts } from '@/lib/contacts'
 import { contactLink } from '@/lib/contacts.shared'
 import { LogoutButton } from './LogoutButton'
@@ -63,7 +62,6 @@ export default async function BillingPage() {
           )
         )}
       </main>
-      <ContactAdmin />
     </div>
   )
 }

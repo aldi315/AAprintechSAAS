@@ -5,7 +5,6 @@ import { FeaturesSection } from '@/presentation/components/landing/FeaturesSecti
 import { TemplatesShowcase } from '@/presentation/components/landing/TemplatesShowcase'
 import { PricingSection } from '@/presentation/components/landing/PricingSection'
 import { Footer } from '@/presentation/components/landing/Footer'
-import { ContactAdmin } from '@/presentation/components/ContactAdmin'
 import { bodyFont } from '@/presentation/components/landing/fonts'
 
 // Katalog template dibaca dari database, jadi halaman ini dirender per request
@@ -30,7 +29,6 @@ export default function Home() {
         <PricingSection />
       </main>
       <Footer />
-      <ContactAdmin />
     </div>
   )
 }

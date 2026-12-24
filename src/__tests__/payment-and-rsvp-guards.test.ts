@@ -313,4 +313,14 @@ describe('tamu dari dashboard', () => {
     await markGuestSentAction(guest.id, false)
     expect(await load(true)).toHaveLength(1)
   })
+  it('RSVP dari tautan umum: lebih dari satu tamu bisa mengisi, masing-masing mendapat kode', async () => {
+    await setWedding({ status: 'PUBLISHED' })
+    state.ip = '5.5.5.5'
+    for (const guestName of ['Andi', 'Budi']) {
+      expect(await submitRsvpAction({ weddingId, guestName, guestCode: '', attendance: 'ATTENDING', totalGuest: 1 })).toEqual({ success: true })
+    }
+    const codes = (await db.invitationGuest.findMany({ where: { weddingId } })).map((g) => g.guestCode)
+    expect(codes).toHaveLength(2)
+    expect(codes.every((code) => /^[0-9A-F]{10}$/.test(code))).toBe(true)
+  })
 })

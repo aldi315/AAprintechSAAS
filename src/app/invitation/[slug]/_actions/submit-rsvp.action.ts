@@ -3,6 +3,7 @@
  * SERVER ACTION — Submit RSVP
  * Upsert berdasarkan weddingId + guestCode (atau guestName sebagai fallback).
  */
+import { randomBytes } from 'crypto'
 import { headers } from 'next/headers'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
@@ -67,7 +68,8 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
         data: {
           weddingId,
           guestName,
-          guestCode: guestCode ?? `manual-${Date.now()}`,
+          // Form mengirim '' bila tamu membuka tautan umum; kode harus unik, jadi selalu dibuatkan
+          guestCode: guestCode || randomBytes(5).toString('hex').toUpperCase(),
           attendanceStatus: attendance,
         },
       })

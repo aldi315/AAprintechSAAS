@@ -6,6 +6,9 @@ import { InvitationRenderMapper } from '@/application/mappers/invitation-render.
 import { LiveInvitation } from './LiveInvitation'
 import { InvitationRenderer } from '@/presentation/invitation/renderer/InvitationRenderer'
 import { getSession } from '@/lib/session'
+import { ownPhoto, sharePhotoUrl } from '@/lib/share-image'
+import { siteUrl } from '@/lib/site-url'
+import { invitationPath } from '@/lib/wedding-meta'
 import { getPublicWishes } from '@/application/queries/wishes.queries'
 
 /** Draft hanya untuk admin, reseller pengelolanya, dan pelanggan pemiliknya. */
@@ -23,14 +26,6 @@ interface PageProps {
 
 // ─── Dynamic Metadata (SEO + OG) ──────────────────────────────────────────────
 
-/** Foto sampul dari editor, dipakai sebagai gambar saat link dibagikan (mis. di WhatsApp) */
-function coverPhoto(config: Record<string, unknown>): string | null {
-  const sections = (config.sections ?? []) as { type: string; props?: Record<string, unknown> }[]
-  const props = sections.find((s) => s.type.split('_')[0] === 'cover')?.props
-  const url = props?.imageUrl || props?.bgImage
-  return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const wedding = await publicWeddingRepository.findBySlug(slug)
@@ -46,7 +41,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const dto = InvitationRenderMapper.toDTO(wedding)
   const title = dto.seoMeta.title ?? `Undangan ${dto.groomName}${dto.brideName ? ` & ${dto.brideName}` : ''}`
   const description = dto.seoMeta.description ?? `Dengan penuh kebahagiaan, kami mengundang Anda untuk hadir di acara ${dto.groomName}${dto.brideName ? ` & ${dto.brideName}` : ''}.`
-  const ogImage = dto.seoMeta.ogImage ?? dto.coverImage ?? coverPhoto(dto.template.themeConfig)
+  const photo = ownPhoto(dto.template.themeConfig, wedding.template.themeConfig, [dto.seoMeta.ogImage, dto.coverImage, ...dto.gallery.map((g) => g.url)])
+  const ogImage = photo ? sharePhotoUrl(photo) : `${siteUrl()}${invitationPath(slug)}/og`
 
   return {
     title,
@@ -56,13 +52,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description,
       type: 'website',
       locale: 'id_ID',
-      ...(ogImage ? { images: [{ url: ogImage, alt: title }] } : {}),
+      images: [{ url: ogImage, alt: title }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      ...(ogImage ? { images: [ogImage] } : {}),
+      images: [ogImage],
     },
   }
 }

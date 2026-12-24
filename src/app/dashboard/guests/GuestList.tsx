@@ -1,6 +1,6 @@
 'use client'
 /**
- * Daftar tamu dengan tombol kirim. Sekali klik membuka WhatsApp/Facebook dan menandai tamu sudah dikirim.
+ * Daftar tamu dengan tombol kirim. Sekali klik membuka WhatsApp/Facebook/Instagram dan menandai tamu sudah dikirim.
  */
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -8,7 +8,7 @@ import { Check, Copy, Link2, MessageCircle, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
-import { facebookShareUrl, whatsappSendUrl } from '@/lib/guest-message'
+import { facebookShareUrl, INSTAGRAM_DM_URL, whatsappSendUrl } from '@/lib/guest-message'
 import type { GuestListItem } from '@/application/queries/guest.queries'
 import { deleteGuestAction, markGuestSentAction } from './_actions/guest.actions'
 
@@ -17,6 +17,33 @@ const FacebookIcon = () => (
     <path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z" />
   </svg>
 )
+
+const InstagramIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="size-4">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none" />
+  </svg>
+)
+
+/**
+ * Menyalin saat itu juga, sebelum tab Facebook/Instagram terbuka. Clipboard API berjalan belakangan
+ * dan ditolak browser bila halaman ini sudah kehilangan fokus, jadi hanya dipakai sebagai cadangan.
+ */
+async function copyText(text: string): Promise<void> {
+  const active = document.activeElement as HTMLElement | null
+  const area = document.createElement('textarea')
+  area.value = text
+  area.readOnly = true
+  area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'
+  document.body.appendChild(area)
+  area.select()
+  area.setSelectionRange(0, text.length)
+  const copied = document.execCommand('copy')
+  area.remove()
+  active?.focus({ preventScroll: true })
+  if (!copied) await navigator.clipboard.writeText(text)
+}
 
 const shareClass = 'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:flex-none'
 
@@ -33,7 +60,7 @@ function GuestRow({ guest, no, showSlug }: { guest: GuestListItem; no: number; s
   }
   const copy = async (what: 'link' | 'text') => {
     try {
-      await navigator.clipboard.writeText(what === 'link' ? guest.invitationUrl : guest.message)
+      await copyText(what === 'link' ? guest.invitationUrl : guest.message)
       setCopied(what)
       setTimeout(() => setCopied(null), 2000)
     } catch {
@@ -72,9 +99,12 @@ function GuestRow({ guest, no, showSlug }: { guest: GuestListItem; no: number; s
             <a href={whatsappSendUrl(guest.message)} target="_blank" rel="noopener noreferrer" onClick={() => mark(true)} className={`${shareClass} bg-[#128C4A]`}>
               <MessageCircle className="size-4" /> WhatsApp
             </a>
-            {/* Facebook tidak menerima teks dari luar, jadi teksnya disalin untuk ditempel */}
+            {/* Facebook & Instagram tidak menerima teks dari luar, jadi teksnya disalin untuk ditempel */}
             <a href={facebookShareUrl(guest.invitationUrl)} target="_blank" rel="noopener noreferrer" onClick={() => { void copy('text'); mark(true) }} className={`${shareClass} bg-[#1467D8]`}>
               <FacebookIcon /> Facebook
+            </a>
+            <a href={INSTAGRAM_DM_URL} target="_blank" rel="noopener noreferrer" onClick={() => { void copy('text'); mark(true) }} className={`${shareClass} bg-[#C13584]`}>
+              <InstagramIcon /> DM Instagram
             </a>
           </>
         )}

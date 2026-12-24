@@ -31,7 +31,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
       >
         {children}
       </DashboardLayout>
-      {ctx.role !== 'SUPER_ADMIN' && <ContactAdmin compact />}
+      {ctx.role !== 'SUPER_ADMIN' && <ContactAdmin />}
     </>
   )
 }

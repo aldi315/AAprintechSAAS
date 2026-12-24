@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: '**.public.blob.vercel-storage.com' },
       // Local uploads served by Caddy on the VPS
       { protocol: 'https', hostname: 'files.nextgeneration.id' },
+      { protocol: 'https', hostname: 'bucket.nextgeneration.id' },
       // Supabase
       { protocol: 'https', hostname: 'ztjepxsuiwuxdktpdzmm.supabase.co' },
     ],

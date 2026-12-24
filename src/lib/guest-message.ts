@@ -67,5 +67,8 @@ export function fillMessage(template: string, name: string, url: string): string
 /** Tanpa nomor tujuan: WhatsApp meminta pengguna memilih kontak. */
 export const whatsappSendUrl = (text: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`
 
+/** Instagram tidak menerima teks maupun penerima dari luar; yang bisa dibuka hanya halaman pesannya. */
+export const INSTAGRAM_DM_URL = 'https://www.instagram.com/direct/new/'
+
 /** Facebook hanya menerima tautan; teksnya tidak bisa diisi dari luar. */
 export const facebookShareUrl = (url: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`
