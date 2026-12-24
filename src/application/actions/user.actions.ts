@@ -103,32 +103,104 @@ export async function createUser(data: {
   }
 }
 
+const StoreSchema = RegisterResellerInputSchema.pick({ businessName: true, slug: true })
+
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
+
+/** Ganti role beserta ruang kerjanya. Mengembalikan pesan bila tidak boleh. */
+async function changeRole(
+  tx: Tx,
+  user: { id: string; role: string },
+  role: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER',
+  store: { businessName?: string; slug?: string },
+): Promise<string | null> {
+  const stores = await tx.reseller.findMany({
+    where: { ownerId: user.id },
+    select: { id: true, _count: { select: { weddings: true, customers: true, payments: true, media: true } } },
+  })
+
+  if (role === 'RESELLER') {
+    if (user.role === 'SUPER_ADMIN' && stores.length) return 'Role pemilik AA Printech tidak bisa diubah.'
+    if (!stores.length) {
+      const { businessName, slug } = StoreSchema.parse({ businessName: store.businessName?.trim() ?? '', slug: store.slug?.trim() ?? '' })
+      // deletedAt: undefined → alamat toko yang sudah dihapus juga masih terpakai
+      if (await tx.reseller.findFirst({ where: { slug, deletedAt: undefined }, select: { id: true } })) {
+        return 'Alamat toko sudah dipakai. Pilih alamat lain.'
+      }
+      const { id: resellerId } = await tx.reseller.create({
+        data: { businessName, slug, ownerId: user.id, subscriptionStatus: 'ACTIVE' },
+        select: { id: true },
+      })
+      // Undangan yang dibuatnya sebagai pelanggan ikut pindah, supaya tetap bisa dikelola
+      const weddings = await tx.wedding.findMany({ where: { customerId: user.id, deletedAt: undefined }, select: { id: true } })
+      for (const { id } of weddings) {
+        await tx.payment.updateMany({ where: { payload: { path: ['weddingId'], equals: id } }, data: { resellerId } })
+      }
+      await tx.wedding.updateMany({ where: { customerId: user.id }, data: { resellerId, customerId: null } })
+      await tx.media.updateMany({ where: { customerId: user.id }, data: { resellerId, customerId: null } })
+    }
+    await tx.user.update({ where: { id: user.id }, data: { role, tenantId: null } })
+    return null
+  }
+
+  if (stores.length) {
+    if (user.role === 'SUPER_ADMIN') return 'Role pemilik AA Printech tidak bisa diubah.'
+    if (stores.some((s) => Object.values(s._count).some(Boolean))) {
+      return 'Reseller ini masih punya undangan, pelanggan, transaksi, atau media, jadi role-nya tidak bisa diubah. Nonaktifkan tokonya di menu Reseller.'
+    }
+    await tx.reseller.deleteMany({ where: { id: { in: stores.map((s) => s.id) } } })
+  }
+  const tenantId = role === 'MEMBER' ? await authRepository.findPlatformTenantId() : null
+  if (role === 'MEMBER' && !tenantId) return 'AA Printech belum punya profil bisnis. Buat dulu di Pengaturan.'
+  await tx.user.update({ where: { id: user.id }, data: { role, tenantId } })
+  return null
+}
+
 export async function updateUser(id: string, data: {
   name: string
   email: string
   role: 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
+  /** Wajib bila pengguna menjadi reseller dan belum punya toko */
+  businessName?: string
+  slug?: string
 }) {
-  await requireSuperAdmin()
+  const session = await requireSuperAdmin()
   try {
-    const current = await prisma.user.findFirst({ where: { id }, select: { email: true } })
-    if (!current) return { success: false, error: 'Pengguna tidak ditemukan.' }
-    await prisma.user.update({
-      where: { id },
-      data: {
-        name: data.name,
-        email: data.email,
-        role: data.role,
-        // Email baru belum terbukti milik pengguna
-        ...(current.email.toLowerCase() !== data.email.trim().toLowerCase() ? { emailVerifiedAt: null } : {}),
-      }
-    })
+    const blocked = await prisma.$transaction(async (tx) => {
+      const current = await tx.user.findFirst({
+        where: { id },
+        select: { id: true, email: true, role: true, ownedResellers: { where: { deletedAt: null }, select: { id: true }, take: 1 } },
+      })
+      if (!current) return 'Pengguna tidak ditemukan.'
+      if (current.role !== data.role && id === session.user.id) return 'Anda tidak bisa mengubah role akun sendiri.'
 
-    revalidatePath('/admin/users')
-    return { success: true }
+      // Reseller tanpa toko (akibat ganti role versi lama) ikut diperbaiki di sini
+      if (current.role !== data.role || (data.role === 'RESELLER' && !current.ownedResellers.length)) {
+        const reason = await changeRole(tx, current, data.role, data)
+        if (reason) return reason
+      }
+      await tx.user.update({
+        where: { id },
+        data: {
+          name: data.name,
+          email: data.email,
+          // Email baru belum terbukti milik pengguna
+          ...(current.email.toLowerCase() !== data.email.trim().toLowerCase() ? { emailVerifiedAt: null } : {}),
+        },
+      })
+      return null
+    })
+    if (blocked) return { success: false, error: blocked }
   } catch (error: any) {
+    if (error instanceof ZodError) return { success: false, error: error.issues[0]?.message ?? 'Data tidak valid.' }
+    if (error?.code === 'P2002') return { success: false, error: 'Email atau alamat toko sudah dipakai.' }
     console.error('Error updating user:', error)
-    return { success: false, error: error.message || 'Failed to update user' }
+    return { success: false, error: 'Pengguna gagal diperbarui karena gangguan server.' }
   }
+  forgetAccount(id)
+  revalidatePath('/admin/users')
+  revalidatePath('/admin/resellers')
+  return { success: true }
 }
 
 /** Nonaktif: tidak bisa login dan sesi yang sedang terbuka berakhir. Datanya tetap utuh. */

@@ -20,7 +20,7 @@ export default async function OnboardingPage() {
   return (
     <StatusScreen
       title="Akun Anda belum siap dipakai"
-      description="Akun ini belum terhubung ke ruang kerja undangan. Hubungi admin AA Printech agar ruang kerja Anda dibuatkan, lalu masuk kembali."
+      description="Akun ini belum terhubung ke ruang kerja undangan. Hubungi admin AA Printech agar ruang kerja Anda dibuatkan, lalu muat ulang halaman ini."
       primary={{ href: '/', label: 'Kembali ke beranda' }}
       extra={<LogoutButton />}
     />

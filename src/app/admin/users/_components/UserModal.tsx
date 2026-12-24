@@ -43,7 +43,8 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
 
   useEffect(() => {
     if (user) {
-      setFormData({ ...emptyForm, name: user.name, email: user.email, role: user.role })
+      // Nama toko diisi awal dari nama pengguna, dipakai bila ia dijadikan reseller
+      setFormData({ ...emptyForm, name: user.name, email: user.email, role: user.role, businessName: user.name, slug: slugify(user.name) })
     } else {
       setFormData(emptyForm)
     }
@@ -55,6 +56,7 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
   const isNew = !user
   const newCustomer = isNew && formData.role === 'MEMBER'
   const newReseller = isNew && formData.role === 'RESELLER'
+  const needsStore = !isNew && formData.role === 'RESELLER' && !user.ownedResellers?.length
 
   const ownerItems: Record<string, string> = { [PLATFORM]: 'AA Printech' }
   resellerTenants.forEach((t) => { ownerItems[t.id] = t.businessName })
@@ -66,9 +68,12 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
     try {
       const { name, email, role, password } = formData
       if (user) {
-        const res = await updateUser(user.id, { name, email, role })
+        const res = await updateUser(user.id, {
+          name, email, role,
+          ...(needsStore ? { businessName: formData.businessName, slug: formData.slug } : {}),
+        })
         if (!res.success) throw new Error(res.error)
-        showAlert('Berhasil', 'Pengguna berhasil diperbarui', 'success')
+        showAlert('Berhasil', needsStore ? 'Toko dibuat dan pengguna sekarang reseller' : 'Pengguna berhasil diperbarui', 'success')
       } else if (newCustomer) {
         const res = await createCustomerAccount({
           name,
@@ -191,8 +196,13 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
             </div>
           )}
 
-          {newReseller && (
+          {(newReseller || needsStore) && (
             <>
+              {needsStore && (
+                <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                  Reseller perlu toko sendiri. Undangan yang pernah dibuat pengguna ini ikut pindah ke tokonya.
+                </p>
+              )}
               <div className="space-y-2">
                 <label htmlFor="user-business" className="text-sm font-medium">Nama Bisnis Reseller</label>
                 <Input
@@ -223,7 +233,7 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
                 </div>
               </div>
 
-              <div className="space-y-2">
+              {newReseller && <div className="space-y-2">
                 <label htmlFor="user-status" className="text-sm font-medium">Status</label>
                 <Select
                   items={STATUS_ITEMS}
@@ -238,7 +248,7 @@ export function UserModal({ isOpen, onClose, user, resellerTenants }: UserModalP
                     <SelectItem value="INACTIVE">Nonaktif</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
             </>
           )}
         </form>

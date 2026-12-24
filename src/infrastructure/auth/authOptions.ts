@@ -10,6 +10,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
 import { googleLoginEnabled, resolveGoogleAccount, type GoogleProfile } from '@/infrastructure/auth/google-account'
 import { loginUseCase } from '@/infrastructure/auth/auth.container'
+import { authRepository } from '@/infrastructure/repositories/auth.repository'
 import { prisma } from '@/lib/prisma'
 import { AccountDisabledError, InvalidCredentialsError } from '@/core/errors/auth.errors'
 import { clearAttempts, clientIp, refundAttempt, takeAttempt } from '@/lib/rate-limit'
@@ -20,13 +21,13 @@ import { clearAttempts, clientIp, refundAttempt, takeAttempt } from '@/lib/rate-
  * hasil pemeriksaan disimpan di memori, bukan di token.
  */
 const ROLE_RECHECK_MS = 60 * 1000
-type Account = { role: string; passwordVersion: string } | null
+type Account = { role: string; passwordVersion: string; resellerId: string | null; resellerSlug: string | null } | null
 type AccountCache = Map<string, { account: Account; at: number }>
 // globalThis: Route Handler & Server Action bisa memuat salinan modul yang berbeda
 const shared = globalThis as unknown as { __accountCache?: AccountCache }
 const accountCache = (shared.__accountCache ??= new Map())
 
-/** Panggil setelah password diganti atau akun dinonaktifkan/diaktifkan supaya sesi lama langsung tidak berlaku. */
+/** Panggil setelah password, role, toko, atau status aktif akun berubah supaya sesi yang terbuka langsung mengikuti. */
 export function forgetAccount(userId: string): void {
   accountCache.delete(userId)
 }
@@ -46,8 +47,13 @@ async function currentAccount(userId: string, passwordVersion: unknown): Promise
   }
   try {
     // findFirst otomatis menyaring akun yang sudah dihapus (soft delete)
-    const fresh = await prisma.user.findFirst({ where: { id: userId }, select: { role: true, password: true, disabledAt: true } })
-    const account = fresh && !fresh.disabledAt ? { role: fresh.role, passwordVersion: passwordVersionOf(fresh.password) } : null
+    const [fresh, user] = await Promise.all([
+      prisma.user.findFirst({ where: { id: userId }, select: { password: true, disabledAt: true } }),
+      authRepository.getAuthUser(userId),
+    ])
+    const account = fresh && user && !fresh.disabledAt
+      ? { role: user.role, passwordVersion: passwordVersionOf(fresh.password), resellerId: user.resellerId, resellerSlug: user.resellerSlug }
+      : null
     accountCache.set(userId, { account, at: Date.now() })
     return account
   } catch (err) {
@@ -191,7 +197,13 @@ export const authOptions: NextAuthOptions = {
       if (token.id) {
         const account = await currentAccount(token.id as string, token.passwordVersion)
         if (account === null || (account && account.passwordVersion !== token.passwordVersion)) token.revoked = true
-        else if (account) token.role = account.role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
+        else if (account) {
+          token.role = account.role as 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
+          // Ruang kerja harus ikut role: pelanggan yang dijadikan reseller tidak boleh
+          // tetap memegang tenant AA Printech, karena reseller melihat semua undangan tenant-nya
+          token.resellerId = account.resellerId
+          token.resellerSlug = account.resellerSlug
+        }
       }
       return token
     },

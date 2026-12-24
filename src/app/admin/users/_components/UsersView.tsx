@@ -136,7 +136,7 @@ export function UsersView({ currentUserId, users, resellerTenants }: { currentUs
                     {user.role === 'SUPER_ADMIN'
                       ? 'AA Printech'
                       : user.role === 'RESELLER'
-                        ? (user.ownedResellers?.[0]?.businessName ?? '-')
+                        ? (user.ownedResellers?.[0]?.businessName ?? <span className="text-destructive">Belum punya toko, klik Edit</span>)
                         : `${user.tenant?.businessName ?? '-'} (${user._count?.customerWeddings ?? 0} undangan)`}
                   </TableCell>
                   <TableCell>

@@ -172,7 +172,7 @@ export async function getAllUsers() {
     omit: { password: true },
     include: {
       tenant: { select: { businessName: true } },
-      ownedResellers: { select: { businessName: true }, take: 1, orderBy: { createdAt: 'asc' } },
+      ownedResellers: { where: { deletedAt: null }, select: { businessName: true }, take: 1, orderBy: { createdAt: 'asc' } },
       _count: {
         select: { ownedResellers: true, customerWeddings: true }
       }
