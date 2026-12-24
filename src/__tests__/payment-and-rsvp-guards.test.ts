@@ -2,12 +2,14 @@
  * INTEGRATION TEST — harga ganti template, nominal pembayaran, dan batas kiriman RSVP.
  * Server Action asli terhadap database test; yang ditiru hanya sesi, header, dan cache Next.js.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createHash } from 'crypto'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanupTestData, createTestReseller, createTestWedding, getTestPrisma } from './helpers/test-db'
 
 const state = vi.hoisted(() => ({ ctx: {} as Record<string, unknown>, ip: '1.1.1.1' }))
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-forwarded-for': state.ip }) }))
+vi.mock('@/infrastructure/auth/authOptions', () => ({ authOptions: {} }))
 vi.mock('@/lib/session', () => ({ requireSuperAdmin: async () => ({}) }))
 vi.mock('@/lib/reseller-guard', () => ({
   requireReseller: async () => state.ctx,
@@ -17,6 +19,8 @@ vi.mock('@/lib/reseller-guard', () => ({
 import { switchTemplateAction } from '@/app/dashboard/weddings/_actions/schema.actions'
 import { submitRsvpAction } from '@/app/invitation/[slug]/_actions/submit-rsvp.action'
 import { reviewTransferAction } from '@/application/actions/transfer-review.actions'
+import { POST as midtransWebhook } from '@/app/api/payments/midtrans/route'
+import { checkPaymentAction } from '@/app/dashboard/weddings/[id]/bayar/_actions/payment.actions'
 import { applyTransactionStatus } from '@/lib/midtrans'
 
 const SLUG = `guard-${Date.now()}`
@@ -99,6 +103,53 @@ describe('nominal pembayaran', () => {
     const payment = await pay('midtrans', 'WED', 50_000)
     await settle(payment.externalId!, '50000.00')
     expect((await wedding()).paidAt).not.toBeNull()
+  })
+
+  describe('jawaban Midtrans saat status dicek', () => {
+    const KEY = 'kunci-uji'
+    beforeEach(() => {
+      vi.stubEnv('MIDTRANS_SERVER_KEY', KEY)
+      vi.stubEnv('NEXT_PUBLIC_MIDTRANS_CLIENT_KEY', 'client-uji')
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+    afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+    const answer = (status: number, body: unknown) =>
+      vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status }))
+    const statusOf = async (id: string) => (await db.payment.findUniqueOrThrow({ where: { id } })).status
+    const body = (order_id: string) => ({ order_id, gross_amount: '50000.00', status_code: '200', transaction_status: 'settlement' })
+    const notify = (order_id: string, key = KEY) =>
+      midtransWebhook(new Request('http://localhost/api', {
+        method: 'POST',
+        body: JSON.stringify({ ...body(order_id), signature_key: createHash('sha512').update(`${order_id}20050000.00${key}`).digest('hex') }),
+      }))
+
+    it('ditolak atau terganggu: transaksi tetap menunggu, termasuk milik orang lain', async () => {
+      const other = await pay('midtrans', 'WED', 50_000)
+      const payment = await pay('midtrans', 'WED', 50_000)
+      for (const [code, reply] of [[403, { error: 'Access denied' }], [500, {}], [200, body('WED-lain-1')]] as const) {
+        answer(code, reply)
+        expect((await checkPaymentAction(payment.externalId!)).success).toBe(false)
+        expect((await notify(payment.externalId!)).status).toBe(503)
+      }
+      expect(await statusOf(payment.id)).toBe('PENDING')
+      expect(await statusOf(other.id)).toBe('PENDING')
+      expect((await wedding()).paidAt).toBeNull()
+    })
+
+    it('belum memilih metode bayar: tetap menunggu', async () => {
+      const payment = await pay('midtrans', 'WED', 50_000)
+      answer(404, { status_code: '404' })
+      expect(await checkPaymentAction(payment.externalId!)).toEqual({ success: true, status: 'PENDING' })
+    })
+
+    it('notifikasi sah melunasi undangan, tanda tangan palsu ditolak', async () => {
+      const payment = await pay('midtrans', 'WED', 50_000)
+      answer(200, body(payment.externalId!))
+      expect((await notify(payment.externalId!, 'kunci-palsu')).status).toBe(403)
+      expect((await wedding()).paidAt).toBeNull()
+      expect((await notify(payment.externalId!)).status).toBe(200)
+      expect((await wedding()).paidAt).not.toBeNull()
+    })
   })
 
   it('transfer: nominal kurang tidak bisa disetujui, nominal sesuai bisa', async () => {

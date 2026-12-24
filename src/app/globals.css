@@ -237,3 +237,6 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .dash-rise, .dash-bar-x, .dash-draw, .dash-fade { animation: none; }
 }
+
+/* Popup Midtrans hanya punya tampilan terang; tanpa ini latarnya jadi abu-abu pekat di mode gelap */
+#snap-midtrans { color-scheme: light; }

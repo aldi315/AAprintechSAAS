@@ -71,6 +71,11 @@ export interface MidtransStatus {
   [key: string]: unknown
 }
 
+/**
+ * Status terbaru dari Midtrans; null = pelanggan belum memilih metode bayar.
+ * Melempar error bila Midtrans menolak/terganggu (mis. izin key kurang): itu BUKAN
+ * berarti pembayaran gagal, jadi status yang tersimpan tidak boleh diubah.
+ */
 export async function fetchTransactionStatus(orderId: string): Promise<MidtransStatus | null> {
   const res = await fetch(`${apiBase()}/v2/${encodeURIComponent(orderId)}/status`, {
     headers: { Accept: 'application/json', Authorization: authHeader() },
@@ -78,7 +83,10 @@ export async function fetchTransactionStatus(orderId: string): Promise<MidtransS
   })
   const data = await res.json().catch(() => null)
   // 404 = transaksi belum dibuat di Midtrans (popup ditutup sebelum memilih metode)
-  if (!data || data.status_code === '404') return null
+  if (data?.status_code === '404') return null
+  if (!res.ok || !data?.transaction_status || data.order_id !== orderId) {
+    throw new Error(`Midtrans: status ${orderId} tidak bisa dicek (HTTP ${res.status} ${data?.error ?? data?.status_message ?? ''})`)
+  }
   return data as MidtransStatus
 }
 
@@ -117,6 +125,8 @@ export function mapStatus(n: Pick<MidtransStatus, 'transaction_status' | 'fraud_
  * Aman dipanggil berulang (webhook bisa datang lebih dari sekali).
  */
 export async function applyTransactionStatus(n: MidtransStatus): Promise<PaymentStatus> {
+  // Tanpa order_id, Prisma mengabaikan filter dan mengenai transaksi orang lain
+  if (!n.order_id) throw new Error('Midtrans: order_id kosong')
   const status = mapStatus(n)
   const db = prisma as any
   const payment = await db.payment.findFirst({ where: { provider: 'midtrans', externalId: n.order_id } })

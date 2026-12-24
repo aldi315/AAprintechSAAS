@@ -79,7 +79,13 @@ export async function checkPaymentAction(orderId: string): Promise<Result<{ stat
   const wedding = weddingId ? await findPayableWedding(weddingId) : null
   if (!wedding) return { success: false, error: 'Transaksi tidak ditemukan.' }
 
-  const status = await fetchTransactionStatus(orderId)
+  let status
+  try {
+    status = await fetchTransactionStatus(orderId)
+  } catch (e) {
+    console.error('[midtrans] status check failed', e)
+    return { success: false, error: 'Status pembayaran belum bisa dicek. Jika Anda sudah membayar, jangan bayar ulang. Coba cek lagi beberapa saat, atau hubungi admin AA Printech.' }
+  }
   if (!status) return { success: true, status: 'PENDING' }
 
   const result = await applyTransactionStatus(status)

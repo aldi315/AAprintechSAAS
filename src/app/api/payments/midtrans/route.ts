@@ -20,7 +20,14 @@ export async function POST(request: Request) {
   }
 
   // Konfirmasi ulang ke API Midtrans agar status yang dipakai adalah yang terbaru
-  const latest = (await fetchTransactionStatus(body.order_id)) ?? body
+  let latest: MidtransStatus
+  try {
+    latest = (await fetchTransactionStatus(body.order_id)) ?? body
+  } catch (e) {
+    // 503 agar Midtrans mengirim ulang notifikasi ini nanti
+    console.error('[midtrans] status check failed', e)
+    return NextResponse.json({ ok: false, error: 'status unavailable' }, { status: 503 })
+  }
   const status = await applyTransactionStatus(latest)
 
   revalidatePath('/dashboard/weddings')
