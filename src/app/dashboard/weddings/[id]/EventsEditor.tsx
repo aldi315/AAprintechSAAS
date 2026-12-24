@@ -1,18 +1,18 @@
 'use client'
 /**
  * EventsEditor — tanggal, jam, dan tempat tiap acara undangan.
- * Dipakai di halaman edit undangan dashboard.
+ * Isinya dipegang SchemaEditor: tampil langsung di pratinjau dan disimpan bersama desain.
  */
-import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { CalendarDays, Clock, MapPin, Plus, Shirt, StickyNote, Trash2 } from 'lucide-react'
-import { saveEventsAction, type EventFormInput } from '../_actions/event.actions'
-import { TIMEZONES, toLocalParts, tzLabel } from '@/lib/event-time'
+import type { EventFormInput } from '../_actions/event.actions'
+import { TIMEZONES, fromLocalParts, toLocalParts, tzLabel } from '@/lib/event-time'
+import type { WeddingEventDTO } from '@/core/entities/invitation-render.entity'
 import type { EventKind } from '@/lib/event-kinds'
 
-type EventRow = Required<EventFormInput>
+export type EventRow = Required<EventFormInput>
+export interface EventDraft { timezone: string; events: EventRow[] }
 
-interface InitialEvent {
+export interface InitialEvent {
   name: string
   startTime: string
   endTime: string | null
@@ -38,25 +38,13 @@ const NAME_SUGGESTIONS: Record<EventKind, string[]> = {
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
 
-interface Props {
-  weddingId: string
-  timezone: string
-  kind: EventKind
-  initialEvents: InitialEvent[]
-  /** Mode wizard */
-  saveLabel?: string
-  onSaved?: () => void
-  extraActions?: React.ReactNode
-}
+const blank = (name = ''): EventRow => ({ name, date: '', startTime: '', endTime: '', location: '', mapsUrl: '', dresscode: '', note: '' })
+const suggestionsOf = (kind: EventKind) => NAME_SUGGESTIONS[kind] ?? NAME_SUGGESTIONS.wedding
 
-export function EventsEditor({ weddingId, timezone: initialTz, kind, initialEvents, saveLabel = 'Simpan Acara', onSaved, extraActions }: Props) {
-  const router = useRouter()
-  const suggestions = NAME_SUGGESTIONS[kind] ?? NAME_SUGGESTIONS.wedding
-  const blank = (name = ''): EventRow => ({ name, date: '', startTime: '', endTime: '', location: '', mapsUrl: '', dresscode: '', note: '' })
-
-  const [timezone, setTimezone] = useState(TIMEZONES.some((t) => t.value === initialTz) ? initialTz : 'Asia/Jakarta')
-  const [events, setEvents] = useState<EventRow[]>(() =>
-    initialEvents.length
+export function toEventDraft(initialEvents: InitialEvent[], initialTz: string, kind: EventKind): EventDraft {
+  return {
+    timezone: TIMEZONES.some((t) => t.value === initialTz) ? initialTz : 'Asia/Jakarta',
+    events: initialEvents.length
       ? initialEvents.map((e) => {
           const start = toLocalParts(e.startTime, initialTz)
           return {
@@ -70,30 +58,42 @@ export function EventsEditor({ weddingId, timezone: initialTz, kind, initialEven
             note: e.note ?? '',
           }
         })
-      : [blank(suggestions[0])],
-  )
-  const [pending, start] = useTransition()
-  const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
-
-  const update = (i: number, key: keyof EventRow, value: string) => {
-    setEvents((list) => list.map((e, j) => (j === i ? { ...e, [key]: value } : e)))
-    setSaved(false)
+      : [blank(suggestionsOf(kind)[0])],
   }
+}
 
-  const save = () => {
-    setError('')
-    start(async () => {
-      const res = await saveEventsAction({ weddingId, timezone, events })
-      if (!res.success) {
-        setError(res.error ?? 'Gagal menyimpan acara.')
-        return
-      }
-      setSaved(true)
-      router.refresh()
-      onSaved?.()
+/** Bentuk acara untuk pratinjau; acara yang tanggal/jamnya belum lengkap dilewati */
+export function previewEvents({ timezone, events }: EventDraft): WeddingEventDTO[] {
+  return events
+    .flatMap((e, i) => {
+      const start = fromLocalParts(e.date, e.startTime, timezone)
+      if (!start) return []
+      return [{
+        id: `draft-${i}`,
+        name: e.name,
+        startTime: start.toISOString(),
+        endTime: fromLocalParts(e.date, e.endTime, timezone)?.toISOString() ?? null,
+        location: e.location || null,
+        mapsUrl: /^https?:\/\//i.test(e.mapsUrl) ? e.mapsUrl : null,
+        dresscode: e.dresscode || null,
+        note: e.note || null,
+      }]
     })
-  }
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+}
+
+interface Props {
+  weddingId: string
+  kind: EventKind
+  value: EventDraft
+  onChange: (value: EventDraft) => void
+}
+
+export function EventsEditor({ weddingId, kind, value, onChange }: Props) {
+  const { timezone, events } = value
+  const suggestions = suggestionsOf(kind)
+  const setEvents = (next: EventRow[]) => onChange({ timezone, events: next })
+  const update = (i: number, key: keyof EventRow, v: string) => setEvents(events.map((e, j) => (j === i ? { ...e, [key]: v } : e)))
 
   const unused = suggestions.find((s) => !events.some((e) => e.name === s))
 
@@ -109,7 +109,7 @@ export function EventsEditor({ weddingId, timezone: initialTz, kind, initialEven
             <button
               key={t.value}
               type="button"
-              onClick={() => { setTimezone(t.value); setSaved(false) }}
+              onClick={() => onChange({ timezone: t.value, events })}
               className={`rounded-md px-3 py-1.5 text-sm font-semibold transition ${
                 timezone === t.value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
               }`}
@@ -146,7 +146,7 @@ export function EventsEditor({ weddingId, timezone: initialTz, kind, initialEven
             />
             <button
               type="button"
-              onClick={() => { setEvents((list) => list.filter((_, j) => j !== i)); setSaved(false) }}
+              onClick={() => setEvents(events.filter((_, j) => j !== i))}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-red-50 hover:text-red-600"
             >
               <Trash2 className="h-3.5 w-3.5" /> Hapus
@@ -196,27 +196,12 @@ export function EventsEditor({ weddingId, timezone: initialTz, kind, initialEven
       {events.length < 6 && (
         <button
           type="button"
-          onClick={() => { setEvents((list) => [...list, blank(unused ?? '')]); setSaved(false) }}
+          onClick={() => setEvents([...events, blank(unused ?? '')])}
           className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white py-3 text-sm font-medium text-slate-600 hover:border-primary hover:text-primary"
         >
           <Plus className="h-4 w-4" /> Tambah acara{unused ? ` (mis. ${unused})` : ''}
         </button>
       )}
-
-      {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">{error}</div>}
-
-      <div className="flex flex-wrap items-center gap-3">
-        {extraActions}
-        <button
-          type="button"
-          onClick={save}
-          disabled={pending}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
-        >
-          {pending ? 'Menyimpan…' : saveLabel}
-        </button>
-        {saved && !onSaved && <span className="text-sm text-emerald-600">✓ Acara tersimpan</span>}
-      </div>
     </div>
   )
 }

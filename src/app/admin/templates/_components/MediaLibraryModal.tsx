@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, Loader2, Image as ImageIcon, Music } from 'lucide-react'
 import { isAudioUrl } from '@/lib/media-accept'
+import { mediaTitle } from '@/lib/media-name'
 import { getPublicUploads } from '@/application/actions/upload.actions'
 
 interface MediaLibraryModalProps {
@@ -73,7 +74,7 @@ export function MediaLibraryModal({ isOpen, onClose, onSelect, kind = 'image' }:
               {images.map((url) => (
                 <div key={url} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
                   <Music className="w-5 h-5 shrink-0 text-indigo-500" />
-                  <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{url.split('/').pop()}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-slate-700">{mediaTitle(url)}</span>
                   <audio controls preload="none" src={url} className="h-8 w-56 shrink-0" />
                   <button
                     type="button"

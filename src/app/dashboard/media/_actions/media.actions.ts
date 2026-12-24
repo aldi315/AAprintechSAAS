@@ -6,10 +6,11 @@ import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { saveFile, STORAGE_PROVIDER } from '@/infrastructure/storage/files'
 import { removeMediaFile } from '@/infrastructure/storage/media'
+import { mediaFilename } from '@/lib/media-name'
 import { v4 as uuidv4 } from 'uuid'
 import { sniffMedia, sizeError, MEDIA_FORMAT_ERROR, MAX_AUDIO_SIZE } from '@/lib/audio-sniff'
 
-interface ActionResult { success: boolean; error?: string }
+interface ActionResult { success: boolean; error?: string; url?: string }
 
 export async function uploadMediaAction(formData: FormData): Promise<ActionResult> {
   try {
@@ -24,6 +25,10 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     const buffer = Buffer.from(await file.arrayBuffer())
     const image = sniffMedia(buffer)
     if (!image) return { success: false, error: MEDIA_FORMAT_ERROR }
+    const wanted = formData.get('kind')
+    if (wanted && wanted !== image.kind) {
+      return { success: false, error: wanted === 'audio' ? 'File ini bukan lagu. Gunakan MP3, M4A, OGG, atau WAV.' : 'File ini bukan foto. Gunakan JPG, PNG, WEBP, atau GIF.' }
+    }
     const tooBig = sizeError(image.kind, file.size)
     if (tooBig) return { success: false, error: tooBig }
 
@@ -37,7 +42,7 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     if (!wedding) return { success: false, error: 'Wedding tidak ditemukan atau tidak berhak diakses.' }
 
     // Bucket datar (tanpa folder): prefix slug tenant & undangan agar mudah ditelusuri
-    const filename = `${tenant.slug}-${wedding.slug}-${uuidv4()}.${image.ext}`
+    const filename = mediaFilename(`${tenant.slug}-${wedding.slug}`, file.name, uuidv4(), image.ext)
     const publicUrl = await saveFile(filename, buffer, image.mime)
 
     // Save to Prisma
@@ -55,7 +60,7 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
     })
 
     revalidatePath('/dashboard/media')
-    return { success: true }
+    return { success: true, url: publicUrl }
   } catch (err: any) {
     console.error('Upload Error:', err)
     return { success: false, error: 'Terjadi kesalahan sistem saat mengunggah media.' }

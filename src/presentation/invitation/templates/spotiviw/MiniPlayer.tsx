@@ -120,9 +120,10 @@ export function MiniPlayer({ data, props }: SectionComponentProps) {
     const play = () => audio?.play().then(() => { setPlaying(true); broadcast() }).catch(() => {})
     const pause = () => { audio?.pause(); setPlaying(false); broadcast() }
 
-    const onOpen = () => {
+    const onOpen = (e: Event) => {
       setVisible(true)
-      if (localStorage.getItem('invit-music-enabled') !== 'false') play()
+      // silent: sampul dilepas oleh editor, bukan dibuka tamu
+      if (!(e as CustomEvent).detail?.silent && localStorage.getItem('invit-music-enabled') !== 'false') play()
     }
     const onToggle = () => {
       if (!audio) return

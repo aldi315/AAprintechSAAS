@@ -3,9 +3,10 @@
  * SectionListEditor — daftar bagian undangan (urutan, tampil/sembunyi) dan form isinya.
  * Jenis isian ditebak dari nama & nilai properti (lihat section-fields.ts).
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Switch } from '@headlessui/react'
-import { ArrowDown, ArrowUp, ChevronDown, EyeOff, ImageOff, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, EyeOff, Plus, Trash2 } from 'lucide-react'
+import { ImageField, ImageListField, MusicField } from './MediaFields'
 import { LIST_SHAPES, fieldKind, fieldLabel, sectionMeta, sectionSummary, sortFields, type FieldKind } from './section-fields'
 
 interface SectionItem {
@@ -17,7 +18,10 @@ interface SectionItem {
 
 interface Props {
   sections: SectionItem[]
-  onChange: (sections: SectionItem[]) => void
+  /** Memakai isi terbaru, supaya unggahan yang selesai belakangan tidak menimpa ketikan lain */
+  onChange: (update: (sections: SectionItem[]) => SectionItem[]) => void
+  /** Bagian dibuka untuk diedit (pratinjau ikut menggulir ke sana) */
+  onFocus?: (id: string) => void
   /** Isian khusus di atas isian bagian, mis. daftar acara untuk bagian Acara */
   renderExtra?: (section: SectionItem) => React.ReactNode
 }
@@ -25,23 +29,31 @@ interface Props {
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
 
-export function SectionListEditor({ sections, onChange, renderExtra }: Props) {
+export function SectionListEditor({ sections, onChange, onFocus, renderExtra }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
+  const toggleOpen = (id: string) => {
+    const opening = expandedId !== id
+    setExpandedId(opening ? id : null)
+    if (opening) onFocus?.(id)
+  }
+
   const toggleEnable = (id: string) => {
-    onChange(sections.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)))
+    onChange((list) => list.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s)))
   }
 
   const moveSection = (index: number, direction: -1 | 1) => {
     const target = index + direction
     if (target < 0 || target >= sections.length) return
-    const next = [...sections]
-    ;[next[index], next[target]] = [next[target], next[index]]
-    onChange(next)
+    onChange((list) => {
+      const next = [...list]
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
   }
 
   const updateProp = (id: string, key: string, value: unknown) => {
-    onChange(sections.map((s) => (s.id === id ? { ...s, props: { ...s.props, [key]: value } } : s)))
+    onChange((list) => list.map((s) => (s.id === id ? { ...s, props: { ...s.props, [key]: value } } : s)))
   }
 
   return (
@@ -70,7 +82,7 @@ export function SectionListEditor({ sections, onChange, renderExtra }: Props) {
               <div className="flex items-center gap-2 p-2.5">
                 <button
                   type="button"
-                  onClick={() => setExpandedId(open ? null : section.id)}
+                  onClick={() => toggleOpen(section.id)}
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left"
                   aria-expanded={open}
                 >
@@ -118,7 +130,7 @@ export function SectionListEditor({ sections, onChange, renderExtra }: Props) {
                   <Toggle checked={section.enabled} onChange={() => toggleEnable(section.id)} label={`Tampilkan ${meta.label}`} />
                   <button
                     type="button"
-                    onClick={() => setExpandedId(open ? null : section.id)}
+                    onClick={() => toggleOpen(section.id)}
                     className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                     aria-label={open ? 'Tutup' : 'Buka'}
                   >
@@ -213,6 +225,8 @@ function FieldControl({ name, kind, value, onChange }: { name: string; kind: Fie
       return <ImageField value={String(value ?? '')} onChange={onChange} />
     case 'imageList':
       return <ImageListField value={(value as string[]) ?? []} onChange={onChange} />
+    case 'audio':
+      return <MusicField value={String(value ?? '')} onChange={onChange} />
     case 'list':
       return <ListField name={name} value={(value as Record<string, unknown>[]) ?? []} onChange={onChange} />
     case 'url':
@@ -222,91 +236,14 @@ function FieldControl({ name, kind, value, onChange }: { name: string; kind: Fie
   }
 }
 
-function Thumb({ src, className = '' }: { src: string; className?: string }) {
-  const [failed, setFailed] = useState(false)
-  if (!src || failed) {
-    return (
-      <span className={`flex items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-slate-300 ${className}`}>
-        <ImageOff className="h-5 w-5" />
-      </span>
-    )
-  }
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" onError={() => setFailed(true)} className={`rounded-lg border border-slate-200 object-cover ${className}`} />
-}
-
-function ImageField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="flex items-start gap-3">
-      <Thumb key={value} src={value} className="h-16 w-16 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Tempel link foto (https://…)" className={inputClass} />
-        {value && (
-          <button type="button" onClick={() => onChange('')} className="text-xs font-medium text-slate-500 hover:text-red-600">
-            Hapus foto
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function ImageListField({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
-  const [draft, setDraft] = useState('')
-  const add = () => {
-    const url = draft.trim()
-    if (!url) return
-    onChange([...value, url])
-    setDraft('')
-  }
-  return (
-    <div className="space-y-2">
-      {value.length > 0 ? (
-        <div className="grid grid-cols-4 gap-2">
-          {value.map((src, i) => (
-            <div key={`${src}-${i}`} className="group relative">
-              <Thumb src={src} className="aspect-square w-full" />
-              <button
-                type="button"
-                onClick={() => onChange(value.filter((_, j) => j !== i))}
-                className="absolute right-1 top-1 rounded-full bg-black/60 p-0.5 text-white opacity-90 hover:bg-red-600"
-                aria-label="Hapus foto"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-3 text-center text-xs text-slate-500">
-          Belum ada foto. Contoh foto dari template akan dipakai.
-        </p>
-      )}
-      <div className="flex gap-2">
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
-          placeholder="Tempel link foto lalu Tambah"
-          className={inputClass}
-        />
-        <button
-          type="button"
-          onClick={add}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" /> Tambah
-        </button>
-      </div>
-    </div>
-  )
-}
-
 function ListField({ name, value, onChange }: { name: string; value: Record<string, unknown>[]; onChange: (v: Record<string, unknown>[]) => void }) {
   const keys = value[0] ? Object.keys(value[0]) : (LIST_SHAPES[name] ?? [])
   const itemLabel = name === 'accounts' ? 'Rekening' : name === 'episodes' ? 'Cerita' : 'Item'
 
-  const update = (i: number, key: string, v: unknown) => onChange(value.map((item, j) => (j === i ? { ...item, [key]: v } : item)))
+  const latest = useRef(value)
+  useEffect(() => { latest.current = value }, [value])
+
+  const update = (i: number, key: string, v: unknown) => onChange(latest.current.map((item, j) => (j === i ? { ...item, [key]: v } : item)))
   const blank = () => Object.fromEntries(keys.map((k) => [k, typeof value[0]?.[k] === 'boolean' ? false : typeof value[0]?.[k] === 'number' ? 0 : '']))
 
   return (

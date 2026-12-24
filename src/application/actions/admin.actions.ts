@@ -4,6 +4,7 @@ import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { sniffMedia, sizeError, MEDIA_FORMAT_ERROR, MAX_AUDIO_SIZE } from '@/lib/audio-sniff'
+import { mediaFilename } from '@/lib/media-name'
 import { v4 as uuidv4 } from 'uuid'
 import { deleteFile, saveFile, STORAGE_PROVIDER } from '@/infrastructure/storage/files'
 import { removeMediaFile } from '@/infrastructure/storage/media'
@@ -56,7 +57,7 @@ export async function uploadGlobalMediaAction(formData: FormData) {
     const tooBig = sizeError(image.kind, file.size)
     if (tooBig) return { success: false, error: tooBig }
     // Bucket datar (tanpa folder): prefix slug reseller agar mudah ditelusuri
-    const filename = `${reseller.slug}-global-${uuidv4()}.${image.ext}`
+    const filename = mediaFilename(`${reseller.slug}-global`, file.name, uuidv4(), image.ext)
 
     const fileUrl = await saveFile(filename, buffer, image.mime)
 

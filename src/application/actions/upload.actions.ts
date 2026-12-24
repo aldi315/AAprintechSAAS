@@ -4,6 +4,7 @@ import { requireSuperAdmin } from '@/lib/session'
 import { listFiles, saveFile } from '@/infrastructure/storage/files'
 import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
 import { sniffAudio, MAX_AUDIO_SIZE } from '@/lib/audio-sniff'
+import { mediaFilename } from '@/lib/media-name'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 
@@ -45,7 +46,8 @@ export async function uploadAudio(formData: FormData) {
     const buffer = Buffer.from(await file.arrayBuffer())
     const audio = sniffAudio(buffer)
     if (!audio) return { success: false, error: 'Format lagu tidak dikenali. Gunakan MP3, M4A, OGG, atau WAV.' }
-    const filename = `music-${Date.now()}-${Math.round(Math.random() * 1E9)}.${audio.ext}`
+    // Awalan music-<waktu>-<acak> dikenali isAdminSongFile: lagu ini tampil di pilihan pelanggan
+    const filename = mediaFilename(`music-${Date.now()}-${Math.round(Math.random() * 1E9)}`, file.name, 'admin', audio.ext)
 
     const url = await saveFile(filename, buffer, audio.mime)
     return { success: true, url }

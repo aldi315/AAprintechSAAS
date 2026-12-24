@@ -3,16 +3,19 @@ import { invitationPath } from '@/lib/wedding-meta'
 /**
  * SchemaEditor — Main editor wrapper: section list + theme panel + live preview
  */
-import { useState, useTransition } from 'react'
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateSchemaAction } from '../../_actions/schema.actions'
+import { saveEventsAction } from '../../_actions/event.actions'
+import { EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
+import { EditorWeddingContext } from './MediaFields'
 import { SectionListEditor } from './SectionListEditor'
 import { ThemeEditor } from './ThemeEditor'
 import { LivePreview } from './LivePreview'
-import { EventsEditor } from '../EventsEditor'
+import { EventsEditor, previewEvents, toEventDraft, type EventDraft, type InitialEvent } from '../EventsEditor'
 import type { EventKind } from '@/lib/event-kinds'
 import { Button } from '@/presentation/dashboard/components/ui/Button'
-import { Save, Eye, Palette, Layers, ArrowRight } from 'lucide-react'
+import { Save, Eye, Palette, Layers, ArrowRight, PencilLine, Smartphone } from 'lucide-react'
 
 interface SectionItem {
   id: string
@@ -46,39 +49,79 @@ interface Props {
   events?: {
     timezone: string
     kind: EventKind
-    initialEvents: React.ComponentProps<typeof EventsEditor>['initialEvents']
+    initialEvents: InitialEvent[]
   }
 }
 
 export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, events }: Props) {
   const router = useRouter()
-  const [sections, setSections] = useState<SectionItem[]>(initialSchema.sections)
-  const [theme, setTheme] = useState<ThemeData>(initialSchema.theme)
+  const [sections, setSectionsState] = useState<SectionItem[]>(initialSchema.sections)
+  const [theme, setThemeState] = useState<ThemeData>(initialSchema.theme)
+  const [eventDraft, setEventDraft] = useState<EventDraft | null>(() =>
+    events ? toEventDraft(events.initialEvents, events.timezone, events.kind) : null)
+  const [eventsChanged, setEventsChanged] = useState(false)
   const [activeTab, setActiveTab] = useState<'sections' | 'theme'>('sections')
+  // Layar kecil: editor dan pratinjau bergantian
+  const [view, setView] = useState<'edit' | 'preview'>('edit')
+  const [focus, setFocus] = useState<EditorState['focus']>(null)
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
-  const [saves, setSaves] = useState(0)
+  // Nomor perubahan: yang diketik selagi menyimpan tetap terhitung belum disimpan
+  const [revision, setRevision] = useState(0)
+  const [savedRevision, setSavedRevision] = useState(0)
+  const dirty = revision !== savedRevision
+
+  const touch = useCallback(() => { setRevision((n) => n + 1); setSaved(false) }, [])
+  const setSections = useCallback((update: (list: SectionItem[]) => SectionItem[]) => { setSectionsState(update); touch() }, [touch])
+  const setTheme = (next: ThemeData) => { setThemeState(next); touch() }
+  const setEvents = (next: EventDraft) => { setEventDraft(next); setEventsChanged(true); touch() }
+
+  const preview = useMemo<EditorState>(() => ({
+    type: EDITOR_STATE,
+    theme: { ...theme },
+    sections,
+    events: eventsChanged && eventDraft ? previewEvents(eventDraft) : null,
+    timezone: eventsChanged && eventDraft ? eventDraft.timezone : null,
+    focus,
+  }), [theme, sections, eventsChanged, eventDraft, focus])
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
   const handleSave = (then?: () => void) => {
     setError('')
     setSaved(false)
     startTransition(async () => {
-      const result = await updateSchemaAction({
-        weddingId,
-        sections,
-        theme,
-      })
-      if (result.success) {
-        setSaves((n) => n + 1)
+      try {
+        if (eventsChanged && eventDraft) {
+          const res = await saveEventsAction({ weddingId, ...eventDraft })
+          if (!res.success) return setError(res.error ?? 'Gagal menyimpan acara.')
+        }
+        const result = await updateSchemaAction({ weddingId, sections, theme })
+        if (!result.success) return setError(result.error ?? 'Gagal menyimpan.')
+        setSavedRevision(revision)
         if (then) return then()
         setSaved(true)
-        setTimeout(() => setSaved(false), 3000)
-      } else {
-        setError(result.error ?? 'Gagal menyimpan.')
+      } catch {
+        setError('Gagal menyimpan. Periksa koneksi internet, lalu coba lagi.')
       }
     })
   }
+
+  const showPreview = () => {
+    setView('preview')
+    // Pratinjau yang tadinya tersembunyi belum bisa menggulir
+    setFocus((f) => (f ? { ...f, at: f.at + 1 } : f))
+  }
+
+  const eventsEditor = events && eventDraft && (
+    <EventsEditor weddingId={weddingId} kind={events.kind} value={eventDraft} onChange={setEvents} />
+  )
 
   const tabs = [
     { key: 'sections' as const, label: 'Isi bagian', icon: Layers },
@@ -86,15 +129,29 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, 
   ]
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-6">
+    <EditorWeddingContext.Provider value={weddingId}>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="sticky top-16 z-20 flex rounded-lg bg-slate-200 p-1 shadow-sm lg:hidden" role="group" aria-label="Tampilan editor">
+        {([['edit', 'Edit', PencilLine], ['preview', 'Pratinjau', Smartphone]] as const).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => (key === 'preview' ? showPreview() : setView('edit'))}
+            aria-pressed={view === key}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2 text-sm font-semibold ${view === key ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600'}`}
+          >
+            <Icon className="h-4 w-4" /> {label}
+          </button>
+        ))}
+      </div>
+
       {/* Left: Preview */}
-      <div className="order-2 lg:order-1">
-        {/* Dimuat ulang setiap kali desain disimpan */}
-        <LivePreview slug={weddingSlug} reloadKey={saves} />
+      <div className={`min-w-0 ${view === 'preview' ? '' : 'hidden lg:block'}`}>
+        <LivePreview slug={weddingSlug} state={preview} />
       </div>
 
       {/* Right: Editor panel */}
-      <div className="order-1 lg:order-2 space-y-4">
+      <div className={`min-w-0 space-y-4 ${view === 'edit' ? '' : 'hidden lg:block'}`}>
         {/* Tab switcher */}
         <div className="flex bg-slate-100 rounded-lg p-1">
           {tabs.map((tab) => (
@@ -118,31 +175,18 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, 
           {activeTab === 'sections' && events && !sections.some((s) => s.type.split('_')[0] === 'event') && (
             <div className="mb-4 space-y-2 rounded-xl border border-slate-200 p-3">
               <h3 className="text-sm font-semibold text-slate-800">Acara</h3>
-              <EventsEditor
-                weddingId={weddingId}
-                timezone={events.timezone}
-                kind={events.kind}
-                initialEvents={events.initialEvents}
-                onSaved={() => setSaves((n) => n + 1)}
-              />
+              {eventsEditor}
             </div>
           )}
           {activeTab === 'sections' ? (
             <SectionListEditor
               sections={sections}
               onChange={setSections}
+              onFocus={(id) => setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 }))}
               renderExtra={(section) => {
                 if (!events) return null
                 if (section.type.split('_')[0] === 'event') {
-                  return (
-                    <EventsEditor
-                      weddingId={weddingId}
-                      timezone={events.timezone}
-                      kind={events.kind}
-                      initialEvents={events.initialEvents}
-                      onSaved={() => setSaves((n) => n + 1)}
-                    />
-                  )
+                  return eventsEditor
                 }
                 if (section.type.split('_')[0] === 'countdown') {
                   return <p className="text-xs text-slate-500">Hitung mundur memakai tanggal acara pertama di bagian <strong>Acara</strong>.</p>
@@ -166,17 +210,19 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, 
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors"
           >
-            <Eye className="w-4 h-4" /> Preview
+            <Eye className="w-4 h-4" /> Buka undangan
           </a>
           {nextHref && (
             <Button onClick={() => handleSave(() => router.push(nextHref))} loading={isPending} icon={<ArrowRight className="w-4 h-4" />}>
               Simpan & lanjut bayar
             </Button>
           )}
-          {saved && <span className="text-sm text-emerald-600">✓ Tersimpan</span>}
-          {error && <span className="text-sm text-red-500">{error}</span>}
+          {dirty && !isPending && <span className="text-sm text-amber-700">Ada perubahan yang belum disimpan</span>}
+          {saved && !dirty && <span className="text-sm text-emerald-600">✓ Tersimpan</span>}
+          {error && <span role="alert" className="text-sm text-red-600">{error}</span>}
         </div>
       </div>
     </div>
+    </EditorWeddingContext.Provider>
   )
 }

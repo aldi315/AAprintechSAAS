@@ -27,8 +27,9 @@ export function MusicPlayer({ data, props }: SectionComponentProps) {
     audio.loop = true
     audioRef.current = audio
 
-    const handleOpen = () => {
-      if (shouldPlay) {
+    const handleOpen = (e: Event) => {
+      // silent: sampul dilepas oleh editor, bukan dibuka tamu
+      if (shouldPlay && !(e as CustomEvent).detail?.silent) {
         audio.play().then(() => {
           setIsPlaying(true)
           localStorage.setItem('invit-music-enabled', 'true')

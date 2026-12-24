@@ -73,7 +73,11 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
 
   await (prisma as any).wedding.update({
     where: { id: weddingId },
-    data: { customConfig: updatedConfig },
+    data: {
+      customConfig: updatedConfig,
+      // Lagu kini tersimpan di bagian Musik; kolom lama akan menimpanya bila masih terisi
+      ...(sections?.some((s) => 'musicUrl' in s.props) ? { musicUrl: null } : {}),
+    },
   })
 
   revalidatePath(`/dashboard/weddings/${weddingId}/editor`)

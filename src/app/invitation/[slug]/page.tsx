@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import type { Session } from 'next-auth'
 import { publicWeddingRepository } from '@/infrastructure/repositories/public-wedding.repository'
 import { InvitationRenderMapper } from '@/application/mappers/invitation-render.mapper'
+import { LiveInvitation } from './LiveInvitation'
 import { InvitationRenderer } from '@/presentation/invitation/renderer/InvitationRenderer'
 import { getSession } from '@/lib/session'
 import { getPublicWishes } from '@/application/queries/wishes.queries'
@@ -17,7 +18,7 @@ function canSeeDraft(user: Session['user'] | undefined, wedding: { resellerId: s
 
 interface PageProps {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ to?: string; code?: string }>
+  searchParams: Promise<{ to?: string; code?: string; editor?: string }>
 }
 
 // ─── Dynamic Metadata (SEO + OG) ──────────────────────────────────────────────
@@ -62,7 +63,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function InvitationPage({ params, searchParams }: PageProps) {
   const { slug } = await params
-  const { to: guestName, code: guestCode } = await searchParams
+  const { to: guestName, code: guestCode, editor } = await searchParams
 
   const wedding = await publicWeddingRepository.findBySlug(slug)
   if (!wedding || wedding.status === 'ARCHIVED') notFound()
@@ -101,8 +102,11 @@ export default async function InvitationPage({ params, searchParams }: PageProps
     }
   }
 
+  // Dibuka dari editor desain oleh pengelolanya: isi mengikuti editor, dan tidak dihitung sebagai kunjungan
+  const editing = Boolean(editor) && canSeeDraft((await getSession())?.user, wedding)
+
   // Increment view count (fire and forget) only if it's published
-  if (wedding.status === 'PUBLISHED') {
+  if (wedding.status === 'PUBLISHED' && !editing) {
     publicWeddingRepository.incrementViewCount(wedding.id)
   }
 
@@ -120,11 +124,13 @@ export default async function InvitationPage({ params, searchParams }: PageProps
           </span>
         </div>
       )}
-      <InvitationRenderer
-        data={dto}
-        guestName={guestName}
-        guestCode={guestCode}
-      />
+      {editing ? <LiveInvitation data={dto} /> : (
+        <InvitationRenderer
+          data={dto}
+          guestName={guestName}
+          guestCode={guestCode}
+        />
+      )}
     </main>
   )
 }

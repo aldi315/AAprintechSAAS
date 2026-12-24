@@ -115,7 +115,7 @@ const LABELS: Record<string, string> = {
   calendarPrefix: 'Awalan judul di kalender',
   countdownTitle: 'Judul hitung mundur',
   venueNote: 'Catatan tempat',
-  musicUrl: 'Lagu (URL MP3)',
+  musicUrl: 'Lagu',
   themeColor: 'Warna aksen',
   bgColor: 'Warna latar',
   textColor: 'Warna teks',
@@ -141,10 +141,11 @@ export const LIST_SHAPES: Record<string, string[]> = {
   episodes: ['date', 'title', 'imageUrl', 'description'],
 }
 
-export type FieldKind = 'hidden' | 'text' | 'textarea' | 'image' | 'color' | 'boolean' | 'number' | 'url' | 'list' | 'imageList'
+export type FieldKind = 'hidden' | 'text' | 'textarea' | 'image' | 'color' | 'boolean' | 'number' | 'url' | 'list' | 'imageList' | 'audio'
 
 export function fieldKind(key: string, value: unknown): FieldKind {
   if (HIDDEN.has(key)) return 'hidden'
+  if (key === 'musicUrl') return 'audio'
   if (typeof value === 'boolean') return 'boolean'
   if (typeof value === 'number') return 'number'
   if (Array.isArray(value)) {
@@ -188,7 +189,7 @@ const rank = (k: string) => {
 
 /** Kelompok tampil: teks dulu, lalu foto, lalu daftar, lalu warna & pengaturan */
 const GROUP: Record<FieldKind, number> = {
-  text: 0, textarea: 0, url: 0, image: 1, imageList: 2, list: 3, color: 4, number: 5, boolean: 6, hidden: 9,
+  text: 0, textarea: 0, url: 0, audio: 0, image: 1, imageList: 2, list: 3, color: 4, number: 5, boolean: 6, hidden: 9,
 }
 export function sortFields(entries: [string, unknown][]): [string, FieldKind, unknown][] {
   return entries

@@ -31,6 +31,10 @@ export default async function EditorPage({ params, searchParams }: PageProps) {
   const schema = (custom && Array.isArray(custom.sections) && custom.sections.length ? custom : null)
     ?? (template?.themeConfig as any)
     ?? { version: 1, theme: {}, sections: [] }
+  // Lagu yang dulu diisi di Data Undangan menang atas lagu template, jadi itu yang ditampilkan di editor
+  const initialSchema = wedding.musicUrl
+    ? { ...schema, sections: schema.sections.map((s: any) => ('musicUrl' in (s.props ?? {}) ? { ...s, props: { ...s.props, musicUrl: wedding.musicUrl } } : s)) }
+    : schema
 
   return (
     <div className="space-y-4">
@@ -49,7 +53,7 @@ export default async function EditorPage({ params, searchParams }: PageProps) {
       <SchemaEditor
         weddingId={wedding.id}
         weddingSlug={wedding.slug}
-        initialSchema={schema}
+        initialSchema={initialSchema}
         nextHref={`/dashboard/weddings/${wedding.id}/bayar`}
         events={{ timezone: wedding.timezone, kind: eventKindOf(template?.name).key, initialEvents: wedding.events }}
       />

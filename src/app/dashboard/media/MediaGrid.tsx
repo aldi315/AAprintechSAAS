@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { deleteMediaAction } from './_actions/media.actions'
 import { Copy, Trash2, Check, Image as ImageIcon, Music } from 'lucide-react'
 import { EmptyState } from '@/presentation/dashboard/components/ui/EmptyState'
+import { mediaTitle } from '@/lib/media-name'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { Button } from "@/components/ui/button"
 
@@ -55,7 +56,7 @@ export function MediaGrid({ initialMedia }: Props) {
   const handleDelete = (id: string) => {
     showAlert(
       'Konfirmasi Hapus',
-      'Yakin ingin menghapus media ini?',
+      'Yakin ingin menghapus file ini? Undangan yang memakainya tidak akan menampilkannya lagi.',
       'confirm',
       async () => {
         setDeletingId(id)
@@ -78,13 +79,15 @@ export function MediaGrid({ initialMedia }: Props) {
             {item.fileType.startsWith('audio/') ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 to-primary/5 text-primary">
                 <Music className="w-10 h-10" />
-                <span className="px-3 text-center text-[11px] text-muted-foreground break-all line-clamp-2">{item.fileUrl.split('/').pop()}</span>
+                <span className="px-3 text-center text-[11px] text-muted-foreground break-all line-clamp-2">{mediaTitle(item.fileUrl)}</span>
               </div>
             ) : (
               <Image
                 src={item.fileUrl}
                 alt="Media"
                 fill
+                // Alamat storage bisa berbeda tiap server, jadi tidak lewat pengoptimal gambar
+                unoptimized
                 className="object-cover"
                 sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
               />
