@@ -20,6 +20,8 @@ export default defineConfig({
     // Load env vars
     env: {
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/invit_db?schema=public',
+      // Wajib ada saat authOptions dimuat; nilainya bebas di test
+      NEXTAUTH_SECRET: 'hanya-untuk-test',
     },
   },
 })

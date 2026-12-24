@@ -11,6 +11,7 @@ import { isMaintenanceMode } from '@/lib/maintenance'
 import { authRepository } from '@/infrastructure/repositories/auth.repository'
 import { notifyAdmin } from '@/lib/telegram'
 import type { AuthUser } from '@/core/entities/user.entity'
+import { recordActivity } from '@/lib/activity-record'
 
 export const googleLoginEnabled = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
 
@@ -53,6 +54,7 @@ export async function resolveGoogleAccount(profile: GoogleProfile): Promise<Goog
     id = created.id
     // Data dari Google tidak diteruskan ke layanan lain; admin melihatnya di dashboard
     notifyAdmin('👤 Pelanggan baru mendaftar lewat Google', [], '/admin/users')
+    await recordActivity({ id, name: profile.name?.trim() || email.split('@')[0], email, role: 'MEMBER', resellerId: tenantId }, 'auth.registered', 'Lewat Google')
   } else if (!existing?.emailVerifiedAt) {
     await prisma.user.update({ where: { id }, data: { emailVerifiedAt: new Date() } })
   }

@@ -9,6 +9,7 @@ import { MaintenanceSettings } from './MaintenanceSettings'
 import { BankAccountsSettings } from './BankAccountsSettings'
 import { ContactsSettings } from './ContactsSettings'
 import type { WhatsappContact } from '@/lib/contacts.shared'
+import { PaymentMethodsSettings, type PaymentMethodsState } from './PaymentMethodsSettings'
 import { QrisSettings } from './QrisSettings'
 import { TelegramSettings } from './TelegramSettings'
 import type { QrisSetting } from '@/lib/qris'
@@ -41,10 +42,11 @@ interface AdminSettingsViewProps {
   maintenanceMode: boolean
   contacts: WhatsappContact[]
   qris: QrisSetting
+  paymentMethods: PaymentMethodsState
   telegram: { configured: boolean; chat: TelegramChat | null }
 }
 
-export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode, contacts, qris, telegram }: AdminSettingsViewProps) {
+export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode, contacts, qris, paymentMethods, telegram }: AdminSettingsViewProps) {
   const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
@@ -77,7 +79,9 @@ export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccount
         <div className="flex min-w-0 flex-col gap-6">
           <ContactsSettings initial={contacts} />
 
-          <BankAccountsSettings initial={bankAccounts} />
+          <PaymentMethodsSettings state={paymentMethods} />
+
+          <BankAccountsSettings initial={bankAccounts} active={paymentMethods.bank} />
 
           <QrisSettings qris={qris} />
 

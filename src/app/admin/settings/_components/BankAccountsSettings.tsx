@@ -11,7 +11,7 @@ import { saveBankAccountsAction } from '../_actions/bank.actions'
 
 const EMPTY: BankAccount = { bank: '', number: '', holder: '' }
 
-export function BankAccountsSettings({ initial }: { initial: BankAccount[] }) {
+export function BankAccountsSettings({ initial, active }: { initial: BankAccount[]; active: boolean }) {
   const router = useRouter()
   const { showAlert } = useAlert()
   const [rows, setRows] = useState<BankAccount[]>(initial.length ? initial : [EMPTY])
@@ -31,7 +31,8 @@ export function BankAccountsSettings({ initial }: { initial: BankAccount[] }) {
       }
       showAlert(
         'Tersimpan',
-        accounts.length ? 'Rekening tampil di halaman pembayaran.' : 'Semua rekening dihapus. Pembayaran transfer dinonaktifkan.',
+        !accounts.length ? 'Semua rekening dihapus, jadi transfer bank tidak ditawarkan.'
+          : active ? 'Rekening tampil di halaman pembayaran.' : 'Transfer bank masih nonaktif. Aktifkan di Cara Pembayaran agar rekening tampil.',
         'success',
       )
       router.refresh()

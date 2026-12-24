@@ -1,3 +1,4 @@
+import { countNewOrders } from '@/application/queries/order.queries'
 import { requireSuperAdmin } from '@/lib/session'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/infrastructure/auth/authOptions'
@@ -9,7 +10,7 @@ import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 
 export default async function AdminRootLayout({ children }: { children: React.ReactNode }) {
   await requireSuperAdmin()
-  const [session, theme, paid, unpaidCount, proofCount] = await Promise.all([
+  const [session, theme, paid, unpaidCount, proofCount, newOrders, newPayouts] = await Promise.all([
     getServerSession(authOptions),
     getDashboardTheme(),
     prisma.wedding.aggregate({
@@ -19,6 +20,8 @@ export default async function AdminRootLayout({ children }: { children: React.Re
     }),
     prisma.wedding.count({ where: { deletedAt: null, price: { gt: 0 }, paidAt: null } }),
     prisma.payment.count({ where: { provider: TRANSFER_PROVIDER, status: 'PENDING' } }),
+    countNewOrders(),
+    prisma.resellerPayout.count({ where: { status: 'PENDING' } }),
   ])
 
   return (
@@ -28,6 +31,8 @@ export default async function AdminRootLayout({ children }: { children: React.Re
         userName={session?.user?.name ?? undefined}
         userEmail={session?.user?.email ?? undefined}
         payments={{ paidCount: paid._count._all, paidTotal: paid._sum.price ?? 0, unpaidCount, proofCount }}
+        newOrders={newOrders}
+        newPayouts={newPayouts}
       >
         {children}
       </AdminLayout>

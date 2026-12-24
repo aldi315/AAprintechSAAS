@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Contact, UserCheck, Users } from 'lucide-react'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
-import { getWeddingsByReseller } from '@/application/queries/wedding.queries'
+import { getWeddingOptions } from '@/application/queries/wedding.queries'
 import { getCheckInToken, getCheckInTotals, listCheckInGuests } from '@/application/queries/check-in.queries'
 import { arrivalTime } from '@/lib/check-in'
 import { joinNames } from '@/lib/event-kinds'
@@ -35,7 +35,7 @@ export default async function CheckInAdminPage({ searchParams }: PageProps) {
   const search = (sp.search ?? '').trim()
   const tab = TABS.find((t) => t.key === sp.tampil) ?? TABS[0]
 
-  const { items: weddings } = await getWeddingsByReseller(scope, 1, 100)
+  const weddings = await getWeddingOptions(scope)
   const weddingId = sp.weddingId || (weddings.length === 1 ? weddings[0].id : '')
   const wedding = weddingId
     ? await prisma.wedding.findFirst({ where: { id: weddingId, ...scope }, select: { id: true, status: true, groomName: true, brideName: true, timezone: true } })
@@ -48,7 +48,7 @@ export default async function CheckInAdminPage({ searchParams }: PageProps) {
         <p className="mt-1 text-sm text-muted-foreground">Catat tamu yang datang di hari acara dengan scan QR.</p>
       </div>
       {weddings.length > 1 && (
-        <WeddingFilter path={PATH} emptyLabel="Pilih undangan" value={wedding?.id ?? ''} weddings={weddings.map((w) => ({ id: w.id, label: `${joinNames(w.groomName, w.brideName)} (/${w.slug})` }))} />
+        <WeddingFilter path={PATH} emptyLabel="Pilih undangan" value={wedding?.id ?? ''} weddings={weddings} />
       )}
     </>
   )

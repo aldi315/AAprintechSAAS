@@ -5,13 +5,14 @@
  */
 import { z } from 'zod'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
-import { priceForTemplate } from '@/application/queries/wedding.queries'
+import { invoiceFor } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { autoMeta, invitationPath, slugCandidates, slugify } from '@/lib/wedding-meta'
 import { eventKindOf, joinNames } from '@/lib/event-kinds'
 import { notifyAdmin, rupiah } from '@/lib/telegram'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
+import { logActivity, logWeddingActivity, weddingNames } from '@/lib/activity'
 
 const CreateWeddingSchema = z.object({
   // Acara satu orang (ulang tahun, khitan, aqiqah, …) tidak memakai nama kedua
@@ -88,11 +89,12 @@ export async function createWeddingAction(formData: FormData): Promise<ActionRes
       templateId,
       timezone,
       status: 'DRAFT',
-      price: await priceForTemplate(ctx.resellerId, templateId, ctx),
+      ...(await invoiceFor(ctx.resellerId, templateId, customerId)),
       ...autoMeta(groomName, brideName, template?.name),
     },
   })
 
+  await logWeddingActivity('wedding.created', wedding.id, `Template ${template?.name ?? '-'}`)
   notifyAdmin('💌 Undangan baru dibuat', [
     `Undangan: ${joinNames(groomName, brideName)}`,
     `Template: ${template?.name ?? '-'}`,
@@ -146,6 +148,7 @@ export async function updateWeddingAction(weddingId: string, formData: FormData)
     where: { id: weddingId },
     data,
   })
+  await logWeddingActivity('wedding.updated', weddingId)
 
   revalidatePath('/dashboard/weddings')
   revalidatePath(`/dashboard/weddings/${weddingId}`)
@@ -199,11 +202,13 @@ export async function deleteWeddingAction(weddingId: string): Promise<ActionResu
     if (reviewing) return { success: false, error: 'Bukti bayar undangan ini sedang diperiksa, jadi belum bisa dihapus.' }
   }
 
+  const names = await weddingNames(weddingId)
   // Syarat diulang: pembayaran bisa masuk bersamaan dengan penghapusan
   const { count } = await prisma.wedding.deleteMany({
     where: { id: weddingId, ...(customer ? { paidAt: null, status: { not: 'PUBLISHED' } } : {}) },
   })
   if (!count) return { success: false, error: 'Status undangan baru saja berubah. Muat ulang halaman, lalu coba lagi.' }
+  await logActivity('wedding.deleted', names)
   revalidatePath('/dashboard/weddings')
   return { success: true }
 }
@@ -236,6 +241,7 @@ export async function setPublishedAction(weddingId: string, publish: boolean): P
     data: publish ? { status: 'PUBLISHED', publishedAt: wedding.publishedAt ?? new Date() } : { status: 'DRAFT' },
   })
   if (!count) return { success: false, error: 'Status undangan baru saja berubah. Muat ulang halaman, lalu coba lagi.' }
+  await logWeddingActivity(publish ? 'wedding.published' : 'wedding.unpublished', weddingId)
   if (publish) {
     notifyAdmin('🚀 Undangan terbit', [`Undangan: ${joinNames(wedding.groomName, wedding.brideName)}`], invitationPath(wedding.slug))
   }

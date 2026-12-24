@@ -16,6 +16,8 @@ vi.mock('@/lib/reseller-guard', () => ({
 }))
 
 import { submitTransferProofAction } from '@/app/dashboard/weddings/[id]/bayar/_actions/transfer.actions'
+import { setMidtransModeAction, setPaymentMethodAction } from '@/app/admin/settings/_actions/payment-methods.actions'
+import { createPaymentAction } from '@/app/dashboard/weddings/[id]/bayar/_actions/payment.actions'
 import { setQrisActiveAction } from '@/app/admin/settings/_actions/qris.actions'
 import { connectTelegramAction, disconnectTelegramAction, findTelegramChatsAction } from '@/app/admin/settings/_actions/telegram.actions'
 import { reviewTransferAction } from '@/application/actions/transfer-review.actions'
@@ -61,7 +63,7 @@ beforeEach(async () => {
 })
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 afterAll(async () => {
-  await db.siteSetting.deleteMany({ where: { key: { in: ['payment.qris', 'telegram.chat'] } } })
+  await db.siteSetting.deleteMany({ where: { key: { in: ['payment.qris', 'telegram.chat', 'payment.bankAccounts', 'payment.bankActive', 'payment.midtransActive', 'payment.midtransMode'] } } })
   await db.payment.deleteMany({ where: { resellerId } })
   await db.wedding.deleteMany({ where: { resellerId } })
   await db.template.delete({ where: { id: templateId } })
@@ -126,5 +128,66 @@ describe('notifikasi Telegram', () => {
     expect(await db.siteSetting.findUnique({ where: { key: 'telegram.chat' } })).toBeNull()
     reply = () => Response.json({ ok: true, result: [{ message: { chat: { id: 7, first_name: 'Uji', username: 'uji' } } }, { message: { chat: { id: 7, first_name: 'Uji', username: 'uji' } } }] })
     expect(await findTelegramChatsAction()).toEqual({ success: true, chats: [{ id: '7', name: 'Uji (@uji)' }] })
+  })
+})
+
+describe('saklar cara bayar', () => {
+  it('transfer bank: ditolak saat dimatikan walau rekening ada, diterima lagi saat dinyalakan', async () => {
+    await db.siteSetting.create({ data: { key: 'payment.bankAccounts', value: JSON.stringify([{ bank: 'BCA', number: '12345678', holder: 'Uji' }]) } })
+    await setPaymentMethodAction('bank', false)
+    expect((await proof('bank')).success).toBe(false)
+    // Saklar lain tidak ikut mati
+    expect((await proof('qris')).success).toBe(true)
+    await setPaymentMethodAction('bank', true)
+    expect((await proof('bank')).success).toBe(true)
+  })
+
+  it('Midtrans: tidak membuat transaksi saat dimatikan, dan cara bayar asing ditolak', async () => {
+    vi.stubEnv('MIDTRANS_SERVER_KEY', 'kunci-uji')
+    vi.stubEnv('NEXT_PUBLIC_MIDTRANS_CLIENT_KEY', 'client-uji')
+    reply = () => Response.json({ token: 'snap-uji', redirect_url: 'https://contoh.test' })
+    await setPaymentMethodAction('midtrans', false)
+    sent = []
+    expect((await createPaymentAction(weddingId)).success).toBe(false)
+    expect(sent).toHaveLength(0)
+    await setPaymentMethodAction('midtrans', true)
+    expect(await createPaymentAction(weddingId)).toMatchObject({ success: true, token: 'snap-uji' })
+    expect((await setPaymentMethodAction('toString' as never, true)).success).toBe(false)
+  })
+
+  it('mode Midtrans: kunci diperiksa dulu, dan sandbox hanya untuk Super Admin', async () => {
+    const mode = async () => (await db.siteSetting.findUnique({ where: { key: 'payment.midtransMode' } }))?.value
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const urls: string[] = []
+    let status = 401
+    vi.stubGlobal('fetch', async (url: string) => {
+      urls.push(url)
+      return url.includes('/status') ? Response.json({ status_code: String(status) }, { status }) : Response.json({ token: 'snap-uji', redirect_url: 'https://contoh.test' })
+    })
+    // Kunci belum ada, lalu ditolak Midtrans: mode tidak berubah
+    expect((await setMidtransModeAction('sandbox')).success).toBe(false)
+    vi.stubEnv('SANDBOX_MIDTRANS_SERVER_KEY', 'kunci-sandbox')
+    vi.stubEnv('SANDBOX_NEXT_PUBLIC_MIDTRANS_CLIENT_KEY', 'client-sandbox')
+    expect((await setMidtransModeAction('sandbox')).success).toBe(false)
+    expect(await mode()).toBeUndefined()
+    status = 404
+    expect((await setMidtransModeAction('sandbox')).success).toBe(true)
+
+    expect((await createPaymentAction(weddingId)).success).toBe(false)
+    const ctx = state.ctx
+    state.ctx = { ...ctx, role: 'SUPER_ADMIN' }
+    expect((await createPaymentAction(weddingId)).success).toBe(true)
+    state.ctx = ctx
+    expect(urls.at(-1)).toContain('https://app.sandbox.midtrans.com/')
+    expect((await db.payment.findFirst({ where: { resellerId, externalId: { startsWith: `WED-${weddingId}-` } } }))?.provider).toBe('midtrans-sandbox')
+
+    // Kunci sandbox di tempat kunci production tidak boleh dipakai
+    vi.stubEnv('MIDTRANS_SERVER_KEY', 'SB-uji')
+    vi.stubEnv('NEXT_PUBLIC_MIDTRANS_CLIENT_KEY', 'client-uji')
+    expect((await setMidtransModeAction('production')).success).toBe(false)
+    vi.stubEnv('MIDTRANS_SERVER_KEY', 'kunci-uji')
+    expect((await setMidtransModeAction('production')).success).toBe(true)
+    expect((await createPaymentAction(weddingId)).success).toBe(true)
+    expect(urls.at(-1)).toContain('https://app.midtrans.com/')
   })
 })

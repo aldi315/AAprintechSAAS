@@ -6,14 +6,14 @@ import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { authOptions } from '@/infrastructure/auth/authOptions'
 import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
-import { midtransConfigured, snapScriptUrl } from '@/lib/midtrans'
+import { MIDTRANS_PROVIDERS, snapClient } from '@/lib/midtrans'
 import { invitationPath } from '@/lib/wedding-meta'
 import { activeLabel, activeUntil } from '@/lib/active-period'
 import { PaymentPanel } from './PaymentPanel'
 import { TransferPanel, type LastTransfer } from './TransferPanel'
 import { PublishPanel } from './PublishPanel'
 import { WizardSteps } from '../../_components/WizardSteps'
-import { getBankAccounts } from '@/lib/bank-transfer'
+import { getOfferedBankAccounts, midtransModeFor } from '@/lib/payment-methods'
 import { getQris } from '@/lib/qris'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 
@@ -23,6 +23,7 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
+const isFresh = (createdAt: Date) => Date.now() - createdAt.getTime() < 86_400_000
 const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`
 
 export default async function PaymentPage({ params }: PageProps) {
@@ -33,7 +34,7 @@ export default async function PaymentPage({ params }: PageProps) {
   const wedding = await (prisma as any).wedding.findFirst({
     where: { id, deletedAt: null, ...weddingScope(ctx) },
     select: {
-      id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true, publishedAt: true,
+      id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true, commission: true, publishedAt: true,
       events: { select: { startTime: true, endTime: true } },
       template: { select: { name: true, previewImage: true, category: { select: { name: true } } } },
     },
@@ -42,13 +43,14 @@ export default async function PaymentPage({ params }: PageProps) {
 
   // Transaksi terakhir yang masih menunggu (agar status bisa dicek ulang)
   const lastPayment = await (prisma as any).payment.findFirst({
-    where: { provider: 'midtrans', externalId: { startsWith: `WED-${wedding.id}-` } },
+    where: { provider: { in: MIDTRANS_PROVIDERS }, externalId: { startsWith: `WED-${wedding.id}-` } },
     orderBy: { createdAt: 'desc' },
     select: { externalId: true, status: true, createdAt: true },
   })
 
-  const [accounts, qris, lastTransferRow] = await Promise.all([
-    getBankAccounts(),
+  const [midtransMode, accounts, qris, lastTransferRow] = await Promise.all([
+    midtransModeFor(ctx.role),
+    getOfferedBankAccounts(),
     getQris(),
     (prisma as any).payment.findFirst({
       where: { provider: TRANSFER_PROVIDER, externalId: { startsWith: `TRF-${wedding.id}-` } },
@@ -71,10 +73,13 @@ export default async function PaymentPage({ params }: PageProps) {
   const paid = Boolean(wedding.paidAt)
   const free = !(wedding.price > 0)
   const until = activeUntil(wedding)
-  const online = midtransConfigured()
+  const online = midtransMode !== null
+  const snap = snapClient(midtransMode ?? 'production')
+  // Midtrans dimatikan saat pelanggan sedang membayar: tombol cek status tetap tampil sampai transaksinya kedaluwarsa (24 jam)
+  const pendingOrderId = lastPayment?.status === 'PENDING' && (online || isFresh(lastPayment.createdAt)) ? lastPayment.externalId : null
   const transfer = accounts.length > 0 || qris.active
   // Panel Midtrans tetap dipakai untuk status lunas/gratis, dan sebagai pemberitahuan bila belum ada metode bayar
-  const showOnline = paid || free || online || !transfer
+  const showOnline = paid || free || online || Boolean(pendingOrderId) || !transfer
   const showTransfer = transfer && !paid && !free
   // Dua cara bayar: di layar lebar masing-masing mendapat kolom sendiri di samping ringkasan
   const twoMethods = showOnline && showTransfer
@@ -116,6 +121,13 @@ export default async function PaymentPage({ params }: PageProps) {
             <div className="flex justify-between border-t pt-3 text-base font-semibold"><dt className="text-foreground">Total</dt><dd className="text-foreground">{rupiah(wedding.price)}</dd></div>
           </dl>
 
+          {ctx.role !== 'MEMBER' && wedding.commission > 0 && (
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2.5 text-sm">
+              <span className="text-muted-foreground">Komisi Anda{paid ? ', sudah masuk saldo' : ', masuk saldo setelah lunas'}</span>
+              <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">{rupiah(wedding.commission)}</span>
+            </div>
+          )}
+
           <ul className="space-y-1.5 border-t pt-4 text-sm text-muted-foreground">
             {[free ? 'Undangan aktif & bisa dibagikan ke tamu' : 'Aktif minimal 6 bulan sejak dipublikasikan', 'Tamu, RSVP & ucapan tanpa batas', 'Edit isi undangan kapan saja'].map((f) => (
               <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" />{f}</li>
@@ -147,10 +159,16 @@ export default async function PaymentPage({ params }: PageProps) {
                 paidAt={wedding.paidAt ? new Date(wedding.paidAt).toISOString() : null}
                 payer={{ name: session?.user?.name ?? '', email: session?.user?.email ?? '' }}
                 enabled={online}
-                snapUrl={snapScriptUrl()}
-                clientKey={process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? ''}
-                pendingOrderId={lastPayment?.status === 'PENDING' ? lastPayment.externalId : null}
+                snapUrl={snap.url}
+                clientKey={snap.clientKey}
+                pendingOrderId={pendingOrderId}
+                otherMethods={transfer}
               />
+              {midtransMode === 'sandbox' && !paid && !free && (
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-300">
+                  Mode uji coba (sandbox): tidak ada uang sungguhan yang terpotong, tetapi undangan ini tetap menjadi lunas. Hanya Super Admin yang melihat ini.
+                </p>
+              )}
               {online && !paid && !free && (
                 <p className="flex items-start gap-2 text-xs text-muted-foreground">
                   <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-500" />

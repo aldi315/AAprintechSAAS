@@ -1,11 +1,11 @@
 'use client'
 /** Desain Minimalis — putih bersih, gambar besar, tanpa hiasan */
 import { Search } from 'lucide-react'
-import { BrandMark, DEFAULT_TAGLINE, EmptyResult, TemplateImage, formatPrice, previewHref, useCatalog, type CatalogProps } from './shared'
+import { BrandMark, DEFAULT_TAGLINE, EmptyResult, TemplateImage, formatPrice, orderHref, previewHref, useCatalog, type CatalogProps } from './shared'
 
 const serif = 'font-(family-name:--font-store-serif)'
 
-export function Minimalis({ businessName, tagline, logoUrl, color, templates }: CatalogProps) {
+export function Minimalis({ businessName, tagline, logoUrl, color, templates, orderPath }: CatalogProps) {
   const { query, setQuery, category, setCategory, categories, shown } = useCatalog(templates)
 
   return (
@@ -69,10 +69,18 @@ export function Minimalis({ businessName, tagline, logoUrl, color, templates }: 
                   </span>
                   <span className="mt-3 flex items-baseline justify-between gap-3">
                     <span className="truncate text-sm font-medium group-hover:underline group-hover:underline-offset-4">{t.name}</span>
-                    <span className="shrink-0 text-sm text-neutral-500">{formatPrice(t.price)}</span>
+                    {t.price !== null && <span className="shrink-0 text-sm text-neutral-500">{formatPrice(t.price)}</span>}
                   </span>
                   <span className="mt-0.5 block text-xs text-neutral-400">{t.category} · Lihat contoh →</span>
                 </a>
+                {orderPath && (
+                  <a
+                    href={orderHref(orderPath, t.id)}
+                    className="mt-3 block rounded-md border border-neutral-900 py-2 text-center text-sm font-medium transition hover:bg-neutral-900 hover:text-white"
+                  >
+                    Pesan
+                  </a>
+                )}
               </li>
             ))}
           </ul>

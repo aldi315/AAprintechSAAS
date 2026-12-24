@@ -1,9 +1,9 @@
 'use client'
 /** Desain Klasik — terang, rapi, kartu dengan tombol jelas */
-import { Eye, Search } from 'lucide-react'
-import { BrandMark, DEFAULT_TAGLINE, EmptyResult, TemplateImage, formatPrice, previewHref, readableOn, useCatalog, type CatalogProps } from './shared'
+import { Eye, Search, Send } from 'lucide-react'
+import { BrandMark, DEFAULT_TAGLINE, EmptyResult, TemplateImage, formatPrice, orderHref, previewHref, readableOn, useCatalog, type CatalogProps } from './shared'
 
-export function Klasik({ businessName, tagline, logoUrl, color, templates }: CatalogProps) {
+export function Klasik({ businessName, tagline, logoUrl, color, templates, orderPath }: CatalogProps) {
   const { query, setQuery, category, setCategory, categories, shown } = useCatalog(templates)
   const onColor = readableOn(color)
   const tint = `color-mix(in srgb, ${color} 10%, white)`
@@ -71,17 +71,28 @@ export function Klasik({ businessName, tagline, logoUrl, color, templates }: Cat
                 <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{t.name}</p>
-                    <p className="text-sm font-bold" style={{ color }}>{formatPrice(t.price)}</p>
+                    {t.price !== null && <p className="text-sm font-bold" style={{ color }}>{formatPrice(t.price)}</p>}
                   </div>
-                  <a
-                    href={previewHref(t.name)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-auto inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition hover:brightness-95"
-                    style={{ background: color, color: onColor }}
-                  >
-                    <Eye className="h-4 w-4" /> Lihat contoh
-                  </a>
+                  <div className="mt-auto grid gap-2">
+                    {orderPath && (
+                      <a
+                        href={orderHref(orderPath, t.id)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition hover:brightness-95"
+                        style={{ background: color, color: onColor }}
+                      >
+                        <Send className="h-4 w-4" /> Pesan
+                      </a>
+                    )}
+                    <a
+                      href={previewHref(t.name)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition ${orderPath ? 'border border-slate-200 text-slate-700 hover:bg-slate-50' : 'hover:brightness-95'}`}
+                      style={orderPath ? undefined : { background: color, color: onColor }}
+                    >
+                      <Eye className="h-4 w-4" /> Lihat contoh
+                    </a>
+                  </div>
                 </div>
               </li>
             ))}

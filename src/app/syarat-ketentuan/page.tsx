@@ -75,8 +75,9 @@ export default function TermsPage() {
 
       <LegalSection title="Reseller">
         <p>
-          Reseller menentukan harga jual dan melayani pelanggannya sendiri. Bila Anda memesan lewat reseller, urusan
-          pembayaran dan pengembalian dana ditangani oleh reseller tersebut.
+          Reseller menentukan harga jual dan melayani pelanggannya sendiri. Bila Anda memesan lewat reseller, pembayaran
+          tetap dilakukan ke AA Printech lewat halaman pembayaran di situs ini, dan ketentuan pembayaran serta
+          pengembalian dana di halaman ini berlaku. Komisi reseller dicairkan oleh AA Printech ke rekening reseller.
         </p>
       </LegalSection>
 

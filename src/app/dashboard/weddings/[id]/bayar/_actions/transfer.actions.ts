@@ -12,11 +12,12 @@ import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { saveFile } from '@/infrastructure/storage/files'
 import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
-import { getBankAccounts } from '@/lib/bank-transfer'
+import { getOfferedBankAccounts } from '@/lib/payment-methods'
 import { getQris } from '@/lib/qris'
 import { notifyAdmin, rupiah } from '@/lib/telegram'
 import { joinNames } from '@/lib/event-kinds'
 import { TRANSFER_PROVIDER, transferOrderId, type TransferPayload } from '@/lib/bank-transfer.shared'
+import { logWeddingActivity } from '@/lib/activity'
 
 type Result = { success: true } | { success: false; error: string }
 
@@ -42,7 +43,7 @@ export async function submitTransferProofAction(formData: FormData): Promise<Res
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? 'Data tidak valid.' }
   const { weddingId, method, senderName, senderBank, note } = parsed.data
 
-  const available = method === 'qris' ? (await getQris()).active : (await getBankAccounts()).length > 0
+  const available = method === 'qris' ? (await getQris()).active : (await getOfferedBankAccounts()).length > 0
   if (!available) {
     return { success: false, error: 'Cara bayar ini sedang tidak aktif. Muat ulang halaman, lalu pilih cara lain.' }
   }
@@ -94,6 +95,7 @@ export async function submitTransferProofAction(formData: FormData): Promise<Res
     return { success: false, error: 'Bukti bayar gagal dikirim karena gangguan server. Coba lagi.' }
   }
 
+  await logWeddingActivity('payment.proof', weddingId, `${rupiah(wedding.price)} lewat ${method === 'qris' ? 'QRIS' : 'transfer bank'}`)
   notifyAdmin('🧾 Bukti bayar baru, perlu diperiksa', [
     `Undangan: ${joinNames(wedding.groomName, wedding.brideName)}`,
     `Nominal: ${rupiah(wedding.price)}`,

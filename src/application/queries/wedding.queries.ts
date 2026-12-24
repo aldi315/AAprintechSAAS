@@ -1,9 +1,11 @@
 /**
  * APPLICATION QUERIES — Wedding Queries (reseller-scoped)
  */
+import { joinNames } from '@/lib/event-kinds'
 import type { WeddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { activeUntil } from '@/lib/active-period'
+import { getOwnPrices, sellPrice } from '@/lib/reseller-price'
 
 export interface WeddingListItem {
   id: string
@@ -22,6 +24,8 @@ export interface WeddingListItem {
   activeUntil: string | null
   price: number
   paidAt: string | null
+  /** Komisi reseller; 0 untuk pelanggan karena harga modal resellernya tidak boleh terlihat */
+  commission: number
   createdAt: string
   updatedAt: string
 }
@@ -43,8 +47,11 @@ export interface WeddingDetail {
   gallery: unknown[]
   templateId: string
   template: { id: string; name: string }
+  hasCustomer: boolean
   price: number
   paidAt: string | null
+  /** Komisi reseller; 0 untuk pelanggan karena harga modal resellernya tidak boleh terlihat */
+  commission: number
   events: Array<{
     id: string
     name: string
@@ -55,6 +62,16 @@ export interface WeddingDetail {
     dresscode: string | null
     note: string | null
   }>
+}
+
+/** Semua undangan untuk kotak pilihan, tanpa batas jumlah supaya undangan yang sedang dibuka selalu ada di daftar */
+export async function getWeddingOptions(scope: WeddingScope): Promise<{ id: string; label: string }[]> {
+  const weddings = await prisma.wedding.findMany({
+    where: scope as any,
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, slug: true, groomName: true, brideName: true },
+  })
+  return weddings.map((w) => ({ id: w.id, label: `${joinNames(w.groomName, w.brideName)} (/${w.slug})` }))
 }
 
 export async function getWeddingsByReseller(
@@ -108,6 +125,7 @@ export async function getWeddingsByReseller(
       activeUntil: activeUntil(w)?.toISOString() ?? null,
       price: w.price,
       paidAt: w.paidAt?.toISOString() ?? null,
+      commission: scope.customerId ? 0 : w.commission,
       createdAt: w.createdAt.toISOString(),
       updatedAt: w.updatedAt.toISOString(),
     })),
@@ -143,6 +161,8 @@ export async function getWeddingById(scope: WeddingScope, weddingId: string): Pr
     gallery: Array.isArray(w.gallery) ? w.gallery : [],
     templateId: w.templateId,
     template: w.template,
+    hasCustomer: Boolean(w.customerId),
+    commission: scope.customerId ? 0 : w.commission,
     price: w.price,
     paidAt: w.paidAt?.toISOString() ?? null,
     events: w.events.map((e: any) => ({
@@ -159,24 +179,30 @@ export async function getWeddingById(scope: WeddingScope, weddingId: string): Pr
 }
 
 /**
- * Harga publik dipakai untuk tenant AA Printech dan untuk semua pelanggan (role MEMBER),
- * termasuk pelanggan milik reseller. Harga reseller hanya untuk reseller yang membuat undangan sendiri.
+ * Tenant AA Printech: harga publik. Pelanggan reseller: harga jual resellernya (atau harga publik
+ * bila belum ditentukan). Undangan reseller tanpa pelanggan: harga reseller dari admin.
  */
 type PriceAudience = { role?: string }
-const usesPublicPrice = (isPlatform: boolean, who?: PriceAudience) => isPlatform || who?.role === 'MEMBER'
+async function priceRule(resellerId: string | undefined, who?: PriceAudience, templateId?: string) {
+  type Prices = { id: string; price: number; resellerPrice: number }
+  if (!resellerId || await isPlatformTenant(resellerId)) return (t: Prices) => t.price
+  if (who?.role !== 'MEMBER') return (t: Prices) => t.resellerPrice
+  const own = await getOwnPrices(resellerId, templateId)
+  return (t: Prices) => sellPrice(t, own.get(t.id))
+}
 
 /** Template aktif beserta harga yang berlaku untuk pengguna ini. */
 export async function getTemplateOptions(resellerId?: string, who?: PriceAudience) {
-  const [templates, isPlatform] = await Promise.all([
+  const [templates, priceOf] = await Promise.all([
     prisma.template.findMany({
       where: { active: true },
       select: { id: true, name: true, category: true, price: true, resellerPrice: true, previewImage: true },
       orderBy: { name: 'asc' },
     }),
-    resellerId ? isPlatformTenant(resellerId) : Promise.resolve(true),
+    priceRule(resellerId, who),
   ])
-  const publicPrice = usesPublicPrice(isPlatform, who)
-  return templates.map((t: any) => ({ ...t, price: publicPrice ? t.price : t.resellerPrice }))
+  // resellerPrice tidak ikut dikirim: pelanggan tidak boleh melihat harga modal resellernya
+  return templates.map(({ resellerPrice, ...t }) => ({ ...t, price: priceOf({ ...t, resellerPrice }) }))
 }
 
 /** Tenant milik Super Admin = AA Printech (pelanggannya membayar harga publik). */
@@ -190,12 +216,20 @@ export async function isPlatformTenant(resellerId: string): Promise<boolean> {
 
 /** Harga undangan untuk template tertentu, sesuai tenant dan pengguna yang membuat/mengubahnya. */
 export async function priceForTemplate(resellerId: string, templateId: string, who?: PriceAudience): Promise<number> {
-  const [template, isPlatform] = await Promise.all([
-    prisma.template.findFirst({ where: { id: templateId }, select: { price: true, resellerPrice: true } }),
-    isPlatformTenant(resellerId),
+  const [template, priceOf] = await Promise.all([
+    prisma.template.findFirst({ where: { id: templateId }, select: { id: true, price: true, resellerPrice: true } }),
+    priceRule(resellerId, who, templateId),
   ])
-  if (!template) return 0
-  return usesPublicPrice(isPlatform, who) ? template.price : template.resellerPrice
+  return template ? priceOf(template) : 0
+}
+
+/** Tagihan undangan pelanggan ke AA Printech dan bagian resellernya (0 bila bukan pelanggan reseller). */
+export async function invoiceFor(resellerId: string, templateId: string, customerId: string | null): Promise<{ price: number; commission: number }> {
+  const [price, cost] = await Promise.all([
+    priceForTemplate(resellerId, templateId, { role: customerId ? 'MEMBER' : undefined }),
+    priceForTemplate(resellerId, templateId),
+  ])
+  return { price, commission: Math.max(0, price - cost) }
 }
 
 /** Tenant AA Printech: tenant tertua milik Super Admin, tempat pendaftar publik bergabung. */

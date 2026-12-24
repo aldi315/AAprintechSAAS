@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { randomBytes } from 'crypto'
 import { LINK_TAG, MAX_GUESTS_PER_BATCH, MAX_MESSAGE, parseGuestLines } from '@/lib/guest-message'
+import { logWeddingActivity } from '@/lib/activity'
 
 interface ActionResult { success: boolean; error?: string }
 
@@ -46,6 +47,7 @@ export async function createGuestsAction(weddingId: string, text: string): Promi
     })),
   })
 
+  if (fresh.length) await logWeddingActivity('guest.added', wedding.id, `${fresh.length} tamu`)
   revalidatePath('/dashboard/guests')
   return { success: true, added: fresh.length, skipped: names.length - fresh.length }
 }
@@ -61,6 +63,7 @@ export async function saveGuestMessageAction(weddingId: string, message: string)
     : null
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
   await prisma.wedding.update({ where: { id: wedding.id }, data: { guestMessage: text } })
+  await logWeddingActivity('guest.message', wedding.id)
   revalidatePath('/dashboard/guests')
   return { success: true }
 }
@@ -73,6 +76,10 @@ export async function markGuestSentAction(guestId: string, sent: boolean): Promi
     where: { id: guestId, wedding: weddingScope(ctx) },
     data: { sentAt: sent ? new Date() : null },
   })
+  if (count && sent) {
+    const guest = await prisma.invitationGuest.findUnique({ where: { id: guestId }, select: { weddingId: true } })
+    if (guest) await logWeddingActivity('guest.sent', guest.weddingId)
+  }
   return count ? { success: true } : { success: false, error: 'Tamu tidak ditemukan.' }
 }
 
@@ -81,13 +88,14 @@ export async function deleteGuestAction(guestId: string): Promise<ActionResult> 
 
   const guest = await prisma.invitationGuest.findFirst({
     where: { id: guestId, wedding: weddingScope(ctx) },
-    select: { id: true },
+    select: { id: true, guestName: true, weddingId: true },
   })
   if (!guest) return { success: false, error: 'Tamu tidak ditemukan.' }
 
   // Delete related RSVPs first
   await prisma.rSVP.deleteMany({ where: { guestId: guest.id } })
   await prisma.invitationGuest.delete({ where: { id: guest.id } })
+  await logWeddingActivity('guest.deleted', guest.weddingId, guest.guestName)
 
   revalidatePath('/dashboard/guests')
   return { success: true }

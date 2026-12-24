@@ -9,6 +9,7 @@ import { passwordService } from '@/infrastructure/auth/password.service'
 import { forgetAccount } from '@/infrastructure/auth/authOptions'
 import { PasswordSchema } from '@/application/dtos/auth.dto'
 import { clearAttempts, takeAttempt } from '@/lib/rate-limit'
+import { logActivity } from '@/lib/activity'
 
 type Result = { success: true } | { success: false; error: string; field?: 'current' | 'next' }
 
@@ -39,6 +40,7 @@ export async function changePasswordAction(input: { current: string; next: strin
     await prisma.user.update({ where: { id: user.id }, data: { password: await passwordService.hash(next.data) } })
     forgetAccount(user.id)
     clearAttempts([key])
+    await logActivity('auth.password-changed')
     return { success: true }
   } catch (err) {
     console.error('[changePasswordAction]', err)

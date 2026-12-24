@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { Plus, Search, Edit2, Trash2, Shield, User as UserIcon, BadgeCheck, MailWarning, UserCheck, UserX } from 'lucide-react'
 import { UserModal } from './UserModal'
@@ -123,6 +124,7 @@ export function UsersView({ currentUserId, users, resellerTenants }: { currentUs
                       <div className="flex flex-col">
                         <span className="font-medium">{user.name}</span>
                         <span className="text-sm text-muted-foreground">{user.email}</span>
+                        <Link href={`/admin/activity?user=${user.id}`} className="w-fit text-xs font-medium underline underline-offset-4 hover:text-primary">Lihat aktivitas</Link>
                       </div>
                     </div>
                   </TableCell>

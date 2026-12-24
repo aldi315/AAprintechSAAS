@@ -14,6 +14,7 @@ import { authRepository } from '@/infrastructure/repositories/auth.repository'
 import { prisma } from '@/lib/prisma'
 import { AccountDisabledError, InvalidCredentialsError } from '@/core/errors/auth.errors'
 import { clearAttempts, clientIp, refundAttempt, takeAttempt } from '@/lib/rate-limit'
+import { recordActivity } from '@/lib/activity-record'
 
 /**
  * Role, status akun & password dicocokkan ulang ke database (hasilnya diingat 60 detik per
@@ -223,6 +224,12 @@ export const authOptions: NextAuthOptions = {
       }
       return session
     },
+  },
+
+  // ─── Log aktivitas ─────────────────────────────────────────────────────────
+  events: {
+    signIn: ({ user, account }) => recordActivity(user, 'auth.login', account?.provider === 'google' ? 'Lewat Google' : 'Dengan password'),
+    signOut: ({ token }) => (token?.id ? recordActivity(token, 'auth.logout') : undefined),
   },
 
   // ─── Pages ─────────────────────────────────────────────────────────────────

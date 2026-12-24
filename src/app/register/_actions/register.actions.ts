@@ -15,6 +15,8 @@ import { RegisterCustomerInputSchema, type RegisterCustomerInput } from '@/appli
 import { mailerConfigured } from '@/lib/mailer'
 import { notifyAdmin } from '@/lib/telegram'
 import { issueOtp, verifyOtp, OtpError } from '@/lib/email-otp'
+import { recordActivity } from '@/lib/activity-record'
+import { prisma } from '@/lib/prisma'
 
 interface ActionResult {
   success: boolean
@@ -27,6 +29,8 @@ interface ActionResult {
 async function createAccount(data: RegisterCustomerInput, emailVerified: boolean) {
   await registerCustomerUseCase.execute(data, undefined, emailVerified)
   notifyAdmin('👤 Pelanggan baru mendaftar', [`Nama: ${data.name}`, `Email: ${data.email}`, data.phone && `WhatsApp: ${data.phone}`], '/admin/users')
+  const user = await prisma.user.findFirst({ where: { email: data.email }, select: { id: true, name: true, email: true, role: true, tenantId: true } }).catch(() => null)
+  if (user) await recordActivity({ ...user, resellerId: user.tenantId }, 'auth.registered', emailVerified ? 'Email terverifikasi' : '')
 }
 
 function toResult(err: unknown, where: string): ActionResult {

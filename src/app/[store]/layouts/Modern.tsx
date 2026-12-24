@@ -1,9 +1,9 @@
 'use client'
 /** Desain Modern — blok warna besar, kolase template, sidebar kategori */
 import { ArrowRight, Search } from 'lucide-react'
-import { BrandMark, DEFAULT_TAGLINE, EmptyResult, TemplateImage, formatPrice, previewHref, readableOn, useCatalog, type CatalogProps } from './shared'
+import { BrandMark, DEFAULT_TAGLINE, EmptyResult, TemplateImage, formatPrice, orderHref, previewHref, readableOn, useCatalog, type CatalogProps } from './shared'
 
-export function Modern({ businessName, tagline, logoUrl, color, templates }: CatalogProps) {
+export function Modern({ businessName, tagline, logoUrl, color, templates, orderPath }: CatalogProps) {
   const { query, setQuery, category, setCategory, categories, shown } = useCatalog(templates)
   const onColor = readableOn(color)
   const collage = templates.filter((t) => t.previewImage).slice(0, 3)
@@ -109,13 +109,15 @@ export function Modern({ businessName, tagline, logoUrl, color, templates }: Cat
           ) : (
             <ul className="grid grid-cols-2 gap-4 sm:gap-5 xl:grid-cols-3">
               {shown.map((t) => (
-                <li key={t.id}>
-                  <a href={previewHref(t.name)} target="_blank" rel="noopener noreferrer" className="group block rounded-3xl bg-white p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+                <li key={t.id} className="rounded-3xl bg-white p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+                  <a href={previewHref(t.name)} target="_blank" rel="noopener noreferrer" className="group block">
                     <span className="relative block aspect-square overflow-hidden rounded-2xl bg-slate-100 text-slate-400">
                       <TemplateImage t={t} className="transition duration-500 group-hover:scale-105" />
-                      <span className="absolute bottom-2 left-2 rounded-full px-2.5 py-1 text-xs font-bold shadow" style={{ background: color, color: onColor }}>
-                        {formatPrice(t.price)}
-                      </span>
+                      {t.price !== null && (
+                        <span className="absolute bottom-2 left-2 rounded-full px-2.5 py-1 text-xs font-bold shadow" style={{ background: color, color: onColor }}>
+                          {formatPrice(t.price)}
+                        </span>
+                      )}
                     </span>
                     <span className="flex items-center justify-between gap-2 px-2 pb-1 pt-3">
                       <span className="min-w-0">
@@ -127,6 +129,15 @@ export function Modern({ businessName, tagline, logoUrl, color, templates }: Cat
                       </span>
                     </span>
                   </a>
+                  {orderPath && (
+                    <a
+                      href={orderHref(orderPath, t.id)}
+                      className="mt-2 block rounded-2xl py-2.5 text-center text-sm font-bold transition hover:brightness-95"
+                      style={{ background: color, color: onColor }}
+                    >
+                      Pesan
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

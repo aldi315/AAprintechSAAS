@@ -10,6 +10,7 @@ import { RegisterResellerInputSchema } from '@/application/dtos/auth.dto'
 import { registerCustomerUseCase } from '@/infrastructure/auth/auth.container'
 import { forgetAccount } from '@/infrastructure/auth/authOptions'
 import { AuthError } from '@/core/errors/auth.errors'
+import { logActivity } from '@/lib/activity'
 
 /**
  * Buat akun pelanggan (role User/MEMBER). Tanpa tenantId → pelanggan AA Printech,
@@ -27,6 +28,7 @@ export async function createCustomerAccount(data: {
       { name: data.name, email: data.email, password: data.password },
       data.tenantId || undefined,
     )
+    await logActivity('user.created', `Pelanggan ${data.name} (${data.email})`)
     revalidatePath('/admin/users')
     return { success: true }
   } catch (error: any) {
@@ -64,6 +66,7 @@ export async function createResellerAccount(data: {
       role: 'RESELLER',
       subscriptionStatus: data.initialStatus === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE',
     })
+    await logActivity('user.created', `Reseller ${validated.name} (${validated.email})`)
 
     revalidatePath('/admin/users')
     revalidatePath('/admin/resellers')
@@ -94,6 +97,7 @@ export async function createUser(data: {
         role: data.role
       }
     })
+    await logActivity('user.created', `${ROLE_NAMES[data.role]} ${data.name} (${data.email})`)
 
     revalidatePath('/admin/users')
     return { success: true }
@@ -102,6 +106,8 @@ export async function createUser(data: {
     return { success: false, error: error.message || 'Failed to create user' }
   }
 }
+
+const ROLE_NAMES = { SUPER_ADMIN: 'Admin', RESELLER: 'Reseller', MEMBER: 'Pelanggan' }
 
 const StoreSchema = RegisterResellerInputSchema.pick({ businessName: true, slug: true })
 
@@ -116,7 +122,7 @@ async function changeRole(
 ): Promise<string | null> {
   const stores = await tx.reseller.findMany({
     where: { ownerId: user.id },
-    select: { id: true, _count: { select: { weddings: true, customers: true, payments: true, media: true } } },
+    select: { id: true, _count: { select: { weddings: true, customers: true, payments: true, media: true, commissions: true, payouts: true } } },
   })
 
   if (role === 'RESELLER') {
@@ -134,6 +140,8 @@ async function changeRole(
       // Undangan yang dibuatnya sebagai pelanggan ikut pindah, supaya tetap bisa dikelola
       const weddings = await tx.wedding.findMany({ where: { customerId: user.id, deletedAt: undefined }, select: { id: true } })
       for (const { id } of weddings) {
+        // Belum lunas: ia kini reseller sendiri, jadi komisi reseller lamanya dilepas dari harganya
+        await tx.$executeRaw`UPDATE "Wedding" SET "price" = "price" - "commission", "commission" = 0 WHERE "id" = ${id} AND "paidAt" IS NULL`
         await tx.payment.updateMany({ where: { payload: { path: ['weddingId'], equals: id } }, data: { resellerId } })
       }
       await tx.wedding.updateMany({ where: { customerId: user.id }, data: { resellerId, customerId: null } })
@@ -146,7 +154,7 @@ async function changeRole(
   if (stores.length) {
     if (user.role === 'SUPER_ADMIN') return 'Role pemilik AA Printech tidak bisa diubah.'
     if (stores.some((s) => Object.values(s._count).some(Boolean))) {
-      return 'Reseller ini masih punya undangan, pelanggan, transaksi, atau media, jadi role-nya tidak bisa diubah. Nonaktifkan tokonya di menu Reseller.'
+      return 'Reseller ini masih punya undangan, pelanggan, transaksi, media, atau catatan komisi, jadi role-nya tidak bisa diubah. Nonaktifkan tokonya di menu Reseller.'
     }
     await tx.reseller.deleteMany({ where: { id: { in: stores.map((s) => s.id) } } })
   }
@@ -165,6 +173,7 @@ export async function updateUser(id: string, data: {
   slug?: string
 }) {
   const session = await requireSuperAdmin()
+  let roleChange = ''
   try {
     const blocked = await prisma.$transaction(async (tx) => {
       const current = await tx.user.findFirst({
@@ -178,6 +187,7 @@ export async function updateUser(id: string, data: {
       if (current.role !== data.role || (data.role === 'RESELLER' && !current.ownedResellers.length)) {
         const reason = await changeRole(tx, current, data.role, data)
         if (reason) return reason
+        if (current.role !== data.role) roleChange = ` · ${ROLE_NAMES[current.role]} menjadi ${ROLE_NAMES[data.role]}`
       }
       await tx.user.update({
         where: { id },
@@ -198,6 +208,7 @@ export async function updateUser(id: string, data: {
     return { success: false, error: 'Pengguna gagal diperbarui karena gangguan server.' }
   }
   forgetAccount(id)
+  await logActivity('user.updated', `${data.name} (${data.email})${roleChange}`)
   revalidatePath('/admin/users')
   revalidatePath('/admin/resellers')
   return { success: true }
@@ -218,26 +229,30 @@ export async function setUserDisabled(id: string, disabled: boolean) {
     return { success: false, error: 'Status gagal diubah karena gangguan server.' }
   }
   forgetAccount(id)
+  const user = await prisma.user.findUnique({ where: { id }, select: { name: true, email: true } })
+  await logActivity(disabled ? 'user.disabled' : 'user.enabled', user ? `${user.name} (${user.email})` : '')
   revalidatePath('/admin/users')
   return { success: true }
 }
 
 export async function deleteUser(id: string) {
   await requireSuperAdmin()
+  let deleted = ''
   try {
     const blocked = await prisma.$transaction(async (tx) => {
-      const owner = await tx.user.findFirst({ where: { id }, select: { role: true } })
+      const owner = await tx.user.findFirst({ where: { id }, select: { role: true, name: true, email: true } })
+      deleted = owner ? `${owner.name} (${owner.email})` : ''
       // Toko yang sudah ditandai terhapus tetap mengunci akun, jadi ikut dihitung
       const tenants = await tx.reseller.findMany({
         where: { ownerId: id, deletedAt: undefined },
-        select: { id: true, _count: { select: { weddings: true, customers: true, payments: true, media: true } } },
+        select: { id: true, _count: { select: { weddings: true, customers: true, payments: true, media: true, commissions: true, payouts: true } } },
       })
       if (tenants.length) {
         if (owner?.role === 'SUPER_ADMIN') return 'Akun pemilik AA Printech tidak bisa dihapus.'
         // Menghapus toko ikut menghapus isinya, jadi hanya toko kosong yang boleh
         const sum = (k: keyof (typeof tenants)[number]['_count']) => tenants.reduce((n, t) => n + t._count[k], 0)
         const left = [
-          [sum('weddings'), 'undangan'], [sum('customers'), 'pelanggan'], [sum('payments'), 'transaksi'], [sum('media'), 'media'],
+          [sum('weddings'), 'undangan'], [sum('customers'), 'pelanggan'], [sum('payments'), 'transaksi'], [sum('media'), 'media'], [sum('commissions'), 'catatan komisi'], [sum('payouts'), 'pencairan'],
         ].filter(([n]) => n).map(([n, label]) => `${n} ${label}`)
         if (left.length) return `Reseller ini masih punya ${left.join(', ')}. Agar datanya tidak hilang, ubah statusnya menjadi Nonaktif di menu Reseller.`
         await tx.reseller.deleteMany({ where: { id: { in: tenants.map((t) => t.id) } } })
@@ -246,6 +261,7 @@ export async function deleteUser(id: string) {
       return null
     })
     if (blocked) return { success: false, error: blocked }
+    await logActivity('user.deleted', deleted)
 
     revalidatePath('/admin/users')
     revalidatePath('/admin/resellers')

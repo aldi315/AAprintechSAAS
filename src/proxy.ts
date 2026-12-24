@@ -21,7 +21,7 @@ const PROTECTED_PREFIXES = ['/admin', '/dashboard', '/billing']
 const SUPER_ADMIN_ONLY = ['/admin']
 
 // Ditutup untuk selain SUPER_ADMIN saat Mode Pemeliharaan aktif
-const CLOSED_IN_MAINTENANCE = ['/dashboard', '/billing', '/onboarding', '/register']
+const CLOSED_IN_MAINTENANCE = ['/dashboard', '/billing', '/onboarding', '/register', '/form']
 
 /** '/admin' cocok dengan /admin dan /admin/..., tetapi tidak dengan toko reseller /admin-xyz */
 const underPrefix = (pathname: string, prefix: string) =>

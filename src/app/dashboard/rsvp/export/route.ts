@@ -1,5 +1,5 @@
 /**
- * GET /dashboard/rsvp/export?format=xlsx|pdf&filter=…&search=…
+ * GET /dashboard/rsvp/export?format=xlsx|pdf&filter=…&search=…&weddingId=…
  * Mengunduh daftar RSVP sesuai saringan yang sedang dibuka.
  */
 import { getRsvpsByReseller } from '@/application/queries/guest.queries'
@@ -19,7 +19,9 @@ export async function GET(request: Request) {
   const filter = RSVP_FILTERS.find((f) => f.key === params.get('filter')) ?? RSVP_FILTERS[0]
   const search = (params.get('search') ?? '').trim().slice(0, 100)
 
-  const { items } = await getRsvpsByReseller(weddingScope(ctx), filter.key, 1, MAX_ROWS, search)
+  const weddingId = params.get('weddingId')
+
+  const { items } = await getRsvpsByReseller({ ...weddingScope(ctx), ...(weddingId ? { id: weddingId } : {}) }, filter.key, 1, MAX_ROWS, search)
   const slugs = [...new Set(items.map((r) => r.weddingSlug))]
   const subtitle = [
     slugs.length === 1 ? items[0].weddingTitle : slugs.length ? `${slugs.length} undangan` : '',

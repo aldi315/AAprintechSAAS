@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { THEME_KEYS, normalizeHex } from '@/lib/dashboard-theme.shared'
+import { logActivity } from '@/lib/activity'
 
 interface ActionResult { success: boolean; error?: string }
 
@@ -29,6 +30,7 @@ export async function updateDashboardThemeAction(input: { accent: string; sideba
     return { success: false, error: 'Tema gagal disimpan karena gangguan server.' }
   }
 
+  await logActivity('settings.updated', 'Warna tema dashboard')
   revalidatePath('/admin', 'layout')
   revalidatePath('/dashboard', 'layout')
   return { success: true }
@@ -37,6 +39,7 @@ export async function updateDashboardThemeAction(input: { accent: string; sideba
 export async function resetDashboardThemeAction(): Promise<ActionResult> {
   await requireSuperAdmin()
   await prisma.siteSetting.deleteMany({ where: { key: { in: Object.values(THEME_KEYS) } } })
+  await logActivity('settings.updated', 'Warna tema dashboard dikembalikan ke bawaan')
   revalidatePath('/admin', 'layout')
   revalidatePath('/dashboard', 'layout')
   return { success: true }

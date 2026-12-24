@@ -1,13 +1,14 @@
 'use client'
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { checkSlugAction, updateResellerSettingsAction, uploadStoreLogoAction, type SlugCheck } from '../settings/_actions/settings.actions'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { AlertTriangle, Check, Copy, ExternalLink, LayoutGrid, Loader2, Trash2, Upload, X } from 'lucide-react'
-import { storeSettingsOf, type StoreLayout } from '@/lib/reseller-store'
+import { storeSettingsOf, withPrices, type StoreLayout } from '@/lib/reseller-store'
 import { LayoutPicker } from './LayoutPicker'
 import { StorePreview } from './StorePreview'
 import type { PublicTemplate } from '@/application/queries/catalog.queries'
@@ -18,6 +19,8 @@ interface Props {
   rootDomain: string
   /** Template untuk pratinjau Homepage Katalog */
   templates: PublicTemplate[]
+  /** Nomor WhatsApp sudah diisi, jadi katalog menampilkan tombol Pesan */
+  canOrder: boolean
   /** Kelas font (variabel next/font) untuk pratinjau */
   fontClassName: string
 }
@@ -26,7 +29,7 @@ interface Props {
 const toSlug = (v: string) =>
   v.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').slice(0, 60)
 
-export function SettingsForm({ tenant, rootDomain, templates, fontClassName }: Props) {
+export function SettingsForm({ tenant, rootDomain, templates, canOrder, fontClassName }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
@@ -35,6 +38,8 @@ export function SettingsForm({ tenant, rootDomain, templates, fontClassName }: P
   const [color, setColor] = useState(store.primaryColor)
   const [logo, setLogo] = useState(store.logoUrl)
   const [layout, setLayout] = useState<StoreLayout>(store.layout)
+  const [showPrices, setShowPrices] = useState(store.showPrices)
+  const shownTemplates = useMemo(() => withPrices(templates, showPrices), [templates, showPrices])
   const [name, setName] = useState(tenant?.businessName ?? '')
   const [tagline, setTagline] = useState(store.tagline)
   const [slug, setSlug] = useState(tenant?.slug ?? '')
@@ -96,7 +101,7 @@ export function SettingsForm({ tenant, rootDomain, templates, fontClassName }: P
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid items-start gap-6 xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
       <div className="space-y-6">
       <Card>
         <CardContent className="space-y-5 pt-6">
@@ -151,7 +156,7 @@ export function SettingsForm({ tenant, rootDomain, templates, fontClassName }: P
               <LayoutGrid className="h-4 w-4" /> Homepage Katalog
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Halaman katalog template undangan dengan nama, logo, dan warna bisnis Anda. Harga mengikuti harga publik AA Printech.
+              Halaman katalog template undangan dengan nama, logo, dan warna bisnis Anda. Harganya mengikuti harga jual Anda di menu Template.
             </p>
           </div>
 
@@ -169,6 +174,17 @@ export function SettingsForm({ tenant, rootDomain, templates, fontClassName }: P
             <Label>Desain</Label>
             <LayoutPicker value={layout} onChange={setLayout} color={color} slug={savedSlug} />
             <input type="hidden" name="layout" value={layout} />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-3">
+            <div>
+              <Label htmlFor="showPrices">Tampilkan harga di katalog</Label>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {showPrices ? 'Pengunjung melihat harga jual setiap template.' : 'Harga disembunyikan dari pengunjung. Pelanggan yang masuk tetap melihat harganya saat membuat undangan.'}
+              </p>
+            </div>
+            <Switch id="showPrices" checked={showPrices} onCheckedChange={setShowPrices} />
+            <input type="hidden" name="showPrices" value={String(showPrices)} />
           </div>
 
           <div className="space-y-2">
@@ -247,7 +263,8 @@ export function SettingsForm({ tenant, rootDomain, templates, fontClassName }: P
           logoUrl={logo}
           color={color}
           layout={layout}
-          templates={templates}
+          templates={shownTemplates}
+          orderPath={canOrder ? `/${savedSlug}/pesan` : ''}
           fontClassName={fontClassName}
         />
       </div>

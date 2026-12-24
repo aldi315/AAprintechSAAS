@@ -157,6 +157,35 @@ describe('nominal pembayaran', () => {
       expect((await wedding()).paidAt).not.toBeNull()
     })
 
+    it('tiap transaksi memakai kunci mode-nya sendiri, dan kunci sandbox tidak bisa melunasi transaksi production', async () => {
+      vi.stubEnv('SANDBOX_MIDTRANS_SERVER_KEY', 'kunci-sandbox')
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const hosts: string[] = []
+      const serve = (id: string) => vi.stubGlobal('fetch', async (url: string) => {
+        hosts.push(new URL(url).host)
+        return Response.json(body(id))
+      })
+      const real = await pay('midtrans', 'WED', 50_000)
+      serve(real.externalId!)
+      expect((await notify(real.externalId!, 'kunci-sandbox')).status).toBe(403)
+      expect((await wedding()).paidAt).toBeNull()
+
+      const trial = await pay('midtrans-sandbox', 'WED', 50_000)
+      serve(trial.externalId!)
+      expect((await notify(trial.externalId!)).status).toBe(403)
+      expect(hosts).toEqual([])
+      expect((await notify(trial.externalId!, 'kunci-sandbox')).status).toBe(200)
+      expect(hosts).toEqual(['api.sandbox.midtrans.com'])
+      expect(await statusOf(trial.id)).toBe('PAID')
+    })
+
+    it('kunci belum dipasang: tanda tangan yang dihitung tanpa kunci ditolak', async () => {
+      vi.stubEnv('MIDTRANS_SERVER_KEY', '')
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const payment = await pay('midtrans', 'WED', 50_000)
+      expect((await notify(payment.externalId!, '')).status).toBe(403)
+    })
+
     it('notifikasi sah melunasi undangan, tanda tangan palsu ditolak', async () => {
       const payment = await pay('midtrans', 'WED', 50_000)
       answer(200, body(payment.externalId!))

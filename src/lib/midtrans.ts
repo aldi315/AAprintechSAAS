@@ -1,35 +1,52 @@
 /**
  * Midtrans (Snap) — pembayaran undangan.
  *
- * ENV:
- *   MIDTRANS_SERVER_KEY            server key (rahasia, hanya di server)
- *   MIDTRANS_SIGNATURE_KEY         Signature Secret Key (rahasia), untuk memeriksa notifikasi;
- *                                  bila kosong dipakai server key
- *   NEXT_PUBLIC_MIDTRANS_CLIENT_KEY client key (dipakai snap.js di browser)
- *   MIDTRANS_IS_PRODUCTION          "true" untuk produksi, selain itu sandbox
+ * ENV (awalan SANDBOX_ untuk kunci uji coba, tanpa awalan untuk production):
+ *   [SANDBOX_]MIDTRANS_SERVER_KEY             server key (rahasia, hanya di server)
+ *   [SANDBOX_]MIDTRANS_SIGNATURE_KEY          Signature Secret Key (rahasia), untuk memeriksa notifikasi;
+ *                                             bila kosong dipakai server key
+ *   [SANDBOX_]NEXT_PUBLIC_MIDTRANS_CLIENT_KEY client key (dipakai snap.js di browser)
+ * Mode yang dipakai untuk transaksi baru dipilih Super Admin (lihat payment-methods.ts). Tiap transaksi
+ * menyimpan modenya di Payment.provider, jadi tetap diproses dengan kunci yang benar setelah mode dipindah.
  *
  * Alur: server membuat transaksi Snap → browser membuka popup snap.pay(token)
  * → Midtrans memanggil webhook /api/payments/midtrans → undangan ditandai lunas.
  * Status juga bisa dicek langsung (checkStatus) bila webhook belum sampai.
  */
 import { createHash } from 'crypto'
+import { settleCommission } from '@/lib/commission'
 import { prisma } from '@/lib/prisma'
 import { joinNames } from '@/lib/event-kinds'
 import { notifyAdmin, rupiah } from '@/lib/telegram'
+import { recordActivity } from '@/lib/activity-record'
 
-const isProduction = () => process.env.MIDTRANS_IS_PRODUCTION === 'true'
-const serverKey = () => process.env.MIDTRANS_SERVER_KEY ?? ''
-// Midtrans menandatangani notifikasi dengan key tersendiri, yang bisa berbeda dari server key
-const signatureKey = () => process.env.MIDTRANS_SIGNATURE_KEY || serverKey()
+export type MidtransMode = 'production' | 'sandbox'
+export const MIDTRANS_PROVIDER = { production: 'midtrans', sandbox: 'midtrans-sandbox' } as const satisfies Record<MidtransMode, string>
+export const MIDTRANS_PROVIDERS = Object.values(MIDTRANS_PROVIDER)
 
-export const midtransConfigured = () => Boolean(serverKey() && process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY)
+function keysOf(mode: MidtransMode) {
+  const env = process.env
+  return mode === 'sandbox'
+    ? { server: env.SANDBOX_MIDTRANS_SERVER_KEY ?? '', client: env.SANDBOX_NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? '', signature: env.SANDBOX_MIDTRANS_SIGNATURE_KEY ?? '' }
+    : { server: env.MIDTRANS_SERVER_KEY ?? '', client: env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY ?? '', signature: env.MIDTRANS_SIGNATURE_KEY ?? '' }
+}
 
-export const snapScriptUrl = () =>
-  isProduction() ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js'
+/** Kunci belum lengkap, atau kunci sandbox (SB-) terpasang di tempat kunci production */
+export function midtransConfigured(mode: MidtransMode): boolean {
+  const { server, client } = keysOf(mode)
+  return Boolean(server && client) && !(mode === 'production' && [server, client].some((k) => k.startsWith('SB-')))
+}
 
-const snapBase = () => (isProduction() ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com')
-const apiBase = () => (isProduction() ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com')
-const authHeader = () => `Basic ${Buffer.from(`${serverKey()}:`).toString('base64')}`
+const host = (mode: MidtransMode) => (mode === 'production' ? 'midtrans.com' : 'sandbox.midtrans.com')
+/** Alamat dan client key snap.js untuk browser */
+export const snapClient = (mode: MidtransMode) => ({ url: `https://app.${host(mode)}/snap/snap.js`, clientKey: keysOf(mode).client })
+const authHeader = (mode: MidtransMode) => `Basic ${Buffer.from(`${keysOf(mode).server}:`).toString('base64')}`
+
+/** Mode saat transaksi dibuat; null = transaksi tidak dikenal */
+export async function modeOfOrder(orderId: string): Promise<MidtransMode | null> {
+  const row = await prisma.payment.findFirst({ where: { externalId: orderId, provider: { in: MIDTRANS_PROVIDERS } }, select: { provider: true } })
+  return row && (row.provider === MIDTRANS_PROVIDER.sandbox ? 'sandbox' : 'production')
+}
 
 /** order_id = WED-<weddingId>-<waktu>; weddingId (cuid) tidak mengandung "-" */
 export const weddingOrderId = (weddingId: string) => `WED-${weddingId}-${Date.now().toString(36)}`
@@ -43,10 +60,10 @@ export interface SnapTransactionInput {
   finishUrl: string
 }
 
-export async function createSnapTransaction(input: SnapTransactionInput): Promise<{ token: string; redirect_url: string }> {
-  const res = await fetch(`${snapBase()}/snap/v1/transactions`, {
+export async function createSnapTransaction(input: SnapTransactionInput, mode: MidtransMode): Promise<{ token: string; redirect_url: string }> {
+  const res = await fetch(`https://app.${host(mode)}/snap/v1/transactions`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: authHeader() },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: authHeader(mode) },
     body: JSON.stringify({
       transaction_details: { order_id: input.orderId, gross_amount: input.amount },
       item_details: [{ id: input.orderId.slice(0, 50), price: input.amount, quantity: 1, name: input.itemName.slice(0, 50) }],
@@ -82,9 +99,9 @@ export interface MidtransStatus {
  * Melempar error bila Midtrans menolak/terganggu (mis. izin key kurang): itu BUKAN
  * berarti pembayaran gagal, jadi status yang tersimpan tidak boleh diubah.
  */
-export async function fetchTransactionStatus(orderId: string): Promise<MidtransStatus | null> {
-  const res = await fetch(`${apiBase()}/v2/${encodeURIComponent(orderId)}/status`, {
-    headers: { Accept: 'application/json', Authorization: authHeader() },
+export async function fetchTransactionStatus(orderId: string, mode: MidtransMode): Promise<MidtransStatus | null> {
+  const res = await fetch(`https://api.${host(mode)}/v2/${encodeURIComponent(orderId)}/status`, {
+    headers: { Accept: 'application/json', Authorization: authHeader(mode) },
     cache: 'no-store',
   })
   const data = await res.json().catch(() => null)
@@ -97,10 +114,14 @@ export async function fetchTransactionStatus(orderId: string): Promise<MidtransS
 }
 
 /** signature_key = SHA512(order_id + status_code + gross_amount + Signature Secret Key) */
-export function verifySignature(n: MidtransStatus): boolean {
-  if (!n.signature_key) return false
+export function verifySignature(n: MidtransStatus, mode: MidtransMode): boolean {
+  // Midtrans menandatangani notifikasi dengan key tersendiri, yang bisa berbeda dari server key
+  const { signature, server } = keysOf(mode)
+  const key = signature || server
+  // Tanpa kunci, siapa pun bisa menghitung tanda tangannya sendiri
+  if (!n.signature_key || !key) return false
   const expected = createHash('sha512')
-    .update(`${n.order_id}${n.status_code}${n.gross_amount}${signatureKey()}`)
+    .update(`${n.order_id}${n.status_code}${n.gross_amount}${key}`)
     .digest('hex')
   return expected === n.signature_key
 }
@@ -135,7 +156,7 @@ export async function applyTransactionStatus(n: MidtransStatus): Promise<Payment
   if (!n.order_id) throw new Error('Midtrans: order_id kosong')
   const status = mapStatus(n)
   const db = prisma as any
-  const payment = await db.payment.findFirst({ where: { provider: 'midtrans', externalId: n.order_id } })
+  const payment = await db.payment.findFirst({ where: { provider: { in: MIDTRANS_PROVIDERS }, externalId: n.order_id } })
   if (!payment) return status
 
   // Nominal harus sama dengan yang dicatat saat transaksi dibuat
@@ -154,23 +175,36 @@ export async function applyTransactionStatus(n: MidtransStatus): Promise<Payment
   })
 
   const weddingId = (payment.payload?.weddingId as string | undefined) ?? weddingIdFromOrder(n.order_id)
+  // Uang uji coba tidak boleh menambah atau menarik saldo komisi reseller
+  const realMoney = payment.provider === MIDTRANS_PROVIDER.production
   if (weddingId) {
     if (next === 'PAID') {
       // Lunas hanya bila nominalnya menutup harga undangan sekarang: transaksi lama bisa
       // dibayar setelah pindah ke template yang lebih mahal. Sisanya dikonfirmasi admin.
-      await db.wedding.updateMany({
-        where: { id: weddingId, paidAt: null, price: { lte: Math.round(Number(payment.amount)) } },
-        data: { paidAt: new Date() },
+      await prisma.$transaction(async (tx) => {
+        await tx.wedding.updateMany({
+          where: { id: weddingId, paidAt: null, price: { lte: Math.round(Number(payment.amount)) } },
+          data: { paidAt: new Date() },
+        })
+        if (realMoney) await settleCommission(tx, weddingId)
       })
     } else if (next === 'REFUNDED') {
-      await db.wedding.updateMany({ where: { id: weddingId }, data: { paidAt: null } })
+      await prisma.$transaction(async (tx) => {
+        await tx.wedding.updateMany({ where: { id: weddingId }, data: { paidAt: null } })
+        if (realMoney) await settleCommission(tx, weddingId, true)
+      })
     }
     if (changed && (next === 'PAID' || next === 'REFUNDED')) {
       const wedding = await db.wedding.findFirst({ where: { id: weddingId }, select: { groomName: true, brideName: true, paidAt: true } })
+      const test = payment.provider === MIDTRANS_PROVIDER.sandbox && 'Uji coba sandbox, bukan uang sungguhan'
+      await recordActivity({ name: 'Midtrans', resellerId: payment.resellerId }, next === 'PAID' ? 'payment.online-paid' : 'payment.online-refunded', [
+        wedding && joinNames(wedding.groomName, wedding.brideName), rupiah(Number(payment.amount)), test,
+      ].filter(Boolean).join(' · '))
       notifyAdmin(next === 'PAID' ? '💰 Pembayaran online masuk' : '↩️ Pembayaran online dikembalikan', [
         wedding ? `Undangan: ${joinNames(wedding.groomName, wedding.brideName)}` : 'Undangannya sudah dihapus',
         `Nominal: ${rupiah(Number(payment.amount))}`,
         `Transaksi: ${n.order_id}`,
+        test && `🧪 ${test}`,
         next === 'PAID' && wedding && !wedding.paidAt && '⚠️ Nominal kurang dari harga undangan sekarang, belum ditandai lunas.',
       ], '/admin/invitations')
     }

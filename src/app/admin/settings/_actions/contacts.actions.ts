@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { CONTACTS_KEY, ContactsSchema, type WhatsappContact } from '@/lib/contacts.shared'
+import { logActivity } from '@/lib/activity'
 
 export async function saveContactsAction(contacts: WhatsappContact[]): Promise<{ success: boolean; error?: string }> {
   await requireSuperAdmin()
@@ -22,6 +23,7 @@ export async function saveContactsAction(contacts: WhatsappContact[]): Promise<{
     console.error('[saveContactsAction]', err)
     return { success: false, error: 'Nomor gagal disimpan karena gangguan server.' }
   }
+  await logActivity('settings.updated', 'Nomor WhatsApp admin')
   revalidatePath('/', 'layout')
   return { success: true }
 }

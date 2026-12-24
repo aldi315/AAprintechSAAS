@@ -1,11 +1,11 @@
 'use client'
 /** Desain Elegan — latar gelap, huruf serif, garis tipis, kesan mewah */
 import { ArrowUpRight, Search } from 'lucide-react'
-import { BrandMark, DEFAULT_TAGLINE, EmptyResult, TemplateImage, formatPrice, previewHref, useCatalog, type CatalogProps } from './shared'
+import { BrandMark, DEFAULT_TAGLINE, EmptyResult, TemplateImage, formatPrice, orderHref, previewHref, useCatalog, type CatalogProps } from './shared'
 
 const serif = 'font-(family-name:--font-store-serif)'
 
-export function Elegan({ businessName, tagline, logoUrl, color, templates }: CatalogProps) {
+export function Elegan({ businessName, tagline, logoUrl, color, templates, orderPath }: CatalogProps) {
   const { query, setQuery, category, setCategory, categories, shown } = useCatalog(templates)
   // Warna aksen dicampur putih agar tetap terbaca di latar gelap, sekalipun warna toko gelap
   const accent = `color-mix(in srgb, ${color} 65%, #F3E9D8)`
@@ -85,11 +85,19 @@ export function Elegan({ businessName, tagline, logoUrl, color, templates }: Cat
                   </span>
                   <span className="mt-4 block text-[10px] uppercase tracking-[0.28em] text-[#EFE7DA]/50">{t.category}</span>
                   <span className={`${serif} mt-1 block text-2xl leading-tight`}>{t.name}</span>
-                  <span className="mt-1 block text-sm tracking-wide" style={{ color: accent }}>{formatPrice(t.price)}</span>
+                  {t.price !== null && <span className="mt-1 block text-sm tracking-wide" style={{ color: accent }}>{formatPrice(t.price)}</span>}
                   <span className="mt-3 inline-flex items-center gap-1 text-xs uppercase tracking-[0.22em] text-[#EFE7DA]/70 transition group-hover:text-[var(--accent)]">
                     Lihat contoh <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </a>
+                {orderPath && (
+                  <a
+                    href={orderHref(orderPath, t.id)}
+                    className="mt-4 block border border-[var(--accent)] py-2.5 text-center text-xs uppercase tracking-[0.22em] text-[var(--accent)] transition hover:bg-[var(--accent)] hover:text-[#100E0C]"
+                  >
+                    Pesan
+                  </a>
+                )}
               </li>
             ))}
           </ul>

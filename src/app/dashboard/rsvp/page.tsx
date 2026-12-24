@@ -9,12 +9,14 @@ import { Button } from "@/components/ui/button"
 import { ClipboardCheck, FileSpreadsheet, FileText, ScanLine, UserCheck, UserX, HelpCircle } from 'lucide-react'
 import Link from 'next/link'
 import { SearchForm } from '@/presentation/dashboard/components/ui/SearchForm'
+import { getWeddingOptions } from '@/application/queries/wedding.queries'
+import { WeddingFilter } from '../guests/WeddingFilter'
 import { RSVP_FILTERS, rsvpDate } from '@/lib/rsvp-export'
 import { WishCell } from './WishCell'
 import { deleteWishAction } from './_actions/wish.actions'
 
 interface PageProps {
-  searchParams: Promise<{ page?: string; filter?: string; search?: string }>
+  searchParams: Promise<{ page?: string; filter?: string; search?: string; weddingId?: string }>
 }
 
 export default async function RsvpPage({ searchParams }: PageProps) {
@@ -24,16 +26,22 @@ export default async function RsvpPage({ searchParams }: PageProps) {
   // Nilai asing di alamat dianggap "Semua", bukan diteruskan ke database
   const filter = RSVP_FILTERS.find((f) => f.key === sp.filter)?.key ?? 'ALL'
   const search = (sp.search ?? '').trim()
+  const weddingId = typeof sp.weddingId === 'string' ? sp.weddingId : ''
   const href = (params: { filter?: string; page?: number }) => {
     const q = new URLSearchParams({ filter: params.filter ?? filter })
+    if (weddingId) q.set('weddingId', weddingId)
     if (search) q.set('search', search)
     if (params.page) q.set('page', String(params.page))
     return `/dashboard/rsvp?${q}`
   }
 
-  const { items, total, totalPages, stats } = await getRsvpsByReseller(weddingScope(ctx), filter, page, 20, search)
+  const scope = weddingScope(ctx)
+  const [{ items, total, totalPages, stats }, weddings] = await Promise.all([
+    getRsvpsByReseller({ ...scope, ...(weddingId ? { id: weddingId } : {}) }, filter, page, 20, search),
+    getWeddingOptions(scope),
+  ])
 
-  const exportHref = (format: 'xlsx' | 'pdf') => `/dashboard/rsvp/export?${new URLSearchParams({ format, filter, ...(search ? { search } : {}) })}`
+  const exportHref = (format: 'xlsx' | 'pdf') => `/dashboard/rsvp/export?${new URLSearchParams({ format, filter, ...(weddingId ? { weddingId } : {}), ...(search ? { search } : {}) })}`
 
   return (
     <div className="space-y-6">
@@ -49,9 +57,13 @@ export default async function RsvpPage({ searchParams }: PageProps) {
               <Button variant="outline" asChild><a href={exportHref('pdf')} download><FileText /> Unduh PDF</a></Button>
             </>
           )}
-          <Button asChild><Link href="/dashboard/checkin"><ScanLine /> Scan Tamu</Link></Button>
+          <Button asChild><Link href={`/dashboard/checkin${weddingId ? `?weddingId=${weddingId}` : ''}`}><ScanLine /> Scan Tamu</Link></Button>
         </div>
       </div>
+
+      {weddings.length > 1 && (
+        <WeddingFilter path="/dashboard/rsvp" value={weddingId} weddings={weddings} />
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -76,7 +88,7 @@ export default async function RsvpPage({ searchParams }: PageProps) {
           </Link>
         ))}
       </div>
-      <SearchForm action="/dashboard/rsvp" value={search} placeholder="Cari nama tamu" keep={{ filter }} />
+      <SearchForm action="/dashboard/rsvp" value={search} placeholder="Cari nama tamu" keep={{ filter, weddingId }} />
       </div>
 
       {items.length === 0 ? (

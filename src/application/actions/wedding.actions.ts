@@ -1,8 +1,10 @@
 'use server'
 
 import { requireSuperAdmin } from '@/lib/session'
+import { settleCommission } from '@/lib/commission'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
+import { logActivity, logWeddingActivity, weddingNames } from '@/lib/activity'
 
 export async function createWedding(data: {
   resellerId: string
@@ -30,6 +32,7 @@ export async function createWedding(data: {
       }
     })
     
+    await logWeddingActivity('wedding.created', wedding.id, `Template ${template?.name ?? '-'}`)
     revalidatePath('/admin/invitations')
     return { success: true, data: wedding }
   } catch (error: any) {
@@ -72,6 +75,7 @@ export async function updateWedding(id: string, data: {
       }
     })
     
+    await logWeddingActivity('wedding.updated', id)
     revalidatePath('/admin/invitations')
     return { success: true, data: wedding }
   } catch (error: any) {
@@ -83,10 +87,12 @@ export async function updateWedding(id: string, data: {
 export async function deleteWedding(id: string) {
   await requireSuperAdmin()
   try {
+    const names = await weddingNames(id)
     await prisma.wedding.delete({
       where: { id }
     })
     
+    await logActivity('wedding.deleted', names)
     revalidatePath('/admin/invitations')
     return { success: true }
   } catch (error: any) {
@@ -102,7 +108,9 @@ export async function deleteWeddings(ids: string[]) {
   if (unique.length === 0) return { success: false, error: 'Tidak ada undangan yang dipilih.', count: 0 }
   if (unique.length > 500) return { success: false, error: 'Maksimal 500 undangan sekali hapus.', count: 0 }
   try {
+    const names = await weddingNames(unique)
     const { count } = await prisma.wedding.deleteMany({ where: { id: { in: unique } } })
+    if (count) await logActivity('wedding.deleted', names)
     revalidatePath('/admin/invitations')
     return { success: true, count }
   } catch (error) {
@@ -120,6 +128,7 @@ export async function saveWeddingDesign(id: string, customConfig: any) {
         customConfig
       }
     })
+    await logWeddingActivity('wedding.design', id)
     
     revalidatePath(`/admin/invitations/${id}/design`)
     revalidatePath('/admin/invitations')
@@ -138,6 +147,7 @@ export async function updateWeddingStatus(id: string, status: 'DRAFT' | 'PUBLISH
       where: { id },
       data: { status }
     })
+    await logWeddingActivity(({ PUBLISHED: 'wedding.published', DRAFT: 'wedding.unpublished', ARCHIVED: 'wedding.archived' } as const)[status], id)
     // Masa aktif dihitung sejak terbit pertama; terbit ulang tidak memperpanjangnya
     if (status === 'PUBLISHED' && !wedding.publishedAt) {
       await prisma.wedding.update({ where: { id }, data: { publishedAt: new Date() } })
@@ -160,10 +170,11 @@ export async function updateWeddingStatus(id: string, status: 'DRAFT' | 'PUBLISH
 export async function setWeddingPaid(id: string, paid: boolean) {
   await requireSuperAdmin()
   try {
-    await prisma.wedding.update({
-      where: { id },
-      data: { paidAt: paid ? new Date() : null },
+    await prisma.$transaction(async (tx) => {
+      await tx.wedding.update({ where: { id }, data: { paidAt: paid ? new Date() : null } })
+      await settleCommission(tx, id)
     })
+    await logWeddingActivity(paid ? 'payment.marked-paid' : 'payment.marked-unpaid', id)
     revalidatePath('/admin/invitations')
     return { success: true }
   } catch (error: any) {

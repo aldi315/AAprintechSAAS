@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma'
 import { saveFile } from '@/infrastructure/storage/files'
 import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
 import { getQris, QRIS_KEY, type QrisSetting } from '@/lib/qris'
+import { logActivity } from '@/lib/activity'
 
 interface ActionResult { success: boolean; error?: string }
 
@@ -21,6 +22,7 @@ async function save(setting: QrisSetting): Promise<ActionResult> {
     console.error('[saveQris]', err)
     return { success: false, error: 'QRIS gagal disimpan karena gangguan server.' }
   }
+  await logActivity('settings.updated', `QRIS ${setting.active ? 'aktif' : 'nonaktif'}`)
   revalidatePath('/admin/settings')
   revalidatePath('/dashboard', 'layout')
   return { success: true }
@@ -40,7 +42,8 @@ export async function uploadQrisAction(formData: FormData): Promise<ActionResult
   const image = sniffImage(buffer)
   if (!image || !PHOTO_MIMES.includes(image.mime)) return { success: false, error: 'QRIS harus berupa gambar JPG, PNG, atau WEBP.' }
   try {
-    return await save({ url: await saveFile(`qris-${Date.now()}.${image.ext}`, buffer, image.mime), active: true })
+    // Mengganti gambar tidak ikut menyalakan QRIS yang sengaja dimatikan
+    return await save({ ...(await getQris()), url: await saveFile(`qris-${Date.now()}.${image.ext}`, buffer, image.mime) })
   } catch (err) {
     console.error('[uploadQrisAction]', err)
     return { success: false, error: 'Gambar QRIS gagal diunggah karena gangguan server.' }

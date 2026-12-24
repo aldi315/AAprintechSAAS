@@ -1,4 +1,10 @@
+'use client'
+import { useState } from 'react'
+import { ChevronUp } from 'lucide-react'
+import { useSidebar } from '@/components/ui/sidebar'
 import { contactLink, type WhatsappContact } from '@/lib/contacts.shared'
+import { formatWhatsapp } from '@/lib/phone'
+import { cn } from '@/lib/utils'
 
 const WhatsappIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-4 shrink-0">
@@ -6,28 +12,59 @@ const WhatsappIcon = () => (
   </svg>
 )
 
-/** Tombol WhatsApp admin di kaki sidebar; tinggal ikonnya saat sidebar diciutkan. */
+const buttonClass =
+  'flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0F7A45] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#0B6638] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0'
+const labelClass = 'truncate group-data-[collapsible=icon]:hidden'
+
+/** Di layar pendek daftar nomor bisa jatuh di bawah layar, jadi menu digeser saat daftarnya muncul */
+const revealMenu = (list: HTMLUListElement | null) => list?.parentElement?.scrollIntoView({ block: 'end' })
+
+/**
+ * Tombol "Hubungi admin" di kaki sidebar. Satu nomor langsung membuka WhatsApp;
+ * lebih dari satu, daftarnya muncul di atas tombol. Saat sidebar diciutkan tinggal ikonnya.
+ */
 export function SidebarContacts({ contacts }: { contacts: WhatsappContact[] }) {
+  const { state, isMobile, setOpen: setSidebarOpen } = useSidebar()
+  const [open, setOpen] = useState(false)
   if (!contacts.length) return null
+
+  const collapsed = state === 'collapsed' && !isMobile
+  const expanded = open && !collapsed
+  const toggle = () => {
+    // Daftar nomor tidak muat di sidebar yang diciutkan, jadi sidebarnya dilebarkan dulu
+    if (collapsed) setSidebarOpen(true)
+    setOpen(!expanded)
+  }
+
   return (
-    <div className="space-y-2 px-6 pb-5 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:pt-4">
-      {contacts.map((c) => {
-        const label = contacts.length === 1 ? 'Hubungi admin' : c.name
-        return (
-          <a
-            key={c.number}
-            href={contactLink(c)}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={`${label} lewat WhatsApp`}
-            aria-label={`${label} lewat WhatsApp`}
-            className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0F7A45] px-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#0B6638] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
-          >
-            <WhatsappIcon />
-            <span className="truncate group-data-[collapsible=icon]:hidden">{label}</span>
-          </a>
-        )
-      })}
+    <div className="px-6 pb-5 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:pt-4">
+      {contacts.length === 1 ? (
+        <a href={contactLink(contacts[0])} target="_blank" rel="noopener noreferrer" title="Hubungi admin lewat WhatsApp" aria-label="Hubungi admin lewat WhatsApp" className={buttonClass}>
+          <WhatsappIcon /> <span className={labelClass}>Hubungi admin</span>
+        </a>
+      ) : (
+        <>
+          {expanded && (
+            <ul ref={revealMenu} id="kontak-admin" className="mb-2 divide-y divide-sidebar-border overflow-hidden rounded-lg bg-(--bo-side-card)">
+              {contacts.map((c) => (
+                <li key={c.number}>
+                  <a href={contactLink(c)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-3 py-2.5 text-sidebar-accent-foreground transition-colors hover:bg-sidebar-accent focus-visible:bg-sidebar-accent">
+                    <span className="text-[#3FC47F]"><WhatsappIcon /></span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-semibold">{c.name}</span>
+                      <span className="block text-xs text-sidebar-foreground/75 tabular-nums">{formatWhatsapp(c.number)}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" onClick={toggle} aria-expanded={expanded} aria-controls="kontak-admin" title="Hubungi admin lewat WhatsApp" aria-label="Hubungi admin lewat WhatsApp" className={buttonClass}>
+            <WhatsappIcon /> <span className={labelClass}>Hubungi admin</span>
+            <ChevronUp aria-hidden="true" className={cn('size-4 shrink-0 transition-transform group-data-[collapsible=icon]:hidden', expanded && 'rotate-180')} />
+          </button>
+        </>
+      )}
     </div>
   )
 }

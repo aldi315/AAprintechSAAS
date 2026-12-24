@@ -18,7 +18,7 @@ declare global {
 
 const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`
 
-export function PaymentPanel({ weddingId, amount, paid, free, paidAt, payer, enabled, snapUrl, clientKey, pendingOrderId }: {
+export function PaymentPanel({ weddingId, amount, paid, free, paidAt, payer, enabled, snapUrl, clientKey, pendingOrderId, otherMethods }: {
   weddingId: string
   amount: number
   paid: boolean
@@ -29,6 +29,8 @@ export function PaymentPanel({ weddingId, amount, paid, free, paidAt, payer, ena
   snapUrl: string
   clientKey: string
   pendingOrderId: string | null
+  /** Ada QRIS manual atau transfer bank di sebelahnya */
+  otherMethods: boolean
 }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -52,7 +54,7 @@ export function PaymentPanel({ weddingId, amount, paid, free, paidAt, payer, ena
 
   // Saat halaman dibuka kembali (mis. setelah transfer VA), cek status transaksi terakhir
   useEffect(() => {
-    if (pendingOrderId && !paid && enabled) void check(pendingOrderId, true)
+    if (pendingOrderId && !paid) void check(pendingOrderId, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -125,22 +127,24 @@ export function PaymentPanel({ weddingId, amount, paid, free, paidAt, payer, ena
             {isPending || !snapReady ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
             Bayar Sekarang
           </button>
-          {orderId && (
-            <button
-              type="button"
-              onClick={() => startTransition(() => check(orderId))}
-              disabled={isPending}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
-            >
-              <RefreshCw className="w-4 h-4" /> Saya sudah bayar, cek status
-            </button>
-          )}
         </>
       ) : (
         <p className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-300">
           <Clock className="w-4 h-4 shrink-0 mt-0.5" />
-          Pembayaran online belum diaktifkan. Hubungi admin AA Printech untuk konfirmasi pembayaran manual.
+          {otherMethods
+            ? 'Pembayaran online sedang tidak aktif. Bila Anda sudah membayar, cek statusnya di bawah. Bila belum, pakai cara bayar yang lain.'
+            : 'Pembayaran online sedang tidak aktif. Hubungi admin AA Printech untuk membayar.'}
         </p>
+      )}
+      {orderId && (
+        <button
+          type="button"
+          onClick={() => startTransition(() => check(orderId))}
+          disabled={isPending}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
+        >
+          <RefreshCw className="w-4 h-4" /> Saya sudah bayar, cek status
+        </button>
       )}
     </div>
   )

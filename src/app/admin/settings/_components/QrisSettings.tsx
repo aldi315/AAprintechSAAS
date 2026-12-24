@@ -5,11 +5,9 @@ import { useRouter } from 'next/navigation'
 import { Loader2, QrCode, Upload } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import type { QrisSetting } from '@/lib/qris'
-import { setQrisActiveAction, uploadQrisAction } from '../_actions/qris.actions'
+import { uploadQrisAction } from '../_actions/qris.actions'
 
 export function QrisSettings({ qris }: { qris: QrisSetting }) {
   const router = useRouter()
@@ -37,10 +35,7 @@ export function QrisSettings({ qris }: { qris: QrisSetting }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={qris.url} alt="QRIS yang dipakai sekarang" className="w-36 rounded-lg border" />
         <div className="min-w-0 flex-1 basis-56 space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <Label htmlFor="qris-active">{qris.active ? 'Tampil di halaman pembayaran' : 'Tidak ditampilkan'}</Label>
-            <Switch id="qris-active" checked={qris.active} disabled={isPending} onCheckedChange={(on) => run(() => setQrisActiveAction(on))} />
-          </div>
+          <p className="text-sm">{qris.active ? 'Tampil di halaman pembayaran.' : 'Tidak ditampilkan. Aktifkan di Cara Pembayaran.'}</p>
           <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={() => inputRef.current?.click()}>
             {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Ganti gambar QRIS
           </Button>

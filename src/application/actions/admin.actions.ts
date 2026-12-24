@@ -8,6 +8,7 @@ import { mediaFilename } from '@/lib/media-name'
 import { v4 as uuidv4 } from 'uuid'
 import { deleteFile, saveFile, STORAGE_PROVIDER } from '@/infrastructure/storage/files'
 import { removeMediaFile } from '@/infrastructure/storage/media'
+import { logActivity } from '@/lib/activity'
 
 export async function deleteMediaGlobal(mediaId: string) {
   await requireSuperAdmin()
@@ -15,6 +16,7 @@ export async function deleteMediaGlobal(mediaId: string) {
     if (mediaId.startsWith('local-')) {
       const filename = mediaId.replace('local-', '')
       await deleteFile(filename)
+      await logActivity('media.deleted', 'Lewat menu Media admin')
       revalidatePath('/admin/media')
       return { success: true }
     }
@@ -28,6 +30,7 @@ export async function deleteMediaGlobal(mediaId: string) {
     await removeMediaFile(media)
 
     await prisma.media.delete({ where: { id: mediaId } })
+    await logActivity('media.deleted', 'Lewat menu Media admin')
 
     revalidatePath('/admin/media')
     return { success: true }
@@ -70,6 +73,7 @@ export async function uploadGlobalMediaAction(formData: FormData) {
         size: file.size,
       }
     })
+    await logActivity('media.uploaded', 'Lewat menu Media admin')
 
     revalidatePath('/admin/media')
     return { success: true }

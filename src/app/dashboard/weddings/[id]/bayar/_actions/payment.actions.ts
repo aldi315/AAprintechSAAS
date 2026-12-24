@@ -12,10 +12,14 @@ import {
   applyTransactionStatus,
   createSnapTransaction,
   fetchTransactionStatus,
-  midtransConfigured,
+  MIDTRANS_PROVIDER,
+  modeOfOrder,
   weddingIdFromOrder,
   weddingOrderId,
 } from '@/lib/midtrans'
+import { logWeddingActivity } from '@/lib/activity'
+import { midtransModeFor } from '@/lib/payment-methods'
+import { rupiah } from '@/lib/telegram'
 
 type Result<T> = ({ success: true } & T) | { success: false; error: string }
 
@@ -32,7 +36,8 @@ async function findPayableWedding(weddingId: string) {
 }
 
 export async function createPaymentAction(weddingId: string): Promise<Result<{ token: string; orderId: string; redirectUrl: string }>> {
-  if (!midtransConfigured()) return { success: false, error: 'Pembayaran online belum diaktifkan. Hubungi admin.' }
+  const mode = await midtransModeFor((await requireReseller()).role)
+  if (!mode) return { success: false, error: 'Pembayaran online sedang tidak aktif. Muat ulang halaman, lalu pilih cara lain.' }
 
   const wedding = await findPayableWedding(weddingId)
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
@@ -51,12 +56,12 @@ export async function createPaymentAction(weddingId: string): Promise<Result<{ t
       itemName: `Undangan ${wedding.template?.name ?? ''} - ${joinNames(wedding.groomName, wedding.brideName)}`,
       customer: { name: session?.user?.name, email: session?.user?.email },
       finishUrl: `${appUrl}/dashboard/weddings/${wedding.id}/bayar`,
-    })
+    }, mode)
 
     await prisma.payment.create({
       data: {
         resellerId: wedding.resellerId,
-        provider: 'midtrans',
+        provider: MIDTRANS_PROVIDER[mode],
         externalId: orderId,
         amount,
         status: 'PENDING',
@@ -64,6 +69,7 @@ export async function createPaymentAction(weddingId: string): Promise<Result<{ t
       },
     })
 
+    await logWeddingActivity('payment.started', wedding.id, rupiah(amount))
     return { success: true, token: snap.token, orderId, redirectUrl: snap.redirect_url }
   } catch (e) {
     console.error('[midtrans] create transaction failed', e)
@@ -73,15 +79,14 @@ export async function createPaymentAction(weddingId: string): Promise<Result<{ t
 
 /** Cek status langsung ke Midtrans (dipakai setelah popup ditutup / saat halaman dibuka lagi). */
 export async function checkPaymentAction(orderId: string): Promise<Result<{ status: string }>> {
-  if (!midtransConfigured()) return { success: false, error: 'Pembayaran online belum diaktifkan.' }
-
   const weddingId = weddingIdFromOrder(orderId)
   const wedding = weddingId ? await findPayableWedding(weddingId) : null
-  if (!wedding) return { success: false, error: 'Transaksi tidak ditemukan.' }
+  const mode = wedding && (await modeOfOrder(orderId))
+  if (!mode) return { success: false, error: 'Transaksi tidak ditemukan.' }
 
   let status
   try {
-    status = await fetchTransactionStatus(orderId)
+    status = await fetchTransactionStatus(orderId, mode)
   } catch (e) {
     console.error('[midtrans] status check failed', e)
     return { success: false, error: 'Status pembayaran belum bisa dicek. Jika Anda sudah membayar, jangan bayar ulang. Coba cek lagi beberapa saat, atau hubungi admin AA Printech.' }

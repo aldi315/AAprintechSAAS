@@ -1,17 +1,15 @@
 /**
  * Homepage Katalog reseller — domain.com/<slug-reseller>
- * Menampilkan katalog template (harga publik AA Printech) dengan nama, logo & warna reseller.
- * Hanya etalase: pendaftaran & pemesanan tidak lewat halaman ini.
+ * Menampilkan katalog template (harga jual reseller) dengan nama, logo & warna reseller.
+ * Tombol Pesan membuka form yang dikirim ke WhatsApp reseller (lihat pesan/page.tsx).
  */
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { cache } from 'react'
-import { prisma } from '@/lib/prisma'
 import { getPublicTemplates } from '@/application/queries/catalog.queries'
-import { isLocked } from '@/core/entities/subscription.entity'
-import { isReservedSlug, isStoreLayout, storeSettingsOf } from '@/lib/reseller-store'
+import { isStoreLayout, withPrices } from '@/lib/reseller-store'
 import { bodyFont } from '@/presentation/components/landing/fonts'
 import { StoreCatalog } from './StoreCatalog'
+import { getStore } from './get-store'
 import { storeSerif } from './fonts'
 
 export const dynamic = 'force-dynamic'
@@ -20,17 +18,6 @@ interface PageProps {
   params: Promise<{ store: string }>
   searchParams: Promise<{ desain?: string }>
 }
-
-const getStore = cache(async (slug: string) => {
-  if (!/^[a-z0-9-]{3,}$/.test(slug) || isReservedSlug(slug)) return null
-  const reseller = await prisma.reseller.findFirst({
-    where: { slug },
-    select: { businessName: true, slug: true, settings: true, subscriptionStatus: true },
-  })
-  // Homepage Katalog reseller nonaktif tidak ditampilkan
-  if (!reseller || isLocked(reseller)) return null
-  return { ...reseller, store: storeSettingsOf(reseller.settings) }
-})
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const store = await getStore((await params).store)
@@ -51,7 +38,7 @@ export default async function StorePage({ params, searchParams }: PageProps) {
   const { desain } = await searchParams
   const previewLayout = isStoreLayout(desain) ? desain : null
 
-  const templates = await getPublicTemplates()
+  const templates = await getPublicTemplates(store.id)
 
   return (
     <div className={`${bodyFont.variable} ${storeSerif.variable} font-(family-name:--font-body)`}>
@@ -61,7 +48,8 @@ export default async function StorePage({ params, searchParams }: PageProps) {
         logoUrl={store.store.logoUrl}
         color={store.store.primaryColor}
         layout={previewLayout ?? store.store.layout}
-        templates={templates}
+        orderPath={store.orderPath}
+        templates={withPrices(templates, store.store.showPrices)}
       />
     </div>
   )

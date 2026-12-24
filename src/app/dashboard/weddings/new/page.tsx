@@ -7,7 +7,8 @@ export default async function NewWeddingPage({ searchParams }: { searchParams: P
   const { template } = await searchParams
   const ctx = await requireReseller()
   const [templates, customers] = await Promise.all([
-    getTemplateOptions(ctx.resellerId, ctx),
+    // Reseller selalu membuat untuk pelanggannya, jadi yang ditagih harga jual
+    getTemplateOptions(ctx.resellerId, { role: 'MEMBER' }),
     // Reseller membuatkan undangan untuk pelanggannya; pelanggan membuat untuk dirinya sendiri
     ctx.role === 'RESELLER' ? getCustomersByTenant(ctx.resellerId) : Promise.resolve(undefined),
   ])

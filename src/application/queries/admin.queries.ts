@@ -3,6 +3,7 @@
  * Mengambil data global (cross-tenant) untuk keperluan SUPER_ADMIN.
  */
 import { prisma } from '@/lib/prisma'
+import { MIDTRANS_PROVIDER } from '@/lib/midtrans'
 import path from 'path'
 import { listFiles } from '@/infrastructure/storage/files'
 import { TRANSFER_PROVIDER, type TransferPayload } from '@/lib/bank-transfer.shared'
@@ -22,7 +23,8 @@ export async function getAdminSystemStats(): Promise<AdminSystemStats> {
     prisma.wedding.count(),
     prisma.rSVP.count(),
     prisma.subscription.count({ where: { paymentStatus: 'PAID' } }),
-    prisma.payment.findMany({ where: { status: 'PAID' }, select: { amount: true } })
+    // Uji coba sandbox bukan uang sungguhan
+    prisma.payment.findMany({ where: { status: 'PAID', provider: { not: MIDTRANS_PROVIDER.sandbox } }, select: { amount: true } })
   ])
 
   const totalRevenue = payments.reduce((acc: number, p: any) => acc + Number(p.amount), 0)
@@ -80,16 +82,6 @@ export async function getAllCategories() {
 
 export async function getAllMedia() {
   return prisma.media.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: {
-      reseller: { select: { businessName: true } }
-    },
-    take: 100
-  })
-}
-
-export async function getGlobalActivityLogs() {
-  return prisma.activityLog.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
       reseller: { select: { businessName: true } }

@@ -18,7 +18,7 @@ import { TemplatePicker, type TemplateOption } from './TemplatePicker'
 import { WizardSteps } from '../_components/WizardSteps'
 
 interface Props {
-  templates: TemplateOption[]
+  templates: (TemplateOption & { price: number })[]
   /** Diisi untuk reseller: undangan wajib dibuat untuk salah satu pelanggannya */
   customers?: { id: string; name: string; email: string }[]
   /** Template yang sudah dipilih dari halaman Template (?template=<id>) */

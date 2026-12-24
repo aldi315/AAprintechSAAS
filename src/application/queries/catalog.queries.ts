@@ -2,6 +2,7 @@
  * APPLICATION LAYER — Query katalog template publik (tanpa login)
  */
 import { prisma } from '@/lib/prisma'
+import { getOwnPrices, sellPrice } from '@/lib/reseller-price'
 
 export type PublicTemplate = {
   id: string
@@ -24,7 +25,9 @@ type ThemeConfig = {
   }
 }
 
-export async function getPublicTemplates(): Promise<PublicTemplate[]> {
+/** `resellerId`: katalog toko reseller itu, memakai harga jualnya */
+export async function getPublicTemplates(resellerId?: string): Promise<PublicTemplate[]> {
+  const own = resellerId ? await getOwnPrices(resellerId) : null
   const templates = await prisma.template.findMany({
     where: { active: true },
     orderBy: { createdAt: 'asc' },
@@ -32,18 +35,19 @@ export async function getPublicTemplates(): Promise<PublicTemplate[]> {
       id: true,
       name: true,
       price: true,
+      resellerPrice: true,
       previewImage: true,
       themeConfig: true,
       category: { select: { name: true } },
     },
   })
 
-  return templates.map((t: any) => {
+  return templates.map((t) => {
     const theme = (t.themeConfig as ThemeConfig | null)?.theme ?? {}
     return {
       id: t.id,
       name: t.name,
-      price: t.price,
+      price: own ? sellPrice(t, own.get(t.id)) : t.price,
       previewImage: t.previewImage,
       category: t.category?.name ?? 'Lainnya',
       colors: {

@@ -11,10 +11,9 @@ import { eventKindOf } from '@/lib/event-kinds'
 
 interface Props {
   wedding: WeddingDetail
-  templates: { id: string; name: string; category: string }[]
 }
 
-export function EditWeddingForm({ wedding, templates }: Props) {
+export function EditWeddingForm({ wedding }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')

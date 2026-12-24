@@ -15,6 +15,7 @@ import { PasswordSchema } from '@/application/dtos/auth.dto'
 import { mailerConfigured } from '@/lib/mailer'
 import { clientIp, takeAttempt } from '@/lib/rate-limit'
 import { issueOtp, verifyOtp, OtpError } from '@/lib/email-otp'
+import { recordActivity } from '@/lib/activity-record'
 
 type Result = { success: true } | { success: false; error: string; field?: 'email' | 'code' | 'password'; notRegistered?: true }
 
@@ -62,7 +63,7 @@ export async function resetPasswordAction(input: { email: string; code: string; 
     return { success: false, error: 'Gagal memeriksa kode karena gangguan server.' }
   }
 
-  const user = await prisma.user.findFirst({ where: { email: email.data }, select: { id: true } })
+  const user = await prisma.user.findFirst({ where: { email: email.data }, select: { id: true, name: true, email: true, role: true, tenantId: true } })
   if (!user) return { success: false, error: 'Akun tidak ditemukan.' }
   // Kode yang benar juga membuktikan email ini milik pengguna
   await prisma.user.update({
@@ -70,5 +71,6 @@ export async function resetPasswordAction(input: { email: string; code: string; 
     data: { password: await passwordService.hash(password.data), emailVerifiedAt: new Date() },
   })
   forgetAccount(user.id)
+  await recordActivity({ ...user, resellerId: user.tenantId }, 'auth.password-reset')
   return { success: true }
 }

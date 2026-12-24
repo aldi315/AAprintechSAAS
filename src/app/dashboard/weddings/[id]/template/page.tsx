@@ -10,11 +10,10 @@ export const metadata = { title: 'Template Undangan | AA Printech' }
 export default async function WeddingTemplatePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const ctx = await requireReseller()
-  const [wedding, templates] = await Promise.all([
-    getWeddingById(weddingScope(ctx), id),
-    getTemplateOptions(ctx.resellerId, ctx),
-  ])
+  const wedding = await getWeddingById(weddingScope(ctx), id)
   if (!wedding) notFound()
+  // Undangan pelanggan ditagih harga jual, siapa pun yang mengganti templatenya
+  const templates = await getTemplateOptions(ctx.resellerId, wedding.hasCustomer ? { role: 'MEMBER' } : ctx)
 
   return (
     <div className="space-y-6">

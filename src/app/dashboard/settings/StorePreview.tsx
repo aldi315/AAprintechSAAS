@@ -5,9 +5,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Monitor, Smartphone } from 'lucide-react'
-import type { PublicTemplate } from '@/application/queries/catalog.queries'
 import type { StoreLayout } from '@/lib/reseller-store'
 import { StoreCatalog } from '@/app/[store]/StoreCatalog'
+import type { StoreTemplate } from '@/app/[store]/layouts/shared'
 
 const WIDTH = { desktop: 1100, mobile: 390 } as const
 
@@ -17,7 +17,8 @@ export function StorePreview(props: {
   logoUrl: string
   color: string
   layout: StoreLayout
-  templates: PublicTemplate[]
+  templates: StoreTemplate[]
+  orderPath: string
   fontClassName: string
 }) {
   const { fontClassName, ...catalog } = props

@@ -8,6 +8,9 @@ import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { TRANSFER_PROVIDER, type TransferPayload } from '@/lib/bank-transfer.shared'
+import { logWeddingActivity } from '@/lib/activity'
+import { settleCommission } from '@/lib/commission'
+import { rupiah } from '@/lib/telegram'
 
 type Result = { success: true } | { success: false; error: string }
 
@@ -38,10 +41,11 @@ export async function reviewTransferAction(paymentId: string, approve: boolean, 
 
   try {
     if (approve) {
-      await db.$transaction([
-        db.payment.update({ where: { id: paymentId }, data: { status: 'PAID', payload: reviewed } }),
-        db.wedding.update({ where: { id: payload.weddingId }, data: { paidAt: new Date() } }),
-      ])
+      await db.$transaction(async (tx) => {
+        await tx.payment.update({ where: { id: paymentId }, data: { status: 'PAID', payload: reviewed } })
+        await tx.wedding.update({ where: { id: payload.weddingId }, data: { paidAt: new Date() } })
+        await settleCommission(tx, payload.weddingId)
+      })
     } else {
       await db.payment.update({ where: { id: paymentId }, data: { status: 'FAILED', payload: reviewed } })
     }
@@ -50,6 +54,7 @@ export async function reviewTransferAction(paymentId: string, approve: boolean, 
     return { success: false, error: 'Gagal menyimpan hasil pemeriksaan.' }
   }
 
+  await logWeddingActivity(approve ? 'payment.approved' : 'payment.rejected', payload.weddingId, approve ? rupiah(Number(payment.amount)) : `Alasan: ${reviewed.rejectReason}`)
   revalidatePath('/admin', 'layout')
   revalidatePath(`/dashboard/weddings/${payload.weddingId}/bayar`)
   revalidatePath(`/dashboard/weddings/${payload.weddingId}`)

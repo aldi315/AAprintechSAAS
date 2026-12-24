@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/session'
 import { templateSlug } from '@/lib/template-slug'
+import { logActivity } from '@/lib/activity'
 
 /** Nama template menjadi alamat /preview/<slug>, jadi slug-nya harus unik dan tidak kosong. */
 async function nameConflict(name: string, exceptId?: string): Promise<string | null> {
@@ -37,6 +38,7 @@ export async function createTemplate(data: {
         themeConfig: {} // Default empty JSON for now
       }
     })
+    await logActivity('template.created', template.name)
     
     revalidatePath('/admin/templates')
     return { success: true, data: template }
@@ -69,6 +71,7 @@ export async function updateTemplate(id: string, data: {
         active: data.active
       }
     })
+    await logActivity('template.updated', template.name)
     
     revalidatePath('/admin/templates')
     return { success: true, data: template }
@@ -81,9 +84,10 @@ export async function updateTemplate(id: string, data: {
 export async function deleteTemplate(id: string) {
   await requireSuperAdmin()
   try {
-    await prisma.template.delete({
+    const template = await prisma.template.delete({
       where: { id }
     })
+    await logActivity('template.deleted', template.name)
     
     revalidatePath('/admin/templates')
     return { success: true }
@@ -103,6 +107,7 @@ export async function saveTemplateDesign(id: string, themeConfig: any) {
       where: { id },
       data: { themeConfig }
     })
+    await logActivity('template.updated', `${template.name} · Desain`)
     
     revalidatePath(`/admin/templates/${id}/design`)
     revalidatePath('/admin/templates')
@@ -136,6 +141,7 @@ export async function bulkUpdateTemplatePrices(ids: string[], prices: { price?: 
 
   try {
     const { count } = await prisma.template.updateMany({ where: { id: { in: unique } }, data })
+    await logActivity('template.updated', `Harga ${count} template`)
     revalidatePath('/admin/templates')
     return { success: true, count }
   } catch (error) {

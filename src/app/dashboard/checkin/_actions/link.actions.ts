@@ -6,6 +6,7 @@ import { randomBytes } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
+import { logWeddingActivity } from '@/lib/activity'
 
 type Result = { success: boolean; error?: string }
 
@@ -21,6 +22,7 @@ export async function renewCheckInLinkAction(weddingId: string): Promise<Result>
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
   const token = randomBytes(18).toString('base64url')
   await prisma.checkInLink.upsert({ where: { weddingId: wedding.id }, create: { weddingId: wedding.id, token }, update: { token } })
+  await logWeddingActivity('checkin.enabled', wedding.id)
   revalidatePath('/dashboard/checkin')
   return { success: true }
 }
@@ -29,7 +31,8 @@ export async function renewCheckInLinkAction(weddingId: string): Promise<Result>
 export async function disableCheckInLinkAction(weddingId: string): Promise<Result> {
   const wedding = await ownWedding(weddingId)
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
-  await prisma.checkInLink.deleteMany({ where: { weddingId: wedding.id } })
+  const { count } = await prisma.checkInLink.deleteMany({ where: { weddingId: wedding.id } })
+  if (count) await logWeddingActivity('checkin.disabled', wedding.id)
   revalidatePath('/dashboard/checkin')
   return { success: true }
 }

@@ -68,8 +68,8 @@ export function BulkPriceDialog({
           <DialogTitle>Ubah harga {count} template</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          {field('bulk-price', 'Harga publik', price, setPrice, 'Dibayar pelanggan AA Printech dan pelanggan reseller. Isi 0 untuk gratis.')}
-          {field('bulk-reseller-price', 'Harga reseller', resellerPrice, setResellerPrice, 'Dibayar reseller saat membuat undangan sendiri.')}
+          {field('bulk-price', 'Harga publik', price, setPrice, 'Dibayar pelanggan AA Printech, juga pelanggan reseller yang belum menentukan harga jualnya. Isi 0 untuk gratis.')}
+          {field('bulk-reseller-price', 'Harga reseller', resellerPrice, setResellerPrice, 'Bagian AA Printech dari undangan pelanggan reseller; selisih dengan harga jual menjadi komisi reseller. Harga jual reseller tidak bisa lebih rendah dari ini.')}
           <p className="text-xs text-muted-foreground">Kosongkan kolom yang tidak ingin diubah.</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>

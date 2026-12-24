@@ -23,7 +23,7 @@ import { SidebarContacts } from './SidebarContacts'
 export type NavGroup = {
   /** Tanpa label: item tampil paling atas tanpa judul grup */
   label?: string
-  items: { href: string; label: string; icon: LucideIcon }[]
+  items: { href: string; label: string; icon: LucideIcon; /** Angka di kanan menu; 0 = tidak tampil */ count?: number }[]
 }
 
 interface Props {
@@ -114,6 +114,7 @@ export function BackofficeSidebar({ groups, rootHref, badge, statusCard, footerN
                   >
                     <item.icon className="size-4" />
                     <span>{item.label}</span>
+                    {Boolean(item.count) && <span className="ml-auto rounded-full bg-sidebar-primary px-2 py-0.5 text-[11px] font-bold tabular-nums text-sidebar-primary-foreground group-data-[collapsible=icon]:hidden">{item.count}</span>}
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}

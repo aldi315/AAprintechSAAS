@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
 import { EmptyState } from '@/presentation/dashboard/components/ui/EmptyState'
 import { Button } from "@/components/ui/button"
-import { Heart, Plus, Eye, CalendarDays, CalendarClock, Users, CreditCard } from 'lucide-react'
+import { Heart, Plus, Eye, CalendarDays, CalendarClock, ClipboardCheck, Palette, ScanLine, Users, CreditCard } from 'lucide-react'
 import Link from 'next/link'
 import { activeLabel } from '@/lib/active-period'
 import { WeddingActions } from './WeddingActions'
@@ -14,6 +14,13 @@ import { WeddingActions } from './WeddingActions'
 interface PageProps {
   searchParams: Promise<{ page?: string; search?: string }>
 }
+
+const MANAGE = [
+  { label: 'Desain', icon: Palette, href: (id: string) => `/dashboard/weddings/${id}/editor` },
+  { label: 'Tamu', icon: Users, href: (id: string) => `/dashboard/guests?weddingId=${id}` },
+  { label: 'RSVP', icon: ClipboardCheck, href: (id: string) => `/dashboard/rsvp?weddingId=${id}` },
+  { label: 'Buku Tamu', icon: ScanLine, href: (id: string) => `/dashboard/checkin?weddingId=${id}` },
+]
 
 export default async function WeddingsPage({ searchParams }: PageProps) {
   const ctx = await requireReseller()
@@ -90,6 +97,13 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                     {w.customerName && <p className="truncate">Pelanggan: <span className="text-foreground">{w.customerName}</span></p>}
                   </div>
 
+                  {w.commission > 0 && (
+                    <p className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+                      <span>Komisi Anda{w.paidAt ? ', sudah masuk saldo' : ', masuk saldo setelah lunas'}</span>
+                      <span className="shrink-0 font-semibold text-foreground">Rp {w.commission.toLocaleString('id-ID')}</span>
+                    </p>
+                  )}
+
                   {w.price > 0 && !w.paidAt && (
                     <Link
                       href={`/dashboard/weddings/${w.id}/bayar`}
@@ -109,7 +123,15 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                     </p>
                   )}
 
-                  <div className="mt-auto space-y-2 border-t pt-3">
+                  <nav aria-label={`Kelola ${joinNames(w.groomName, w.brideName)}`} className="mt-auto grid grid-cols-2 gap-2">
+                    {MANAGE.map((m) => (
+                      <Link key={m.label} href={m.href(w.id)} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary/10 px-2 text-sm font-medium text-foreground transition-colors hover:bg-primary/20">
+                        <m.icon className="size-4 shrink-0" /> {m.label}
+                      </Link>
+                    ))}
+                  </nav>
+
+                  <div className="space-y-2 border-t pt-3">
                     <p className="text-xs text-muted-foreground">
                       Dibuat {new Date(w.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </p>

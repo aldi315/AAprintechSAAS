@@ -10,11 +10,12 @@ export interface TemplateOption {
   id: string
   name: string
   category: { name: string } | null
-  price: number
+  /** null = harga disembunyikan reseller */
+  price: number | null
   previewImage?: string | null
 }
 
-const formatPrice = (price: number) => (price > 0 ? `Rp ${price.toLocaleString('id-ID')}` : 'Gratis')
+const formatPrice = (price: number | null) => price === null ? '' : (price > 0 ? `Rp ${price.toLocaleString('id-ID')}` : 'Gratis')
 const naturalCompare = (a: string, b: string) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' })
 
 export function TemplatePicker({ templates, name = 'templateId', value, onChange }: {
@@ -54,7 +55,7 @@ export function TemplatePicker({ templates, name = 'templateId', value, onChange
         <span className="block text-sm font-medium text-slate-700">Template</span>
         {selected && (
           <span className="text-xs text-slate-500 truncate">
-            Dipilih: <strong className="text-slate-800">{selected.name}</strong> · {formatPrice(selected.price)}
+            Dipilih: <strong className="text-slate-800">{selected.name}</strong>{selected.price !== null && ` · ${formatPrice(selected.price)}`}
           </span>
         )}
       </div>

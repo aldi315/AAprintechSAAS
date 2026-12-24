@@ -7,18 +7,24 @@ import { ImageOff } from 'lucide-react'
 import type { PublicTemplate } from '@/application/queries/catalog.queries'
 import { templatePreviewPath } from '@/lib/template-slug'
 
+/** price null = harga disembunyikan reseller */
+export type StoreTemplate = Omit<PublicTemplate, 'price'> & { price: number | null }
+
 export interface CatalogProps {
   businessName: string
   tagline: string
   logoUrl: string
   color: string
-  templates: PublicTemplate[]
+  templates: StoreTemplate[]
+  /** Alamat form pemesanan toko; kosong = tombol Pesan tidak ditampilkan */
+  orderPath: string
 }
 
 export const DEFAULT_TAGLINE = 'Pilih desain undangan digital favorit Anda dan lihat contohnya langsung.'
 
 export const formatPrice = (price: number) => (price > 0 ? `Rp ${price.toLocaleString('id-ID')}` : 'Gratis')
 export const naturalCompare = (a: string, b: string) => a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' })
+export const orderHref = (orderPath: string, templateId: string) => `${orderPath}?template=${templateId}`
 export const previewHref = (templateName: string) => templatePreviewPath(templateName)
 
 /** Teks di atas warna toko: gelap untuk warna terang, putih untuk warna gelap */
@@ -29,7 +35,7 @@ export function readableOn(hex: string): string {
 }
 
 /** Pencarian + filter kategori, urut nama alami (Premium 2 sebelum Premium 10) */
-export function useCatalog(templates: PublicTemplate[]) {
+export function useCatalog(templates: StoreTemplate[]) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const categories = useMemo(() => [...new Set(templates.map((t) => t.category))].sort(naturalCompare), [templates])
@@ -69,7 +75,7 @@ export function BrandMark({
   )
 }
 
-export function TemplateImage({ t, className = '' }: { t: PublicTemplate; className?: string }) {
+export function TemplateImage({ t, className = '' }: { t: StoreTemplate; className?: string }) {
   if (!t.previewImage) {
     return (
       <span className={`flex h-full w-full items-center justify-center opacity-50 ${className}`}>

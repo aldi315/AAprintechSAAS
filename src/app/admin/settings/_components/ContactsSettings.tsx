@@ -42,7 +42,7 @@ export function ContactsSettings({ initial }: { initial: WhatsappContact[] }) {
         <div className="space-y-1">
           <CardTitle className="text-base">WhatsApp Admin</CardTitle>
           <CardDescription className="text-xs">
-            Untuk tombol &quot;Hubungi admin&quot; di bagian bawah menu samping dashboard pelanggan dan reseller. Bila nomornya lebih dari satu, setiap nomor mendapat tombol sendiri. Nomor pertama juga dipakai di halaman syarat dan privasi.
+            Untuk tombol &quot;Hubungi admin&quot; di bagian bawah menu samping dashboard pelanggan dan reseller. Bila nomornya lebih dari satu, daftar nomornya muncul saat tombol diklik. Nomor pertama juga dipakai di halaman syarat dan privasi.
           </CardDescription>
         </div>
       </CardHeader>

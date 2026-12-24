@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma'
 import { saveFile } from '@/infrastructure/storage/files'
 import { BRANDING_KEYS } from '@/lib/branding.shared'
 import { sniffImage } from '@/lib/image-sniff'
+import { logActivity } from '@/lib/activity'
 
 interface ActionResult { success: boolean; error?: string }
 
@@ -64,6 +65,7 @@ export async function updateBrandingAction(kind: Kind, formData: FormData): Prom
     return { success: false, error: `${LABEL[kind]} gagal disimpan karena gangguan server.` }
   }
 
+  await logActivity('settings.updated', LABEL[kind])
   // Logo & favicon dipakai di root layout, jadi semua halaman perlu dirender ulang
   revalidatePath('/', 'layout')
   return { success: true }
@@ -72,6 +74,7 @@ export async function updateBrandingAction(kind: Kind, formData: FormData): Prom
 export async function resetBrandingAction(kind: Kind): Promise<ActionResult> {
   await requireSuperAdmin()
   await prisma.siteSetting.deleteMany({ where: { key: BRANDING_KEYS[kind] } })
+  await logActivity('settings.updated', `${LABEL[kind]} dikembalikan ke bawaan`)
   revalidatePath('/', 'layout')
   return { success: true }
 }

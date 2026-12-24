@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { ArrowRight, CreditCard } from 'lucide-react'
 import { WizardSteps } from '../_components/WizardSteps'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
-import { getWeddingById, getTemplateOptions } from '@/application/queries/wedding.queries'
+import { getWeddingById } from '@/application/queries/wedding.queries'
 import { EditWeddingForm } from './EditWeddingForm'
 import { PaymentBadge } from '@/presentation/backoffice/ui'
 
@@ -15,10 +15,7 @@ interface PageProps {
 export default async function EditWeddingPage({ params }: PageProps) {
   const { id } = await params
   const ctx = await requireReseller()
-  const [wedding, templates] = await Promise.all([
-    getWeddingById(weddingScope(ctx), id),
-    getTemplateOptions(ctx.resellerId, ctx),
-  ])
+  const wedding = await getWeddingById(weddingScope(ctx), id)
 
   if (!wedding) notFound()
 
@@ -44,7 +41,7 @@ export default async function EditWeddingPage({ params }: PageProps) {
           )}
         </div>
       </div>
-      <EditWeddingForm wedding={wedding} templates={templates} />
+      <EditWeddingForm wedding={wedding} />
 
       <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
         Tanggal, jam, dan tempat acara diisi di langkah <strong className="text-slate-800">Desain</strong>, pada bagian <strong className="text-slate-800">Acara</strong>.

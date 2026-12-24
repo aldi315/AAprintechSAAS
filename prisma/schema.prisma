@@ -103,6 +103,9 @@ model Reseller {
   subscriptions Subscription[]
   payments      Payment[]
   media         Media[]
+  templatePrices ResellerTemplatePrice[]
+  commissions   ResellerCommission[]
+  payouts       ResellerPayout[]
   activityLogs  ActivityLog[]
 
   createdAt DateTime  @default(now())
@@ -149,6 +152,7 @@ model Wedding {
   // (harga publik untuk tenant AA Printech, harga reseller untuk tenant reseller)
   price  Int       @default(0)
   paidAt DateTime? // Diisi admin saat pembayaran dikonfirmasi
+  commission Int @default(0) // Bagian reseller dari price; masuk ResellerCommission saat lunas
   guestMessage String? @db.Text // Teks pengantar kiriman undangan; null = teks bawaan
   publishedAt DateTime? // Pertama kali dipublikasikan; awal hitungan masa aktif, tidak berubah saat terbit ulang
 
@@ -210,9 +214,24 @@ model Template {
 
   category     TemplateCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   weddings     Wedding[]
+  sellPrices   ResellerTemplatePrice[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+/// Harga jual yang ditentukan reseller untuk pelanggannya. Tanpa baris di sini, pelanggannya memakai harga publik.
+model ResellerTemplatePrice {
+  resellerId String
+  templateId String
+  price      Int
+  updatedAt  DateTime @updatedAt
+
+  reseller Reseller @relation(fields: [resellerId], references: [id], onDelete: Cascade)
+  template Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@id([resellerId, templateId])
+  @@index([templateId])
 }
 
 model InvitationGuest {
@@ -331,16 +350,25 @@ model Media {
 }
 
 model ActivityLog {
-  id         String @id @default(cuid())
-  resellerId String
-  action     String // "RESELLER_REGISTERED", "WEDDING_PUBLISHED", "RSVP_SUBMITTED"
-  metadata   Json // userId, ip, field changes, dll
+  id         String  @id @default(cuid())
+  resellerId String?
+  // Pelaku disalin (bukan relasi), supaya riwayat tetap terbaca setelah akunnya dihapus.
+  // userId & actorRole kosong = tanpa akun (pengisi form pemesanan, notifikasi Midtrans)
+  userId     String?
+  actorName  String  @default("")
+  actorEmail String?
+  actorRole  String?
+  action     String // Kunci di src/lib/activity.shared.ts, mis. "wedding.published"
+  detail     String  @default("")
+  metadata   Json    @default("{}")
 
-  reseller Reseller @relation(fields: [resellerId], references: [id], onDelete: Cascade)
+  reseller Reseller? @relation(fields: [resellerId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
   @@index([resellerId])
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 
@@ -349,6 +377,61 @@ model SiteSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+/// Isian form pemesanan publik (/form). `data` mengikuti OrderSchema di src/lib/order-form.ts.
+// Komisi reseller per undangan yang lunas. weddingId sengaja tanpa relasi: catatan uang tetap ada bila undangan dihapus.
+model ResellerCommission {
+  id         String    @id @default(cuid())
+  resellerId String
+  weddingId  String    @unique
+  title      String // Nama undangan saat lunas
+  amount     Int
+  voidedAt   DateTime? // Pembayaran dibatalkan atau dikembalikan
+  createdAt  DateTime  @default(now())
+
+  reseller Reseller @relation(fields: [resellerId], references: [id], onDelete: Restrict)
+
+  @@index([resellerId, createdAt])
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  REJECTED
+}
+
+// Pencairan saldo komisi. Rekening disalin saat diajukan.
+model ResellerPayout {
+  id            String       @id @default(cuid())
+  resellerId    String
+  amount        Int
+  status        PayoutStatus @default(PENDING)
+  bank          String
+  accountNumber String
+  accountHolder String
+  note          String?
+  createdAt     DateTime     @default(now())
+  processedAt   DateTime?
+
+  reseller Reseller @relation(fields: [resellerId], references: [id], onDelete: Restrict)
+
+  @@index([resellerId, createdAt])
+  @@index([status])
+}
+
+model InvitationOrder {
+  id           String   @id @default(cuid())
+  customerName String
+  whatsapp     String
+  /// Nama di undangan, untuk daftar dan pencarian
+  title        String
+  data         Json
+  /// Undangan yang dibuat dari pesanan ini; null = belum diproses
+  weddingId    String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 /// Kode OTP email (pendaftaran & lupa password). Kode disimpan sebagai hash.

@@ -9,6 +9,7 @@ import { removeMediaFile } from '@/infrastructure/storage/media'
 import { mediaFilename } from '@/lib/media-name'
 import { v4 as uuidv4 } from 'uuid'
 import { sniffMedia, sizeError, MEDIA_FORMAT_ERROR, MAX_AUDIO_SIZE } from '@/lib/audio-sniff'
+import { logActivity, logWeddingActivity } from '@/lib/activity'
 
 interface ActionResult { success: boolean; error?: string; url?: string }
 
@@ -59,6 +60,7 @@ export async function uploadMediaAction(formData: FormData): Promise<ActionResul
       }
     })
 
+    await logWeddingActivity('media.uploaded', weddingId)
     revalidatePath('/dashboard/media')
     return { success: true, url: publicUrl }
   } catch (err: any) {
@@ -85,6 +87,8 @@ export async function deleteMediaAction(mediaId: string): Promise<ActionResult> 
 
     // Hapus dari Prisma
     await prisma.media.delete({ where: { id: mediaId } })
+    if (media.weddingId) await logWeddingActivity('media.deleted', media.weddingId)
+    else await logActivity('media.deleted')
 
     revalidatePath('/dashboard/media')
     return { success: true }

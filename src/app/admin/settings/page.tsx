@@ -8,6 +8,8 @@ import { getBankAccounts } from '@/lib/bank-transfer'
 import { getContacts } from '@/lib/contacts'
 import { getQris } from '@/lib/qris'
 import { getTelegramChat, telegramConfigured } from '@/lib/telegram'
+import { getPaymentSwitches } from '@/lib/payment-methods'
+import { midtransConfigured } from '@/lib/midtrans'
 import { isMaintenanceMode } from '@/lib/maintenance'
 
 export default async function AdminSettingsPage() {
@@ -38,9 +40,9 @@ export default async function AdminSettingsPage() {
     role: user.role ?? 'SUPER_ADMIN'
   }
 
-  const [theme, bankAccounts, maintenanceMode, qris, telegramChat, contacts] = await Promise.all([
-    getDashboardTheme(), getBankAccounts(), isMaintenanceMode(), getQris(), getTelegramChat(), getContacts(),
+  const [theme, bankAccounts, maintenanceMode, qris, telegramChat, contacts, switches] = await Promise.all([
+    getDashboardTheme(), getBankAccounts(), isMaintenanceMode(), getQris(), getTelegramChat(), getContacts(), getPaymentSwitches(),
   ])
 
-  return <AdminSettingsView adminReseller={adminReseller} adminUser={adminUser} theme={theme} bankAccounts={bankAccounts} maintenanceMode={maintenanceMode} contacts={contacts} qris={qris} telegram={{ configured: telegramConfigured(), chat: telegramChat }} />
+  return <AdminSettingsView adminReseller={adminReseller} adminUser={adminUser} theme={theme} bankAccounts={bankAccounts} maintenanceMode={maintenanceMode} contacts={contacts} qris={qris} paymentMethods={{ ...switches, qris: qris.active, midtransReady: { production: midtransConfigured('production'), sandbox: midtransConfigured('sandbox') }, bankCount: bankAccounts.length }} telegram={{ configured: telegramConfigured(), chat: telegramChat }} />
 }

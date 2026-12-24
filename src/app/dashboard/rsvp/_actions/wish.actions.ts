@@ -6,16 +6,18 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { requireSuperAdmin } from '@/lib/session'
+import { logWeddingActivity } from '@/lib/activity'
 
 type Result = { success: boolean; error?: string }
 
 async function clearMessage(id: string, weddingWhere: Record<string, unknown>): Promise<Result> {
   const rsvp = await prisma.rSVP.findFirst({
     where: { id, wedding: weddingWhere },
-    select: { id: true, wedding: { select: { id: true, slug: true } } },
+    select: { id: true, guest: { select: { guestName: true } }, wedding: { select: { id: true, slug: true } } },
   })
   if (!rsvp) return { success: false, error: 'Ucapan tidak ditemukan.' }
   await prisma.rSVP.update({ where: { id }, data: { message: '' } })
+  await logWeddingActivity('wish.deleted', rsvp.wedding.id, rsvp.guest?.guestName)
   revalidatePath(`/invitation/${rsvp.wedding.slug}`)
   return { success: true }
 }

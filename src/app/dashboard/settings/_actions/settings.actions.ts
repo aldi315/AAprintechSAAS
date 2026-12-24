@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache'
 import { isLogoUrl, isReservedSlug, STORE_LAYOUTS, type StoreLayout } from '@/lib/reseller-store'
 import { sniffImage, PHOTO_MIMES } from '@/lib/image-sniff'
 import { saveFile } from '@/infrastructure/storage/files'
+import { logActivity } from '@/lib/activity'
 
 const MAX_LOGO_SIZE = 2 * 1024 * 1024 // 2MB
 
@@ -34,6 +35,7 @@ const UpdateSettingsSchema = z.object({
     .string()
     .refine((v): v is StoreLayout => STORE_LAYOUTS.some((l) => l.key === v), 'Desain tidak valid')
     .default('klasik'),
+  showPrices: z.boolean().default(true),
 })
 
 interface ActionResult { success: boolean; error?: string }
@@ -48,12 +50,13 @@ export async function updateResellerSettingsAction(formData: FormData): Promise<
     logoUrl: formData.get('logoUrl') ?? '',
     primaryColor: formData.get('primaryColor') ?? '#B8860B',
     layout: formData.get('layout') ?? 'klasik',
+    showPrices: formData.get('showPrices') !== 'false',
   })
 
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? 'Input tidak valid.' }
   }
-  const { businessName, slug, tagline, logoUrl, primaryColor, layout } = parsed.data
+  const { businessName, slug, tagline, logoUrl, primaryColor, layout, showPrices } = parsed.data
 
   const tenant = await prisma.reseller.findFirst({
     where: { id: ctx.resellerId },
@@ -77,7 +80,7 @@ export async function updateResellerSettingsAction(formData: FormData): Promise<
       data: {
         businessName,
         slug,
-        settings: { ...settings, store: { tagline, logoUrl, primaryColor, layout } },
+        settings: { ...settings, store: { tagline, logoUrl, primaryColor, layout, showPrices } },
       },
     })
   } catch (error) {
@@ -88,6 +91,7 @@ export async function updateResellerSettingsAction(formData: FormData): Promise<
     throw error
   }
 
+  await logActivity('store.updated', slug !== tenant.slug ? `${businessName} · alamat ${tenant.slug} menjadi ${slug}` : businessName)
   revalidatePath('/dashboard/settings')
   revalidatePath('/dashboard')
   revalidatePath(`/${tenant.slug}`)

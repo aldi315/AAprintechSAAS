@@ -1,7 +1,7 @@
 'use client'
 import {
   LayoutDashboard, Heart, Users, ClipboardCheck, Contact,
-  Image as ImageIcon, Palette, ScanLine, Settings,
+  Image as ImageIcon, Palette, ScanLine, Settings, Wallet,
 } from 'lucide-react'
 import { BackofficeSidebar, type NavGroup } from '@/presentation/backoffice/BackofficeSidebar'
 import type { WhatsappContact } from '@/lib/contacts.shared'
@@ -35,6 +35,7 @@ function menuFor(role?: string): NavGroup[] {
           {
             label: 'Akun',
             items: [
+              ...(role === 'RESELLER' ? [{ href: '/dashboard/saldo', label: 'Saldo Komisi', icon: Wallet }] : []),
               { href: '/dashboard/settings', label: 'Pengaturan', icon: Settings },
             ],
           },

@@ -10,6 +10,7 @@ const columns = [
       { href: '/#fitur', label: 'Fitur' },
       { href: '/#template', label: 'Template' },
       { href: '/#harga', label: 'Harga' },
+      { href: '/form', label: 'Form Pemesanan Manual' },
     ],
   },
   {

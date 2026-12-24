@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { TIMEZONES, fromLocalParts } from '@/lib/event-time'
+import { logWeddingActivity } from '@/lib/activity'
 
 const EventInput = z.object({
   name: z.string().trim().min(2, 'Nama acara wajib diisi').max(80),
@@ -77,6 +78,7 @@ export async function saveEventsAction(input: z.input<typeof SaveEventsInput>): 
     prisma.wedding.update({ where: { id: weddingId }, data: { timezone } }),
   ])
 
+  await logWeddingActivity('wedding.events', weddingId)
   revalidatePath(`/dashboard/weddings/${weddingId}`)
   revalidatePath('/dashboard/weddings')
   return { success: true }

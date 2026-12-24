@@ -5,6 +5,7 @@ import { authOptions } from '@/infrastructure/auth/authOptions'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { logActivity } from '@/lib/activity'
 
 async function requireSuperAdmin() {
   const session = await getServerSession(authOptions)
@@ -31,6 +32,7 @@ export async function updateAdminResellerSettings(formData: FormData) {
       where: { id: session.user.resellerId },
       data: { businessName: businessName.trim() }
     })
+    await logActivity('settings.updated', `Nama bisnis ${businessName.trim()}`)
 
     revalidatePath('/admin/settings')
     return { success: true }

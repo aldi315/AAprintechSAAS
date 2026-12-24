@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireSuperAdmin } from '@/lib/session'
 import { getTelegramChat, recentTelegramChats, saveTelegramChat, sendTelegram, type TelegramChat } from '@/lib/telegram'
+import { logActivity } from '@/lib/activity'
 
 type Result = { success: true } | { success: false; error: string }
 
@@ -33,6 +34,7 @@ export async function connectTelegramAction(input: TelegramChat): Promise<Result
   try {
     await sendTelegram(parsed.data.id, '✅ Notifikasi AA Printech aktif. Pesanan dan pembayaran baru akan dikabarkan di sini.')
     await saveTelegramChat(parsed.data)
+    await logActivity('settings.updated', 'Notifikasi Telegram disambungkan')
   } catch (err) {
     return fail(err)
   }
@@ -56,6 +58,7 @@ export async function disconnectTelegramAction(): Promise<Result> {
   await requireSuperAdmin()
   try {
     await saveTelegramChat(null)
+    await logActivity('settings.updated', 'Notifikasi Telegram diputus')
   } catch (err) {
     return fail(err)
   }

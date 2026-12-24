@@ -174,7 +174,7 @@ export function TemplateModal({ isOpen, onClose, onSave, initialData, categories
                 />
               </div>
               <p className="col-span-2 text-xs text-muted-foreground">
-                Harga publik dibayar pelanggan AA Printech per undangan. Harga reseller dibayar reseller per undangan. Isi 0 untuk gratis.
+                Harga publik dibayar pelanggan AA Printech per undangan. Harga reseller adalah bagian AA Printech dari undangan pelanggan reseller dan batas terendah harga jualnya; selisihnya menjadi komisi reseller. Isi 0 untuk gratis.
               </p>
             </div>
 

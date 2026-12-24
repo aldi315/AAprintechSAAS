@@ -1,21 +1,23 @@
 'use client'
 import {
   LayoutDashboard, Building2, Palette, Image as ImageIcon,
-  CreditCard, Activity, Settings, Heart, Users, Tags,
+  ClipboardList, CreditCard, Activity, Settings, Heart, Users, Tags, Wallet,
 } from 'lucide-react'
 import { BackofficeSidebar, SidebarStatusCard, type NavGroup } from '@/presentation/backoffice/BackofficeSidebar'
 
-const menuGroups: NavGroup[] = [
+const menuGroups = (newOrders: number, newPayouts: number): NavGroup[] => [
   {
     label: 'Kelola',
     items: [
       { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/admin/resellers', label: 'Reseller', icon: Building2 },
+      { href: '/admin/orders', label: 'Pesanan', icon: ClipboardList, count: newOrders },
       { href: '/admin/invitations', label: 'Undangan', icon: Heart },
       { href: '/admin/templates', label: 'Template', icon: Palette },
       { href: '/admin/templates/categories', label: 'Kategori Template', icon: Tags },
       { href: '/admin/media', label: 'Media', icon: ImageIcon },
       { href: '/admin/revenue', label: 'Pendapatan', icon: CreditCard },
+      { href: '/admin/payouts', label: 'Pencairan Reseller', icon: Wallet, count: newPayouts },
       { href: '/admin/activity', label: 'Log Aktivitas', icon: Activity },
     ],
   },
@@ -35,11 +37,11 @@ export interface PaymentSummary {
   proofCount?: number
 }
 
-export function AdminSidebar({ payments }: { payments: PaymentSummary }) {
+export function AdminSidebar({ payments, newOrders, newPayouts }: { payments: PaymentSummary; newOrders: number; newPayouts: number }) {
   const totalPaidInvitations = payments.paidCount + payments.unpaidCount
   return (
     <BackofficeSidebar
-      groups={menuGroups}
+      groups={menuGroups(newOrders, newPayouts)}
       rootHref="/admin"
       badge="ADMIN"
       footerNote="Kelola undangan digital, reseller, dan pelanggan dalam satu tempat."

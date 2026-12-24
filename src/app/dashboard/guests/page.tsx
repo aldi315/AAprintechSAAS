@@ -2,8 +2,7 @@ import Link from 'next/link'
 import { Plus, Users } from 'lucide-react'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getGuestCounts, getGuestsByReseller, getGuestWedding } from '@/application/queries/guest.queries'
-import { getWeddingsByReseller } from '@/application/queries/wedding.queries'
-import { joinNames } from '@/lib/event-kinds'
+import { getWeddingOptions } from '@/application/queries/wedding.queries'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/presentation/dashboard/components/ui/EmptyState'
 import { Button } from '@/components/ui/button'
@@ -25,7 +24,7 @@ export default async function GuestsPage({ searchParams }: PageProps) {
   const search = sp.search ?? ''
   const unsent = sp.kirim === 'belum'
 
-  const { items: weddings } = await getWeddingsByReseller(scope, 1, 100)
+  const weddings = await getWeddingOptions(scope)
   // Pelanggan umumnya hanya punya satu undangan, jadi tidak perlu memilih
   const weddingId = sp.weddingId || (weddings.length === 1 ? weddings[0].id : undefined)
   const [{ items, total, totalPages }, counts, wedding] = await Promise.all([
@@ -63,7 +62,7 @@ export default async function GuestsPage({ searchParams }: PageProps) {
       )}
 
       {weddings.length > 1 && (
-        <WeddingFilter value={weddingId ?? ''} weddings={weddings.map((w) => ({ id: w.id, label: `${joinNames(w.groomName, w.brideName)} (/${w.slug})` }))} />
+        <WeddingFilter value={weddingId ?? ''} weddings={weddings} />
       )}
 
       {wedding ? (

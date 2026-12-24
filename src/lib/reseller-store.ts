@@ -1,12 +1,12 @@
 /**
  * Homepage Katalog reseller: domain.com/<slug-reseller>
- * Hanya menampilkan katalog template (harga publik AA Printech) dengan gaya reseller.
+ * Hanya menampilkan katalog template (harga jual reseller) dengan gaya reseller.
  * Pengaturan tampilan disimpan di Reseller.settings.store.
  */
 
 /** Path tingkat atas milik aplikasi — tidak boleh dipakai sebagai slug reseller */
 export const RESERVED_SLUGS = new Set([
-  'admin', 'api', 'billing', 'buku-tamu', 'dashboard', 'invitation', 'login', 'logout', 'lupa-password',
+  'admin', 'api', 'billing', 'buku-tamu', 'dashboard', 'form', 'invitation', 'login', 'logout', 'lupa-password',
   'onboarding', 'pemeliharaan', 'preview', 'register', 'reseller', 'unauthorized', 'katalog', 'toko', 'undangan',
   'about', 'tentang', 'harga', 'pricing', 'kontak', 'contact', 'help', 'bantuan', 'privacy', 'kebijakan-privasi',
   'terms', 'syarat', 'syarat-ketentuan', 'static', 'public', 'assets', 'images', 'favicon.ico', 'robots.txt', 'sitemap.xml',
@@ -29,6 +29,8 @@ export interface StoreSettings {
   logoUrl: string
   primaryColor: string
   layout: StoreLayout
+  /** false = harga tidak ditampilkan di katalog */
+  showPrices: boolean
 }
 
 /** Logo: link http(s) hasil unggahan (S3) atau file unggahan lokal (/uploads/...) */
@@ -46,8 +48,13 @@ export function storeSettingsOf(settings: unknown): StoreSettings {
     logoUrl: typeof s?.logoUrl === 'string' && isLogoUrl(s.logoUrl) ? s.logoUrl : '',
     primaryColor: color,
     layout: isStoreLayout(s?.layout) ? s.layout : 'klasik',
+    showPrices: s?.showPrices !== false,
   }
 }
+
+/** Harga yang disembunyikan tidak ikut dikirim ke browser */
+export const withPrices = <T extends { price: number }>(templates: T[], show: boolean): (Omit<T, 'price'> & { price: number | null })[] =>
+  templates.map((t) => ({ ...t, price: show ? t.price : null }))
 
 /** Alamat toko untuk ditampilkan, mis. saas.aaprintech.com/toko-bunga */
 export function storeAddress(slug: string): string {

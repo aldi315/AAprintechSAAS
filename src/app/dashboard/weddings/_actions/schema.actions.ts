@@ -6,10 +6,12 @@
  */
 import { z } from 'zod'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
-import { priceForTemplate } from '@/application/queries/wedding.queries'
+import { invoiceFor } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
+import { settleCommission } from '@/lib/commission'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 import { revalidatePath } from 'next/cache'
+import { logWeddingActivity } from '@/lib/activity'
 
 const SectionItemSchema = z.object({
   id: z.string(),
@@ -80,6 +82,7 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
     },
   })
 
+  await logWeddingActivity('wedding.design', weddingId)
   revalidatePath(`/dashboard/weddings/${weddingId}/editor`)
   revalidatePath(`/${weddingId}`) // revalidate public page
   return { success: true }
@@ -90,17 +93,17 @@ export async function switchTemplateAction(weddingId: string, templateId: string
 
   const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, ...weddingScope(ctx) },
-    select: { id: true, paidAt: true, price: true, status: true },
+    select: { id: true, customerId: true, paidAt: true, price: true, commission: true, status: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
   const template = await prisma.template.findFirst({
     where: { id: templateId },
-    select: { id: true },
+    select: { id: true, name: true },
   })
   if (!template) return { success: false, error: 'Template tidak ditemukan.' }
 
-  const newPrice = await priceForTemplate(ctx.resellerId, templateId, ctx)
+  const { price: newPrice, commission: newCommission } = await invoiceFor(ctx.resellerId, templateId, wedding.customerId)
   if (newPrice > wedding.price) {
     const rupiah = (n: number) => `Rp ${n.toLocaleString('id-ID')}`
     // Sudah lunas: yang dibayar hanya harga template lama
@@ -125,17 +128,25 @@ export async function switchTemplateAction(weddingId: string, templateId: string
   }
 
   // Syarat paidAt & status: batal bila pembayaran atau penerbitan terjadi bersamaan
-  const { count } = await prisma.wedding.updateMany({
-    where: { id: weddingId, paidAt: wedding.paidAt, status: wedding.status },
-    // Ganti template = desain ikut template baru; harga ikut template baru selama belum lunas
-    data: {
-      templateId,
-      customConfig: {},
-      ...(wedding.paidAt ? {} : { price: newPrice }),
-    },
+  const count = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.wedding.updateMany({
+      where: { id: weddingId, paidAt: wedding.paidAt, status: wedding.status },
+      // Ganti template = desain ikut template baru; harga ikut template baru selama belum lunas
+      data: {
+        templateId,
+        customConfig: {},
+        // Sudah lunas: harga reseller template baru yang lebih tinggi mengurangi komisinya, bukan bagian AA Printech
+        ...(wedding.paidAt
+          ? { commission: Math.min(wedding.commission, wedding.price - (newPrice - newCommission)) }
+          : { price: newPrice, commission: newCommission }),
+      },
+    })
+    if (count && wedding.paidAt) await settleCommission(tx, weddingId)
+    return count
   })
   if (!count) return { success: false, error: 'Status undangan baru saja berubah. Muat ulang halaman, lalu coba lagi.' }
 
+  await logWeddingActivity('wedding.template', weddingId, `Template ${template.name}`)
   revalidatePath('/dashboard/weddings')
   revalidatePath(`/dashboard/weddings/${weddingId}`)
   return { success: true }

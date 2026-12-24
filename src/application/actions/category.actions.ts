@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/session'
+import { logActivity } from '@/lib/activity'
 
 /** "Tema Adat" → "tema-adat" */
 function toSlug(name: string) {
@@ -34,6 +35,7 @@ export async function createCategory(name: string, slug?: string) {
     const category = await prisma.templateCategory.create({
       data: categoryData(name, slug),
     })
+    await logActivity('settings.updated', `Kategori template ${category.name} dibuat`)
     revalidatePath('/admin/templates')
     revalidatePath('/admin/templates/categories')
     return { success: true, data: category }
@@ -50,6 +52,7 @@ export async function updateCategory(id: string, name: string, slug?: string) {
       where: { id },
       data: categoryData(name, slug),
     })
+    await logActivity('settings.updated', `Kategori template ${category.name} diubah`)
     revalidatePath('/admin/templates')
     revalidatePath('/admin/templates/categories')
     return { success: true, data: category }
@@ -62,9 +65,10 @@ export async function updateCategory(id: string, name: string, slug?: string) {
 export async function deleteCategory(id: string) {
   await requireSuperAdmin()
   try {
-    await prisma.templateCategory.delete({
+    const category = await prisma.templateCategory.delete({
       where: { id }
     })
+    await logActivity('settings.updated', `Kategori template ${category.name} dihapus`)
     revalidatePath('/admin/templates')
     revalidatePath('/admin/templates/categories')
     return { success: true }

@@ -10,9 +10,11 @@ interface AdminLayoutProps {
   userName?: string
   userEmail?: string
   payments: PaymentSummary
+  newOrders: number
+  newPayouts: number
 }
 
-export function AdminLayout({ children, userName, userEmail, payments }: AdminLayoutProps) {
+export function AdminLayout({ children, userName, userEmail, payments, newOrders, newPayouts }: AdminLayoutProps) {
   const pathname = usePathname()
 
   // Editor template memakai layar penuh tanpa sidebar
@@ -22,7 +24,7 @@ export function AdminLayout({ children, userName, userEmail, payments }: AdminLa
 
   return (
     <SidebarProvider>
-      <AdminSidebar payments={payments} />
+      <AdminSidebar payments={payments} newOrders={newOrders} newPayouts={newPayouts} />
       <SidebarInset className="min-w-0 bg-background">
         <BackofficeTopbar
           userName={userName ?? 'Administrator'}
