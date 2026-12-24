@@ -19,6 +19,7 @@ vi.mock('@/lib/reseller-guard', () => ({
 import { saveBankAccountsAction } from '@/app/admin/settings/_actions/bank.actions'
 import { switchTemplateAction } from '@/app/dashboard/weddings/_actions/schema.actions'
 import { submitRsvpAction } from '@/app/invitation/[slug]/_actions/submit-rsvp.action'
+import { getRsvpsByReseller } from '@/application/queries/guest.queries'
 import { deleteUser } from '@/application/actions/user.actions'
 import { reviewTransferAction } from '@/application/actions/transfer-review.actions'
 import { POST as midtransWebhook } from '@/app/api/payments/midtrans/route'
@@ -245,5 +246,16 @@ describe('batas kiriman RSVP', () => {
   it('menolak nama yang hanya spasi', async () => {
     await setWedding({ status: 'PUBLISHED' })
     expect((await submitRsvpAction({ weddingId, guestName: '   ', attendance: 'ATTENDING', totalGuest: 1 })).success).toBe(false)
+  })
+
+  it('setiap pilihan kehadiran tersimpan dan bisa disaring', async () => {
+    await setWedding({ status: 'PUBLISHED' })
+    state.ip = '3.3.3.3'
+    for (const attendance of ['ATTENDING', 'NOT_ATTENDING', 'MAYBE'] as const) {
+      expect(await submitRsvpAction({ weddingId, guestName: attendance, attendance, totalGuest: 1 })).toEqual({ success: true })
+      const { items, stats } = await getRsvpsByReseller({ id: weddingId } as any, attendance)
+      expect(items.map((r) => r.guestName)).toEqual([attendance])
+      if (attendance === 'MAYBE') expect(stats).toMatchObject({ total: 3, attending: 1, notAttending: 1, maybe: 1 })
+    }
   })
 })

@@ -15,21 +15,22 @@ interface PageProps {
   searchParams: Promise<{ page?: string; filter?: string; search?: string }>
 }
 
+const FILTERS = [
+  { key: 'ALL', label: 'Semua' },
+  { key: 'ATTENDING', label: 'Hadir' },
+  { key: 'NOT_ATTENDING', label: 'Tidak Hadir' },
+  { key: 'MAYBE', label: 'Mungkin' },
+] as const
+
 export default async function RsvpPage({ searchParams }: PageProps) {
   const ctx = await requireReseller()
   const sp = await searchParams
-  const page = Number(sp.page) || 1
-  const filter = (sp.filter ?? 'ALL') as 'ALL' | 'ATTENDING' | 'NOT_ATTENDING' | 'MAYBE'
+  const page = Math.max(1, Math.trunc(Number(sp.page)) || 1)
+  // Nilai asing di alamat dianggap "Semua", bukan diteruskan ke database
+  const filter = FILTERS.find((f) => f.key === sp.filter)?.key ?? 'ALL'
   const search = sp.search ?? ''
 
   const { items, total, totalPages, stats } = await getRsvpsByReseller(weddingScope(ctx), filter, page, 20, search)
-
-  const filters = [
-    { key: 'ALL', label: 'Semua' },
-    { key: 'ATTENDING', label: 'Hadir' },
-    { key: 'NOT_ATTENDING', label: 'Tidak Hadir' },
-    { key: 'MAYBE', label: 'Mungkin' },
-  ]
 
   return (
     <div className="space-y-6">
@@ -48,7 +49,7 @@ export default async function RsvpPage({ searchParams }: PageProps) {
 
       {/* Filter tabs */}
       <div className="flex gap-1 bg-muted rounded-lg p-1 w-fit">
-        {filters.map((f) => (
+        {FILTERS.map((f) => (
           <Link
             key={f.key}
             href={`/dashboard/rsvp?filter=${f.key}`}
@@ -64,7 +65,7 @@ export default async function RsvpPage({ searchParams }: PageProps) {
       {items.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
-            <EmptyState icon={ClipboardCheck} title="Belum ada RSVP" description="Tamu belum mengisi konfirmasi kehadiran." />
+            <EmptyState icon={ClipboardCheck} title={filter === 'ALL' ? 'Belum ada RSVP' : 'Tidak ada RSVP di filter ini'} description={filter === 'ALL' ? 'Tamu belum mengisi konfirmasi kehadiran.' : 'Pilih Semua untuk melihat jawaban lainnya.'} />
           </CardContent>
         </Card>
       ) : (

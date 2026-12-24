@@ -40,6 +40,7 @@ enum AttendanceStatus {
   UNKNOWN
   ATTENDING
   NOT_ATTENDING
+  MAYBE
 }
 
 enum WeddingStatus {
