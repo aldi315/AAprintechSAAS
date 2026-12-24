@@ -82,7 +82,7 @@ export function PaymentPanel({ weddingId, amount, paid, free, paidAt, payer, ena
     return (
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
         <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="w-5 h-5" /> Lunas {rupiah(amount)}</p>
-        {paidAt && <p className="mt-1 text-xs opacity-80">Dibayar {new Date(paidAt).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}</p>}
+        {paidAt && <p className="mt-1 text-xs opacity-80">Dibayar {new Date(paidAt).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Jakarta' })}</p>}
       </div>
     )
   }

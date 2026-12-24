@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingById } from '@/application/queries/wedding.queries'
-import { getFeaturePrices } from '@/lib/features'
+import { featureTerms } from '@/lib/features'
 import { joinNames } from '@/lib/event-kinds'
-import { FEATURE_KEYS, hasFeature } from '@/lib/features.shared'
+import { FEATURE_KEYS, featureShares, hasFeature } from '@/lib/features.shared'
 import { WizardSteps } from '../../_components/WizardSteps'
 import { FeatureSwitcher } from './FeatureSwitcher'
 
@@ -12,12 +12,13 @@ export const metadata = { title: 'Fitur Undangan | AA Printech' }
 export default async function WeddingFeaturesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const ctx = await requireReseller()
-  const [wedding, current] = await Promise.all([getWeddingById(weddingScope(ctx), id), getFeaturePrices()])
+  const wedding = await getWeddingById(weddingScope(ctx), id)
   if (!wedding) notFound()
+  const terms = await featureTerms(ctx.resellerId, wedding.hasCustomer)
 
   const chosen = FEATURE_KEYS.filter((key) => wedding.features.some((f) => f.feature === key))
   // Yang sudah dipilih memakai harga saat dipilih
-  const prices = { ...current }
+  const prices = { ...terms.prices }
   for (const key of chosen) prices[key] = wedding.features.find((f) => f.feature === key)!.price
 
   return (
@@ -30,6 +31,7 @@ export default async function WeddingFeaturesPage({ params }: { params: Promise<
       <FeatureSwitcher
         weddingId={wedding.id}
         prices={prices}
+        commissions={ctx.role === 'RESELLER' ? { ...featureShares(terms), ...wedding.featureCommissions } : undefined}
         saved={chosen}
         active={FEATURE_KEYS.filter((key) => hasFeature(wedding.features, key))}
         template={{ name: wedding.template.name, price: wedding.price, paid: Boolean(wedding.paidAt) }}

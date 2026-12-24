@@ -21,7 +21,7 @@ function timeAgo(iso: string): string {
   if (hour < 24) return `${hour} jam lalu`
   const day = Math.floor(hour / 24)
   if (day < 30) return `${day} hari lalu`
-  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })
 }
 
 export function WishesList({

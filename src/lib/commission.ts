@@ -1,36 +1,44 @@
 /**
  * SERVER LIB — Saldo komisi reseller.
  * Pelanggan reseller membayar harga jual ke AA Printech. Selisihnya dengan harga reseller (Wedding.commission)
+ * ditambah bagiannya dari fitur tambahan (WeddingFeature.resellerPercent)
  * dicatat di ResellerCommission saat undangan lunas, terpisah dari undangannya supaya saldo tetap utuh
  * bila undangan dihapus. Saldo = komisi yang berlaku - pencairan yang diproses atau sudah ditransfer.
  */
 import { joinNames } from '@/lib/event-kinds'
+import { commissionOf } from '@/lib/features.shared'
 import { prisma } from '@/lib/prisma'
 
 export const MIN_PAYOUT = 10_000
 
-type Db = Pick<typeof prisma, 'wedding' | 'resellerCommission' | 'resellerPayout'>
+type Db = Pick<typeof prisma, 'wedding' | 'resellerCommission' | 'resellerPayout' | '$queryRaw'>
 
 /**
- * Samakan catatan komisi dengan status lunas undangan. Panggil setiap paidAt atau commission berubah; aman diulang.
+ * Samakan catatan komisi dengan status lunas undangan dan fiturnya. Panggil setiap paidAt atau commission berubah; aman diulang.
  * Undangan yang sudah dihapus tidak mengubah apa pun, kecuali uangnya dikembalikan (refunded).
  */
 export async function settleCommission(db: Db, weddingId: string, refunded = false): Promise<void> {
+  // Undangan dan fiturnya bisa dilunasi bersamaan lewat dua pembayaran: yang kedua menunggu, lalu menghitung keduanya
+  await db.$queryRaw`SELECT "id" FROM "Wedding" WHERE "id" = ${weddingId} FOR UPDATE`
   const w = await db.wedding.findUnique({
     where: { id: weddingId },
-    select: { resellerId: true, paidAt: true, commission: true, groomName: true, brideName: true },
+    select: {
+      resellerId: true, paidAt: true, commission: true, groomName: true, brideName: true,
+      features: { select: { feature: true, price: true, paidAt: true, resellerPercent: true } },
+    },
   })
   if (!w && !refunded) return
-  if (!w?.paidAt || w.commission <= 0) {
+  const amount = w ? commissionOf(w).settled : 0
+  if (!w || amount <= 0) {
     await db.resellerCommission.updateMany({ where: { weddingId, voidedAt: null }, data: { voidedAt: new Date() } })
     return
   }
   // skipDuplicates: notifikasi Midtrans bisa datang bersamaan. Penerimanya tetap reseller saat pertama lunas.
   await db.resellerCommission.createMany({
-    data: [{ weddingId, resellerId: w.resellerId, amount: w.commission, title: joinNames(w.groomName, w.brideName) }],
+    data: [{ weddingId, resellerId: w.resellerId, amount, title: joinNames(w.groomName, w.brideName) }],
     skipDuplicates: true,
   })
-  await db.resellerCommission.updateMany({ where: { weddingId }, data: { amount: w.commission, voidedAt: null } })
+  await db.resellerCommission.updateMany({ where: { weddingId }, data: { amount, voidedAt: null } })
 }
 
 export interface Balance {

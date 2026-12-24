@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: 'AAP Wedding | Undangan Pernikahan Digital Premium',
-  description: 'Buat undangan pernikahan digital elegan dengan mudah. Lengkap dengan RSVP, galeri foto, peta lokasi, dan buku tamu QR.',
+  description: 'Buat undangan pernikahan digital elegan dengan mudah. Lengkap dengan RSVP, galeri foto, dan peta lokasi. Bisa ditambah buku tamu QR.',
 }
 
 export default function Home() {

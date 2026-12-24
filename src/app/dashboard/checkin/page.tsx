@@ -6,7 +6,7 @@ import { getCheckInToken, getCheckInTotals, listCheckInGuests } from '@/applicat
 import { arrivalTime } from '@/lib/check-in'
 import { joinNames } from '@/lib/event-kinds'
 import { siteUrl } from '@/lib/site-url'
-import { getFeaturePrices } from '@/lib/features'
+import { featureTerms } from '@/lib/features'
 import { formatPrice } from '@/lib/features.shared'
 import { prisma } from '@/lib/prisma'
 import { Card, CardContent } from '@/components/ui/card'
@@ -40,7 +40,7 @@ export default async function CheckInAdminPage({ searchParams }: PageProps) {
   const weddings = await getWeddingOptions(scope)
   const weddingId = sp.weddingId || (weddings.length === 1 ? weddings[0].id : '')
   const wedding = weddingId
-    ? await prisma.wedding.findFirst({ where: { id: weddingId, ...scope }, select: { id: true, status: true, groomName: true, brideName: true, timezone: true, features: { where: { feature: 'qr' }, select: { feature: true, price: true, paidAt: true } } } })
+    ? await prisma.wedding.findFirst({ where: { id: weddingId, ...scope }, select: { id: true, resellerId: true, customerId: true, status: true, groomName: true, brideName: true, timezone: true, features: { where: { feature: 'qr' }, select: { feature: true, price: true, paidAt: true } } } })
     : null
 
   const header = (
@@ -64,8 +64,8 @@ export default async function CheckInAdminPage({ searchParams }: PageProps) {
   }
 
   const qr = wedding.features[0]
-  const [prices, token, totals, { items, total, totalPages }] = await Promise.all([
-    getFeaturePrices(),
+  const [{ prices }, token, totals, { items, total, totalPages }] = await Promise.all([
+    featureTerms(wedding.resellerId, Boolean(wedding.customerId)),
     getCheckInToken(wedding.id),
     getCheckInTotals(wedding.id),
     listCheckInGuests(wedding.id, { search, arrived: tab.arrived, page }),

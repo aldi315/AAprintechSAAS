@@ -11,7 +11,7 @@ import { SelfieFilterCard } from './SelfieFilterCard'
 import { invitationFrameText } from '@/lib/invitation-frame'
 import { findFilter } from '@/lib/story-filters'
 import { FEATURES, billOf, formatPrice, hasFeature } from '@/lib/features.shared'
-import { getFeaturePrices } from '@/lib/features'
+import { featureTerms } from '@/lib/features'
 import { namesLocked, restricted, slugLocked } from '@/lib/invitation-lock'
 
 interface PageProps {
@@ -21,9 +21,9 @@ interface PageProps {
 export default async function EditWeddingPage({ params }: PageProps) {
   const { id } = await params
   const ctx = await requireReseller()
-  const [wedding, prices] = await Promise.all([getWeddingById(weddingScope(ctx), id), getFeaturePrices()])
-
+  const wedding = await getWeddingById(weddingScope(ctx), id)
   if (!wedding) notFound()
+  const { prices } = await featureTerms(ctx.resellerId, wedding.hasCustomer)
   const locked = restricted(ctx.role)
   const chosen = wedding.features.map((f) => f.feature)
 

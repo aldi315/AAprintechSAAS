@@ -78,10 +78,10 @@ describe('komisi', () => {
     expect(await read()).toMatchObject({ price: 75_000, commission: 22_500 })
     const scope = { resellerId: a, customerId }
     for (const w of [await getWeddingById(scope, id), (await getWeddingsByReseller(scope)).items.find((x) => x.id === id)]) {
-      expect(w).toMatchObject({ price: 75_000, commission: 0 })
+      expect(w).toMatchObject({ price: 75_000, commission: { total: 0, settled: 0 } })
       expect(JSON.stringify(w)).not.toMatch(/22500|52500/)
     }
-    expect((await getWeddingById({ resellerId: a }, id))?.commission).toBe(22_500)
+    expect((await getWeddingById({ resellerId: a }, id))?.commission).toEqual({ total: 22_500, settled: 0 })
     expect(await invoiceFor(a, cheap, null)).toEqual({ price: 52_500, commission: 0 })
   })
 

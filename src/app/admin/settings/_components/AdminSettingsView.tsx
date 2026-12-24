@@ -44,12 +44,13 @@ interface AdminSettingsViewProps {
   maintenanceMode: boolean
   contacts: WhatsappContact[]
   featurePrices: FeaturePrices
+  resellerPercent: number
   qris: QrisSetting
   paymentMethods: PaymentMethodsState
   telegram: { configured: boolean; chat: TelegramChat | null }
 }
 
-export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode, contacts, featurePrices, qris, paymentMethods, telegram }: AdminSettingsViewProps) {
+export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccounts, maintenanceMode, contacts, featurePrices, resellerPercent, qris, paymentMethods, telegram }: AdminSettingsViewProps) {
   const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
@@ -125,7 +126,7 @@ export function AdminSettingsView({ adminReseller, adminUser, theme, bankAccount
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <FeaturePriceSettings initial={featurePrices} />
+          <FeaturePriceSettings initial={featurePrices} initialPercent={resellerPercent} />
 
           <DashboardThemeSettings current={theme} />
 

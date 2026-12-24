@@ -28,8 +28,10 @@ const PREVIEW: Record<FeatureKey, React.ReactNode> = {
   ),
 }
 
-export function FeaturePicker({ prices, value, active = [], onChange }: {
+export function FeaturePicker({ prices, commissions, value, active = [], onChange }: {
   prices: FeaturePrices
+  /** Bagian reseller per fitur; hanya dikirim ke reseller */
+  commissions?: FeaturePrices
   value: FeatureKey[]
   /** Sudah lunas: tidak bisa dilepas */
   active?: FeatureKey[]
@@ -67,6 +69,7 @@ export function FeaturePicker({ prices, value, active = [], onChange }: {
               </span>
               <span className="text-sm leading-relaxed text-muted-foreground">{f.description}</span>
               <span className="mt-auto pt-1 font-semibold text-foreground">{owned ? 'Sudah aktif' : formatPrice(prices[f.key])}</span>
+              {commissions && commissions[f.key] > 0 && <span className="-mt-2 text-sm text-muted-foreground">Komisi Anda <span className="font-medium text-foreground">{formatPrice(commissions[f.key])}</span></span>}
             </label>
           )
         })}

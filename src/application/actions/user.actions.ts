@@ -142,6 +142,8 @@ async function changeRole(
       for (const { id } of weddings) {
         // Belum lunas: ia kini reseller sendiri, jadi komisi reseller lamanya dilepas dari harganya
         await tx.$executeRaw`UPDATE "Wedding" SET "price" = "price" - "commission", "commission" = 0 WHERE "id" = ${id} AND "paidAt" IS NULL`
+        await tx.$executeRaw`UPDATE "WeddingFeature" SET "price" = "price" - "price" * "resellerPercent" / 100, "resellerPercent" = 0,
+          "paidAt" = CASE WHEN "resellerPercent" = 100 THEN CURRENT_TIMESTAMP END WHERE "weddingId" = ${id} AND "paidAt" IS NULL`
         await tx.payment.updateMany({ where: { payload: { path: ['weddingId'], equals: id } }, data: { resellerId } })
       }
       await tx.wedding.updateMany({ where: { customerId: user.id }, data: { resellerId, customerId: null } })

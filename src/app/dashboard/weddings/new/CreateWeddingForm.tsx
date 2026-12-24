@@ -22,13 +22,15 @@ import { FEATURES, formatPrice, type FeatureKey, type FeaturePrices } from '@/li
 interface Props {
   templates: (TemplateOption & { price: number })[]
   featurePrices: FeaturePrices
+  /** Hanya untuk reseller */
+  featureCommissions?: FeaturePrices
   /** Diisi untuk reseller: undangan wajib dibuat untuk salah satu pelanggannya */
   customers?: { id: string; name: string; email: string }[]
   /** Template yang sudah dipilih dari halaman Template (?template=<id>) */
   initialTemplateId?: string
 }
 
-export function CreateWeddingForm({ templates, featurePrices, customers, initialTemplateId }: Props) {
+export function CreateWeddingForm({ templates, featurePrices, featureCommissions, customers, initialTemplateId }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState('')
@@ -213,7 +215,7 @@ export function CreateWeddingForm({ templates, featurePrices, customers, initial
 
       {step > 1 && (
         <div className="grid items-start gap-6 pb-20 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
-          {step === 3 && <FeaturePicker prices={featurePrices} value={features} onChange={setFeatures} />}
+          {step === 3 && <FeaturePicker prices={featurePrices} commissions={featureCommissions} value={features} onChange={setFeatures} />}
           {step === 2 && <Card className="space-y-3">
             {kindTemplates.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-slate-600">

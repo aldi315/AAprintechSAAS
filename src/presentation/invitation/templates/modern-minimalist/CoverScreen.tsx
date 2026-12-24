@@ -6,7 +6,7 @@ import type { SectionComponentProps } from '@/presentation/invitation/registry/s
 export function CoverScreen({ data, props }: SectionComponentProps) {
   const title = (props.title as string) || `${data.brideName}\n&\n${data.groomName}`
   const subtitle = (props.subtitle as string) || 'We Are Getting Married'
-  const dateStr = (props.date as string) || new Date().toLocaleDateString()
+  const dateStr = (props.date as string) || (data.events[0] ? new Date(data.events[0].startTime).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: data.timezone }) : '')
   const imageUrl = (props.imageUrl as string) || data.coverImage
   const themeColor = (props.themeColor as string) || '#000000'
   const bgColor = (props.bgColor as string) || '#ffffff'

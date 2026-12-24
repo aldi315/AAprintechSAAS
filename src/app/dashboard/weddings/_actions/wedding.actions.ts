@@ -16,7 +16,7 @@ import { logActivity, logWeddingActivity, weddingNames } from '@/lib/activity'
 import { NAMES_LOCKED, SLUG_LOCKED, namesLocked, restricted, slugLocked } from '@/lib/invitation-lock'
 import { TIMEZONES } from '@/lib/event-time'
 import { findFilter } from '@/lib/story-filters'
-import { getFeaturePrices, newFeature } from '@/lib/features'
+import { featureTerms, newFeature } from '@/lib/features'
 import { FEATURE_KEYS, billOf, featureName, type FeatureKey } from '@/lib/features.shared'
 
 const CreateWeddingSchema = z.object({
@@ -90,7 +90,7 @@ export async function createWeddingAction(formData: FormData): Promise<ActionRes
     return { success: false, error: 'Nama mempelai wanita wajib diisi.' }
   }
 
-  const featurePrices = await getFeaturePrices()
+  const terms = await featureTerms(ctx.resellerId, Boolean(customerId))
   const wedding = await prisma.wedding.create({
     data: {
       resellerId: ctx.resellerId,
@@ -103,7 +103,7 @@ export async function createWeddingAction(formData: FormData): Promise<ActionRes
       status: 'DRAFT',
       ...(await invoiceFor(ctx.resellerId, templateId, customerId)),
       ...autoMeta(groomName, brideName, template?.name),
-      features: { create: features.map((key) => newFeature(key, featurePrices[key])) },
+      features: { create: features.map((key) => newFeature(key, terms.prices[key], terms.percent)) },
     },
     include: { features: true },
   })
@@ -183,7 +183,7 @@ export async function updateFeaturesAction(weddingId: string, keys: FeatureKey[]
   if (!parsed.success) return { success: false, error: 'Fitur tidak dikenal.' }
   const wedding = await prisma.wedding.findFirst({
     where: { id: String(weddingId), ...weddingScope(ctx) },
-    select: { id: true, features: true },
+    select: { id: true, resellerId: true, customerId: true, features: true },
   })
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
 
@@ -199,11 +199,11 @@ export async function updateFeaturesAction(weddingId: string, keys: FeatureKey[]
   })
   if (reviewing) return { success: false, error: 'Bukti bayar undangan ini sedang diperiksa. Fitur bisa diubah setelah pemeriksaan selesai.' }
 
-  const prices = await getFeaturePrices()
+  const { prices, percent } = await featureTerms(wedding.resellerId, Boolean(wedding.customerId))
   await prisma.$transaction([
     // Syarat paidAt: pembayaran bisa masuk bersamaan
     prisma.weddingFeature.deleteMany({ where: { weddingId: wedding.id, feature: { in: removed }, paidAt: null } }),
-    prisma.weddingFeature.createMany({ data: added.map((key) => ({ weddingId: wedding.id, ...newFeature(key, prices[key]) })), skipDuplicates: true }),
+    prisma.weddingFeature.createMany({ data: added.map((key) => ({ weddingId: wedding.id, ...newFeature(key, prices[key], percent) })), skipDuplicates: true }),
   ])
   await logWeddingActivity('wedding.features', wedding.id, [
     added.length > 0 && `menambah ${added.map(featureName).join(', ')}`,

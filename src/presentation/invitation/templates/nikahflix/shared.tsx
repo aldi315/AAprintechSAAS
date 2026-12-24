@@ -30,12 +30,13 @@ export function nickname(fullName: string) {
   return fullName.trim().split(/\s+/)[0] ?? fullName
 }
 
-export function formatDateLong(iso: string, locale = 'id-ID') {
-  return new Date(iso).toLocaleDateString(locale, { day: '2-digit', month: 'long', year: 'numeric' })
+/** Selalu memakai zona waktu acara, bukan zona waktu HP tamu */
+export function formatDateLong(iso: string, timeZone: string, locale = 'id-ID') {
+  return new Date(iso).toLocaleDateString(locale, { day: '2-digit', month: 'long', year: 'numeric', timeZone })
 }
 
-export function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+export function formatTime(iso: string, timeZone: string) {
+  return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone })
 }
 
 export function NikahflixLogo({ text = 'NIKAHFLIX', color = NF_RED, className = '' }: { text?: string; color?: string; className?: string }) {

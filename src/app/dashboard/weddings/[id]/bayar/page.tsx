@@ -17,7 +17,7 @@ import { WizardSteps } from '../../_components/WizardSteps'
 import { getOfferedBankAccounts, midtransModeFor } from '@/lib/payment-methods'
 import { getQris } from '@/lib/qris'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
-import { FEATURES, billOf, type ChosenFeature } from '@/lib/features.shared'
+import { FEATURES, billOf, commissionLabel, commissionOf, formatPrice, type ChosenFeature } from '@/lib/features.shared'
 
 export const metadata = { title: 'Pembayaran Undangan | AA Printech' }
 
@@ -38,7 +38,7 @@ export default async function PaymentPage({ params }: PageProps) {
     select: {
       id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true, commission: true, publishedAt: true, extendedUntil: true,
       events: { select: { startTime: true, endTime: true } },
-      features: { select: { feature: true, price: true, paidAt: true } },
+      features: { select: { feature: true, price: true, paidAt: true, resellerPercent: true } },
       template: { select: { name: true, previewImage: true, category: { select: { name: true } } } },
     },
   })
@@ -75,6 +75,7 @@ export default async function PaymentPage({ params }: PageProps) {
 
   const features = wedding.features as ChosenFeature[]
   const { due } = billOf(wedding)
+  const commission = commissionOf(wedding)
   const total = wedding.price + features.reduce((sum, f) => sum + f.price, 0)
   const free = total <= 0
   const paid = !free && due <= 0
@@ -127,7 +128,7 @@ export default async function PaymentPage({ params }: PageProps) {
           <dl className="space-y-2 border-t pt-4 text-sm">
             <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Undangan digital{wedding.paidAt && due > 0 && ', sudah lunas'}</dt><dd className="shrink-0 text-foreground">{rupiah(wedding.price)}</dd></div>
             {FEATURES.flatMap((f) => features.filter((c) => c.feature === f.key).map((c) => (
-              <div key={f.key} className="flex justify-between gap-3"><dt className="text-muted-foreground">{f.name}{c.paidAt && due > 0 && ', sudah aktif'}</dt><dd className="shrink-0 text-foreground">{rupiah(c.price)}</dd></div>
+              <div key={f.key} className="flex justify-between gap-3"><dt className="text-muted-foreground">{f.name}{c.paidAt && due > 0 && ', sudah aktif'}</dt><dd className="shrink-0 text-foreground">{formatPrice(c.price)}</dd></div>
             )))}
             <div className="flex justify-between gap-3 border-t pt-3 text-base font-semibold"><dt className="text-foreground">{due > 0 && due < total ? 'Yang perlu dibayar' : 'Total'}</dt><dd className="shrink-0 text-foreground">{rupiah(due > 0 ? due : total)}</dd></div>
           </dl>
@@ -137,10 +138,10 @@ export default async function PaymentPage({ params }: PageProps) {
             </Link>
           )}
 
-          {ctx.role !== 'MEMBER' && wedding.commission > 0 && (
+          {ctx.role !== 'MEMBER' && commission.total > 0 && (
             <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2.5 text-sm">
-              <span className="text-muted-foreground">Komisi Anda{wedding.paidAt ? ', sudah masuk saldo' : ', masuk saldo setelah lunas'}</span>
-              <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">{rupiah(wedding.commission)}</span>
+              <span className="text-muted-foreground">{commissionLabel(commission)}</span>
+              <span className="shrink-0 whitespace-nowrap font-semibold text-foreground">{rupiah(commission.total)}</span>
             </div>
           )}
 

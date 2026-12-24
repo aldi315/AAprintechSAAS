@@ -15,7 +15,7 @@ const steps = [
   },
   {
     title: 'Terima RSVP dan check-in',
-    description: 'Jawaban tamu masuk ke dashboard. Di hari H, pindai QR tamu untuk buku tamu digital.',
+    description: 'Jawaban tamu masuk ke dashboard. Dengan tambahan QR Check-in, pindai QR tamu di hari H untuk mengisi buku tamu.',
   },
 ]
 

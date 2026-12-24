@@ -183,6 +183,7 @@ model WeddingFeature {
   weddingId String
   feature   String
   price     Int
+  resellerPercent Int @default(0) // Bagian reseller dari price, dalam persen; masuk ResellerCommission saat lunas
   paidAt    DateTime?
   createdAt DateTime  @default(now())
 

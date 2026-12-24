@@ -136,7 +136,7 @@ export function TransferPanel({ weddingId, amount, accounts, qrisUrl, payerName,
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
           <p className="flex items-center gap-2 font-semibold"><Clock className="w-4 h-4" /> Bukti bayar sedang diperiksa</p>
           <p className="mt-1 text-xs">
-            Dikirim {new Date(last.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} · {last.method === 'qris' ? 'QRIS' : 'Transfer'} dari {last.senderBank} a.n. {last.senderName}.
+            Dikirim {new Date(last.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} · {last.method === 'qris' ? 'QRIS' : 'Transfer'} dari {last.senderBank} a.n. {last.senderName}.
             Undangan bisa diterbitkan setelah admin mengonfirmasi.
           </p>
           <div className="mt-2 flex items-center gap-3">

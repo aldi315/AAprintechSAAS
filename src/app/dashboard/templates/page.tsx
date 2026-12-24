@@ -1,3 +1,4 @@
+import { getResellerPercent } from '@/lib/features'
 import { requireReseller } from '@/lib/reseller-guard'
 import { getTemplateOptions, isPlatformTenant } from '@/application/queries/wedding.queries'
 import { getOwnPrices, sellPrice } from '@/lib/reseller-price'
@@ -16,9 +17,10 @@ async function getPricing(resellerId: string) {
 export default async function TemplatesPage() {
   const ctx = await requireReseller()
   const canPrice = ctx.role === 'RESELLER' && !(await isPlatformTenant(ctx.resellerId))
-  const [templates, pricing] = await Promise.all([
+  const [templates, pricing, percent] = await Promise.all([
     getTemplateOptions(ctx.resellerId, ctx),
     canPrice ? getPricing(ctx.resellerId) : null,
+    canPrice ? getResellerPercent() : 0,
   ])
 
   return (
@@ -27,7 +29,7 @@ export default async function TemplatesPage() {
         <h1 className="text-2xl font-bold text-foreground">Template Galeri</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {canPrice
-            ? `${templates.length} desain tema undangan. Tentukan harga jual Anda; selisihnya dengan harga reseller menjadi komisi.`
+            ? `${templates.length} desain tema undangan. Tentukan harga jual Anda; selisihnya dengan harga reseller menjadi komisi.${percent > 0 ? ` Dari fitur tambahan (QR Check-in, Filter Selfie), Anda mendapat ${percent}% harganya.` : ''}`
             : `${templates.length} desain tema undangan. Lihat contohnya, lalu pakai untuk undangan baru.`}
         </p>
       </div>

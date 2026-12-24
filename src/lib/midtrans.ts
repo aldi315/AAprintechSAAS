@@ -189,7 +189,7 @@ export async function applyTransactionStatus(n: MidtransStatus): Promise<Payment
     } else if (next === 'REFUNDED') {
       await prisma.$transaction(async (tx) => {
         const baseRefunded = await unsettleBill(tx, weddingId, items)
-        if (realMoney && baseRefunded) await settleCommission(tx, weddingId, true)
+        if (realMoney) await settleCommission(tx, weddingId, baseRefunded)
       })
     }
     if (changed && (next === 'PAID' || next === 'REFUNDED')) {

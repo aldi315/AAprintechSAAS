@@ -15,6 +15,25 @@ export const featureName = (key: string) => FEATURES.find((f) => f.key === key)?
 
 export interface ChosenFeature { feature: string; price: number; paidAt: Date | string | null }
 
+/** Bagian reseller dari harga satu fitur, dibulatkan ke bawah */
+export const featureShare = (price: number, percent: number) => Math.floor((price * percent) / 100)
+
+export const featureShares = ({ prices, percent }: { prices: FeaturePrices; percent: number }) =>
+  Object.fromEntries(FEATURE_KEYS.map((key) => [key, featureShare(prices[key], percent)])) as FeaturePrices
+
+/** Komisi reseller dari satu undangan: seluruhnya, dan yang sudah lunas sehingga masuk saldo */
+export function commissionOf(w: { commission: number; paidAt: Date | string | null; features: (ChosenFeature & { resellerPercent: number })[] }) {
+  const base = Math.max(0, w.commission)
+  const share = (list: typeof w.features) => list.reduce((sum, f) => sum + featureShare(f.price, f.resellerPercent), 0)
+  return { total: base + share(w.features), settled: (w.paidAt ? base : 0) + share(w.features.filter((f) => f.paidAt)) }
+}
+
+/** Keterangan di samping nominal komisi */
+export const commissionLabel = ({ total, settled }: { total: number; settled: number }) =>
+  settled >= total ? 'Komisi Anda, sudah masuk saldo'
+    : settled > 0 ? `Komisi Anda, ${formatPrice(settled)} sudah masuk saldo`
+      : 'Komisi Anda, masuk saldo setelah lunas'
+
 /** Fitur sudah lunas, jadi boleh dipakai */
 export const hasFeature = (features: ChosenFeature[], key: FeatureKey) => features.some((f) => f.feature === key && f.paidAt)
 

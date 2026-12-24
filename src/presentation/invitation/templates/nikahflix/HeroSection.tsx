@@ -34,7 +34,7 @@ export function HeroSection({ data, props }: SectionComponentProps) {
   const showCountdown = (props.showCountdown as boolean) ?? true
 
   const targetISO = (props.targetDate as string) || data.events[0]?.startTime || null
-  const year = targetISO ? new Date(targetISO).getFullYear() : new Date().getFullYear()
+  const year = targetISO ? new Date(targetISO).toLocaleDateString('en-GB', { year: 'numeric', timeZone: data.timezone }) : new Date().getFullYear()
 
   const [time, setTime] = useState<TimeLeft | null>(null)
   useEffect(() => {
@@ -76,7 +76,7 @@ export function HeroSection({ data, props }: SectionComponentProps) {
             <span className="px-5 py-2 rounded text-[11px] font-bold uppercase tracking-[0.15em]" style={{ backgroundColor: themeColor, color: '#fff' }}>
               {badgeText}
             </span>
-            {targetISO && <span className="text-sm sm:text-base font-medium">{formatDateLong(targetISO)}</span>}
+            {targetISO && <span className="text-sm sm:text-base font-medium">{formatDateLong(targetISO, data.timezone)}</span>}
           </motion.div>
 
           {showCountdown && time && (
@@ -115,7 +115,7 @@ export function HeroSection({ data, props }: SectionComponentProps) {
 
         {targetISO && (
           <div className="w-full py-3 rounded text-center text-xs font-bold uppercase tracking-[0.15em] mb-6" style={{ backgroundColor: themeColor, color: '#fff' }}>
-            ▶&nbsp;&nbsp;{badgeText} on {new Date(targetISO).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })}
+            ▶&nbsp;&nbsp;{badgeText} on {formatDateLong(targetISO, data.timezone, 'en-GB')}
           </div>
         )}
 

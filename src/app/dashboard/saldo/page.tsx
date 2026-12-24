@@ -27,7 +27,7 @@ export default async function BalancePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Saldo Komisi" description="Pelanggan membayar ke AA Printech. Selisih harga jual Anda dengan harga reseller masuk ke saldo ini setelah lunas." />
+      <PageHeader title="Saldo Komisi" description="Pelanggan membayar ke AA Printech. Selisih harga jual Anda dengan harga reseller, ditambah bagian Anda dari fitur tambahan, masuk ke saldo ini setelah lunas." />
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Bisa dicairkan" value={rupiah(balance.available)} icon={Wallet} tone="green" />
         <StatTile label="Sedang diproses" value={rupiah(balance.pending)} icon={Clock} tone="orange" />

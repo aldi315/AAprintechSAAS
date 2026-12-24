@@ -14,6 +14,9 @@ vi.mock('@/infrastructure/storage/files', () => ({ saveFile: async (name: string
 import { prisma as db } from '@/lib/prisma'
 import { applyTransactionStatus, weddingOrderId } from '@/lib/midtrans'
 import { getBalance } from '@/lib/commission'
+import { featureTerms } from '@/lib/features'
+import { updateUser } from '@/application/actions/user.actions'
+import { getWeddingById, getWeddingsByReseller } from '@/application/queries/wedding.queries'
 import { billOf, hasFeature, type FeatureKey } from '@/lib/features.shared'
 import { setWeddingPaid } from '@/application/actions/wedding.actions'
 import { reviewTransferAction } from '@/application/actions/transfer-review.actions'
@@ -79,7 +82,7 @@ beforeAll(async () => {
 })
 beforeEach(async () => {
   state.user = admin
-  expect(await saveFeaturePricesAction({ qr: 20_000, selfie: 20_000 })).toEqual({ success: true })
+  expect(await saveFeaturePricesAction({ qr: 20_000, selfie: 20_000 }, 50)).toEqual({ success: true })
   state.user = member
 })
 afterAll(async () => {
@@ -95,7 +98,7 @@ afterAll(async () => {
 })
 
 describe('memilih fitur', () => {
-  it('tagihan = harga template + fitur, tanpa menambah komisi reseller', async () => {
+  it('tagihan = harga template + fitur; komisi fitur dicatat terpisah dari komisi template', async () => {
     expect(await due(await make(cheap))).toBe(100_000)
     expect(await due(await make(cheap, ['selfie']))).toBe(120_000)
     const both = await make(cheap, ['qr', 'selfie', 'qr'])
@@ -117,14 +120,14 @@ describe('memilih fitur', () => {
     expect((await as(stranger, () => updateFeaturesAction(id, ['qr']))).success).toBe(false)
     expect((await updateFeaturesAction(id, ['vip'] as never)).success).toBe(false)
     expect((await wed(id)).features).toEqual([])
-    await expect(saveFeaturePricesAction({ qr: 0, selfie: 0 })).rejects.toThrow()
+    await expect(saveFeaturePricesAction({ qr: 0, selfie: 0 }, 50)).rejects.toThrow()
   })
 
   it('harga baru dari admin tidak mengubah yang sudah dipilih; harga 0 langsung aktif', async () => {
     const id = await make(cheap, ['qr'])
     await as(admin, async () => {
-      expect((await saveFeaturePricesAction({ qr: -1, selfie: 1.5 })).success).toBe(false)
-      expect(await saveFeaturePricesAction({ qr: 35_000, selfie: 0 })).toEqual({ success: true })
+      expect((await saveFeaturePricesAction({ qr: -1, selfie: 1.5 }, 50)).success).toBe(false)
+      expect(await saveFeaturePricesAction({ qr: 35_000, selfie: 0 }, 50)).toEqual({ success: true })
     })
     expect(await updateFeaturesAction(id, ['qr', 'selfie'])).toEqual({ success: true })
     expect(await due(id)).toBe(120_000)
@@ -142,7 +145,7 @@ describe('membayar', () => {
     expect([await owns(id, 'qr'), await owns(id, 'selfie'), await due(id), await paidSum(id)]).toEqual([true, true, 0, 140_000])
   })
 
-  it('tambahan setelah lunas dan terbit: hanya selisihnya, undangan tetap terbit, komisi tetap', async () => {
+  it('tambahan setelah lunas dan terbit: hanya selisihnya, undangan tetap terbit, pengembalian fitur tidak menarik komisi template', async () => {
     const id = await make(cheap)
     await (await startOnline(id))('settlement')
     expect(await setPublishedAction(id, true)).toEqual({ success: true })
@@ -212,6 +215,121 @@ describe('membayar', () => {
     expect([await due(id), await owns(id, 'selfie')]).toEqual([20_000, false])
     await (await startOnline(id))('settlement')
     expect([await due(id), await owns(id, 'selfie')]).toEqual([0, true])
+  })
+})
+
+describe('bagian reseller', () => {
+  const earned = async () => (await getBalance(resellerId)).earned
+  const list = async (id: string, customerId?: string) => (await getWeddingsByReseller({ resellerId, ...(customerId ? { customerId } : {}) }, 1, 500)).items.find((w) => w.id === id)!
+
+  it('pelanggan membayar penuh; 50% harga fitur masuk saldo setelah lunas, sekali saja', async () => {
+    const before = await earned()
+    const id = await make(cheap, ['qr', 'selfie'])
+    expect(await due(id)).toBe(140_000)
+    expect((await list(id)).commission).toEqual({ total: 60_000, settled: 0 })
+    expect(await earned()).toBe(before)
+    const notify = await startOnline(id)
+    await Promise.all([notify('settlement'), notify('settlement')])
+    expect(await earned() - before).toBe(60_000)
+    await notify('refund')
+    expect(await earned()).toBe(before)
+  })
+
+  it('fitur menyusul menambah saldo; pengembaliannya hanya menarik bagian fitur itu', async () => {
+    const before = await earned()
+    const id = await make(cheap)
+    await (await startOnline(id))('settlement')
+    await updateFeaturesAction(id, ['selfie'])
+    expect((await list(id)).commission).toEqual({ total: 50_000, settled: 40_000 })
+    const notify = await startOnline(id)
+    await notify('settlement')
+    expect(await earned() - before).toBe(50_000)
+    await notify('refund')
+    expect(await earned() - before).toBe(40_000)
+  })
+
+  it('dua pembayaran berbeda yang masuk bersamaan sama-sama dihitung', async () => {
+    for (let i = 0; i < 8; i++) {
+      const before = await earned()
+      const id = await make(cheap)
+      const base = await startOnline(id)
+      await updateFeaturesAction(id, ['qr'])
+      // Transaksi kedua hanya untuk fiturnya
+      const externalId = `${weddingOrderId(id)}${++n}`
+      await db.payment.create({ data: { resellerId, provider: 'midtrans', externalId, amount: 20_000, status: 'PENDING', payload: { weddingId: id, items: { base: 0, features: { qr: 20_000 } } } } })
+      const paid = { order_id: externalId, status_code: '200', gross_amount: '20000.00', transaction_status: 'settlement' }
+      await Promise.all([base('settlement'), applyTransactionStatus(paid), updateFeaturesAction(id, [])])
+      expect([await due(id), await owns(id, 'qr'), await earned() - before]).toEqual([0, true, 50_000])
+    }
+  })
+
+  it('bukti transfer dan tandai lunas menghitung hal yang sama, juga untuk template gratis', async () => {
+    const before = await earned()
+    const byProof = await make(free, ['qr'])
+    const proof = await sendProof(byProof)
+    await as(admin, () => reviewTransferAction(proof.id, true))
+    expect(await earned() - before).toBe(10_000)
+    const byAdmin = await make(cheap, ['qr'])
+    await as(admin, () => setWeddingPaid(byAdmin, true))
+    expect(await earned() - before).toBe(60_000)
+    await as(admin, () => setWeddingPaid(byAdmin, false))
+    expect(await earned() - before).toBe(10_000)
+  })
+
+  it('persen baru hanya untuk pilihan baru, dibulatkan ke bawah, dan dibatasi 0 sampai 100', async () => {
+    const old = await make(cheap, ['qr'])
+    await as(admin, async () => {
+      for (const bad of [-1, 101, 12.5, NaN]) expect((await saveFeaturePricesAction({ qr: 20_000, selfie: 20_000 }, bad)).success).toBe(false)
+      expect(await saveFeaturePricesAction({ qr: 19_999, selfie: 20_000 }, 30)).toEqual({ success: true })
+    })
+    const before = await earned()
+    const id = await make(free, ['qr'])
+    await (await startOnline(id))('settlement')
+    expect(await earned() - before).toBe(5_999)
+    await (await startOnline(old))('settlement')
+    expect(await earned() - before).toBe(5_999 + 50_000)
+  })
+
+  it('transaksi lama yang fiturnya sudah dilepas tetap memberi bagian reseller', async () => {
+    const before = await earned()
+    const id = await make(free, ['selfie'])
+    const notify = await startOnline(id)
+    await updateFeaturesAction(id, [])
+    await notify('settlement')
+    expect([await owns(id, 'selfie'), await earned() - before]).toEqual([true, 10_000])
+  })
+
+  it('pelanggan tidak menerima angka maupun persen bagian resellernya', async () => {
+    const id = await make(cheap, ['qr'])
+    const scope = { resellerId, customerId: String(member.id) }
+    for (const w of [await list(id, scope.customerId), await getWeddingById(scope, id)]) {
+      expect(w!.commission).toEqual({ total: 0, settled: 0 })
+      expect(JSON.stringify(w)).not.toMatch(/resellerPercent|\b(10000|40000|50000)\b/)
+    }
+    expect((await getWeddingById({ resellerId }, id))!.featureCommissions).toEqual({ qr: 10_000 })
+  })
+
+  it('undangan reseller tanpa pelanggan dipotong langsung; toko AA Printech tanpa komisi', async () => {
+    expect(await featureTerms(resellerId, true)).toEqual({ prices: { qr: 20_000, selfie: 20_000 }, percent: 50 })
+    expect(await featureTerms(resellerId, false)).toEqual({ prices: { qr: 10_000, selfie: 10_000 }, percent: 0 })
+    const house = await db.reseller.create({ data: { businessName: `${RUN}-pusat`, slug: `${RUN}-pusat`, ownerId: String(admin.id) } })
+    try {
+      expect(await featureTerms(house.id, true)).toEqual({ prices: { qr: 20_000, selfie: 20_000 }, percent: 0 })
+    } finally { await db.$executeRaw`delete from "Reseller" where id = ${house.id}` }
+  })
+
+  it('pelanggan yang menjadi reseller: fitur belum lunas memakai harga reseller, tanpa komisi ke reseller lama', async () => {
+    const mover = await db.user.create({ data: { name: `Pindah ${RUN}`, email: `pindah@${RUN}.test`, role: 'MEMBER', tenantId: resellerId } })
+    const id = (await as({ ...member, id: mover.id, email: mover.email }, () => make(cheap, ['qr'])))
+    const res = await as(admin, () => updateUser(mover.id, { name: mover.name!, email: mover.email, role: 'RESELLER', businessName: `${RUN} pindah`, slug: `${RUN}-pindah` }))
+    expect(res.success).toBe(true)
+    const w = await wed(id)
+    try {
+      expect([w.price, w.commission, w.features[0].price, w.features[0].resellerPercent, w.features[0].paidAt]).toEqual([60_000, 0, 10_000, 0, null])
+    } finally {
+      await db.$executeRaw`delete from "Wedding" where id = ${id}`
+      await db.$executeRaw`delete from "Reseller" where id = ${w.resellerId}`
+    }
   })
 })
 

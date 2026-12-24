@@ -71,7 +71,7 @@ export function TransferReviewDialog({ transfer, weddingName, price, onClose }: 
             <div><dt className="text-xs text-muted-foreground">Cara bayar</dt><dd className="text-foreground">{transfer.method === 'qris' ? 'QRIS' : 'Transfer bank'}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Pengirim</dt><dd className="text-foreground">{transfer.senderName}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Bank / e-wallet pengirim</dt><dd className="text-foreground">{transfer.senderBank}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Dikirim</dt><dd className="text-foreground">{new Date(transfer.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Dikirim</dt><dd className="text-foreground">{new Date(transfer.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })}</dd></div>
             {transfer.submittedBy && <div><dt className="text-xs text-muted-foreground">Akun</dt><dd className="break-all text-foreground">{transfer.submittedBy}</dd></div>}
             {transfer.note && <div><dt className="text-xs text-muted-foreground">Catatan</dt><dd className="text-foreground">{transfer.note}</dd></div>}
             <a href={transfer.proofUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">

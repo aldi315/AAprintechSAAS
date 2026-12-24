@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import type { SectionComponentProps } from '@/presentation/invitation/registry/section.registry'
 import { staggerContainer, fadeUp } from '@/presentation/invitation/components/animations/presets'
 import { FadeInView } from '@/presentation/invitation/components/animations/FadeInView'
+import { tzLabel } from '@/lib/event-time'
 import { getColors, formatDateLong, formatTime, NF_MUTED, NF_SURFACE } from './shared'
 
 export function EventSection({ data, props }: SectionComponentProps) {
@@ -41,10 +42,10 @@ export function EventSection({ data, props }: SectionComponentProps) {
               </p>
               <h3 className="text-xl font-bold mb-3">{event.name}</h3>
               <div className="text-sm space-y-1 mb-3">
-                <p>{formatDateLong(event.startTime)}</p>
+                <p>{formatDateLong(event.startTime, data.timezone)}</p>
                 <p style={{ color: NF_MUTED }}>
-                  {formatTime(event.startTime)}
-                  {event.endTime ? ` – ${formatTime(event.endTime)}` : ' – Selesai'}
+                  {formatTime(event.startTime, data.timezone)}
+                  {event.endTime ? ` – ${formatTime(event.endTime, data.timezone)}` : ' – Selesai'} {tzLabel(data.timezone)}
                 </p>
               </div>
               {venueNote && <p className="text-sm font-semibold">{venueNote}</p>}

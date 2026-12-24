@@ -106,7 +106,7 @@ export default async function DashboardHomePage() {
                   <div className="flex shrink-0 items-center gap-3">
                     <StatusBadge status={rsvp.attendance} />
                     <span className="text-xs text-muted-foreground">
-                      {new Date(rsvp.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                      {new Date(rsvp.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}
                     </span>
                   </div>
                 </li>

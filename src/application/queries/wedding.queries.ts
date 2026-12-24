@@ -6,7 +6,7 @@ import type { WeddingScope } from '@/lib/reseller-guard'
 import { prisma } from '@/lib/prisma'
 import { activeUntil } from '@/lib/active-period'
 import { getOwnPrices, sellPrice } from '@/lib/reseller-price'
-import type { ChosenFeature } from '@/lib/features.shared'
+import { commissionOf, featureShare, type ChosenFeature } from '@/lib/features.shared'
 
 export interface WeddingListItem {
   id: string
@@ -27,8 +27,8 @@ export interface WeddingListItem {
   price: number
   paidAt: string | null
   features: ChosenFeature[]
-  /** Komisi reseller; 0 untuk pelanggan karena harga modal resellernya tidak boleh terlihat */
-  commission: number
+  /** Komisi reseller termasuk dari fitur; 0 untuk pelanggan karena bagian resellernya tidak boleh terlihat */
+  commission: { total: number; settled: number }
   createdAt: string
   updatedAt: string
 }
@@ -56,9 +56,11 @@ export interface WeddingDetail {
   price: number
   paidAt: string | null
   features: ChosenFeature[]
+  /** Bagian reseller per fitur yang sudah dipilih; kosong untuk pelanggan */
+  featureCommissions: Record<string, number>
   publishedAt: string | null
-  /** Komisi reseller; 0 untuk pelanggan karena harga modal resellernya tidak boleh terlihat */
-  commission: number
+  /** Komisi reseller termasuk dari fitur; 0 untuk pelanggan karena bagian resellernya tidak boleh terlihat */
+  commission: { total: number; settled: number }
   events: Array<{
     id: string
     name: string
@@ -71,7 +73,15 @@ export interface WeddingDetail {
   }>
 }
 
-const FEATURE_FIELDS = { feature: true, price: true, paidAt: true } as const
+const FEATURE_FIELDS = { feature: true, price: true, paidAt: true, resellerPercent: true } as const
+
+/** Komisi hanya untuk pengelola, dan persennya tidak ikut dikirim ke browser */
+function moneyOf(scope: WeddingScope, w: { commission: number; paidAt: Date | null; features: (ChosenFeature & { resellerPercent: number })[] }) {
+  return {
+    commission: scope.customerId ? { total: 0, settled: 0 } : commissionOf(w),
+    features: w.features.map(({ feature, price, paidAt }) => ({ feature, price, paidAt })),
+  }
+}
 
 /** Semua undangan untuk kotak pilihan, tanpa batas jumlah supaya undangan yang sedang dibuka selalu ada di daftar */
 export async function getWeddingOptions(scope: WeddingScope): Promise<{ id: string; label: string }[]> {
@@ -135,8 +145,7 @@ export async function getWeddingsByReseller(
       activeUntil: activeUntil(w)?.toISOString() ?? null,
       price: w.price,
       paidAt: w.paidAt?.toISOString() ?? null,
-      features: w.features,
-      commission: scope.customerId ? 0 : w.commission,
+      ...moneyOf(scope, w),
       createdAt: w.createdAt.toISOString(),
       updatedAt: w.updatedAt.toISOString(),
     })),
@@ -175,10 +184,10 @@ export async function getWeddingById(scope: WeddingScope, weddingId: string): Pr
     template: w.template,
     selfieFilter: w.selfieFilter,
     hasCustomer: Boolean(w.customerId),
-    commission: scope.customerId ? 0 : w.commission,
+    ...moneyOf(scope, w),
+    featureCommissions: scope.customerId ? {} : Object.fromEntries(w.features.map((f) => [f.feature, featureShare(f.price, f.resellerPercent)])),
     price: w.price,
     paidAt: w.paidAt?.toISOString() ?? null,
-    features: w.features,
     publishedAt: w.publishedAt?.toISOString() ?? null,
     events: w.events.map((e: any) => ({
       id: e.id,

@@ -10,7 +10,7 @@ import { BadgeCheck, Heart, Plus, Eye, CalendarDays, CalendarClock, ClipboardChe
 import Link from 'next/link'
 import { activeLabel, hasEnded } from '@/lib/active-period'
 import { restricted } from '@/lib/invitation-lock'
-import { billOf } from '@/lib/features.shared'
+import { billOf, commissionLabel } from '@/lib/features.shared'
 import { WeddingActions } from './WeddingActions'
 
 interface PageProps {
@@ -100,10 +100,10 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                     {w.customerName && <p className="truncate">Pelanggan: <span className="text-foreground">{w.customerName}</span></p>}
                   </div>
 
-                  {w.commission > 0 && (
+                  {w.commission.total > 0 && (
                     <p className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-                      <span>Komisi Anda{w.paidAt ? ', sudah masuk saldo' : ', masuk saldo setelah lunas'}</span>
-                      <span className="shrink-0 font-semibold text-foreground">Rp {w.commission.toLocaleString('id-ID')}</span>
+                      <span>{commissionLabel(w.commission)}</span>
+                      <span className="shrink-0 font-semibold text-foreground">Rp {w.commission.total.toLocaleString('id-ID')}</span>
                     </p>
                   )}
 
@@ -157,7 +157,7 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
 
                   <div className="space-y-2 border-t pt-3">
                     <p className="text-xs text-muted-foreground">
-                      Dibuat {new Date(w.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      Dibuat {new Date(w.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })}
                     </p>
                     <WeddingActions
                       weddingId={w.id}

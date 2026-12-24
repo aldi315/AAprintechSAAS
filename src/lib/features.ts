@@ -3,9 +3,12 @@
  */
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
-import { FEATURE_KEYS, type BillItems, type FeaturePrices } from '@/lib/features.shared'
+import { isPlatformTenant } from '@/application/queries/wedding.queries'
+import { FEATURE_KEYS, featureShare, type BillItems, type FeaturePrices } from '@/lib/features.shared'
 
 export const DEFAULT_FEATURE_PRICE = 20_000
+export const DEFAULT_RESELLER_PERCENT = 50
+export const RESELLER_PERCENT_KEY = 'feature.resellerPercent'
 export const featurePriceKey = (key: string) => `feature.${key}.price`
 
 type Db = Pick<typeof prisma, 'wedding' | 'weddingFeature'>
@@ -18,8 +21,25 @@ export const getFeaturePrices = cache(async (): Promise<FeaturePrices> => {
   })) as FeaturePrices
 })
 
+/** Bagian reseller dari harga fitur yang dibayar pelanggannya */
+export const getResellerPercent = cache(async (): Promise<number> => {
+  const value = Number((await prisma.siteSetting.findUnique({ where: { key: RESELLER_PERCENT_KEY } }))?.value ?? NaN)
+  return Number.isInteger(value) && value >= 0 && value <= 100 ? value : DEFAULT_RESELLER_PERCENT
+})
+
+/**
+ * Harga fitur dan bagian resellernya untuk satu undangan, sejalan dengan harga template:
+ * pelanggan membayar penuh dan resellernya mendapat komisi; undangan reseller tanpa pelanggan langsung dipotong bagiannya.
+ */
+export async function featureTerms(resellerId: string, hasCustomer: boolean): Promise<{ prices: FeaturePrices; percent: number }> {
+  const [prices, percent, platform] = await Promise.all([getFeaturePrices(), getResellerPercent(), isPlatformTenant(resellerId)])
+  if (platform) return { prices, percent: 0 }
+  if (hasCustomer) return { prices, percent }
+  return { prices: Object.fromEntries(FEATURE_KEYS.map((key) => [key, prices[key] - featureShare(prices[key], percent)])) as FeaturePrices, percent: 0 }
+}
+
 /** Fitur gratis langsung aktif */
-export const newFeature = (feature: string, price: number) => ({ feature, price, paidAt: price > 0 ? null : new Date() })
+export const newFeature = (feature: string, price: number, resellerPercent = 0) => ({ feature, price, resellerPercent, paidAt: price > 0 ? null : new Date() })
 
 /**
  * Lunasi yang dibayar. Undangannya hanya lunas bila bagiannya menutup harga sekarang: transaksi lama bisa
@@ -30,11 +50,15 @@ export async function settleBill(db: Db, weddingId: string, amount: number, item
   if (base > 0) await db.wedding.updateMany({ where: { id: weddingId, paidAt: null, price: { lte: base } }, data: { paidAt: new Date() } })
 
   const features = Object.entries(items?.features ?? {})
-  if (!features.length || !(await db.wedding.findUnique({ where: { id: weddingId }, select: { id: true } }))) return
+  if (!features.length) return
+  const wedding = await db.wedding.findUnique({ where: { id: weddingId }, select: { resellerId: true, customerId: true } })
+  if (!wedding) return
   for (const [feature, price] of features) {
-    // Fitur yang dilepas setelah transaksinya dibuat tetap diberikan karena sudah dibayar
-    await db.weddingFeature.createMany({ data: [{ weddingId, feature, price }], skipDuplicates: true })
-    await db.weddingFeature.updateMany({ where: { weddingId, feature, paidAt: null }, data: { price, paidAt: new Date() } })
+    const { count } = await db.weddingFeature.updateMany({ where: { weddingId, feature, paidAt: null }, data: { price, paidAt: new Date() } })
+    if (count) continue
+    // Fitur yang dilepas setelah transaksinya dibuat tetap diberikan karena sudah dibayar; yang sudah aktif dilewati
+    const { percent } = await featureTerms(wedding.resellerId, Boolean(wedding.customerId))
+    await db.weddingFeature.createMany({ data: [{ ...newFeature(feature, price, percent), weddingId, paidAt: new Date() }], skipDuplicates: true })
   }
 }
 

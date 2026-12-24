@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { FEATURES, FEATURE_KEYS, type FeatureKey, type FeaturePrices } from '@/lib/features.shared'
+import { FEATURES, FEATURE_KEYS, featureShare, formatPrice, type FeatureKey, type FeaturePrices } from '@/lib/features.shared'
 import { saveFeaturePricesAction } from '../_actions/feature-prices.actions'
 
-export function FeaturePriceSettings({ initial }: { initial: FeaturePrices }) {
+export function FeaturePriceSettings({ initial, initialPercent }: { initial: FeaturePrices; initialPercent: number }) {
   const [prices, setPrices] = useState(() => Object.fromEntries(FEATURE_KEYS.map((key) => [key, String(initial[key])])) as Record<FeatureKey, string>)
+  const [percent, setPercent] = useState(String(initialPercent))
   const [result, setResult] = useState<{ success: boolean; error?: string } | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -18,7 +19,7 @@ export function FeaturePriceSettings({ initial }: { initial: FeaturePrices }) {
     e.preventDefault()
     startTransition(async () => {
       const values = Object.fromEntries(FEATURE_KEYS.map((key) => [key, Number(prices[key] || NaN)])) as FeaturePrices
-      setResult(await saveFeaturePricesAction(values).catch(() => ({ success: false, error: 'Harga gagal disimpan. Periksa koneksi, lalu coba lagi.' })))
+      setResult(await saveFeaturePricesAction(values, percent === '' ? NaN : Number(percent)).catch(() => ({ success: false, error: 'Harga gagal disimpan. Periksa koneksi, lalu coba lagi.' })))
     })
   }
 
@@ -50,7 +51,29 @@ export function FeaturePriceSettings({ initial }: { initial: FeaturePrices }) {
               </div>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">Undangan yang sudah memilih fiturnya tetap memakai harga lama. Seluruh harga fitur masuk ke AA Printech, tidak menjadi komisi reseller.</p>
+          <div className="space-y-2 border-t pt-4">
+            <Label htmlFor="feature-reseller-percent">Bagian reseller</Label>
+            <div className="relative w-32">
+              <Input
+                id="feature-reseller-percent"
+                inputMode="numeric"
+                className="pr-9"
+                aria-describedby="feature-reseller-note"
+                value={percent}
+                onChange={(e) => { setPercent(e.target.value.replace(/\D/g, '').slice(0, 3)); setResult(null) }}
+              />
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">%</span>
+            </div>
+            <div id="feature-reseller-note" className="space-y-1 text-xs text-muted-foreground">
+              <p>Pelanggan reseller tetap membayar harga penuh. Bagian ini masuk ke saldo komisi resellernya setelah lunas.</p>
+              {Number(percent) <= 100 && FEATURES.filter((f) => Number(prices[f.key]) > 0).map((f) => {
+                const price = Number(prices[f.key])
+                const share = featureShare(price, Number(percent))
+                return <p key={f.key}>{f.name} {formatPrice(price)}: reseller <strong className="text-foreground">Rp {share.toLocaleString('id-ID')}</strong>, AA Printech <strong className="text-foreground">Rp {(price - share).toLocaleString('id-ID')}</strong></p>
+              })}
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">Undangan yang sudah memilih fiturnya tetap memakai harga dan persen lama.</p>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={isPending}>{isPending ? <Loader2 className="animate-spin" /> : <Save />} Simpan harga</Button>
             {result && <p role="status" className={`text-sm ${result.success ? 'text-emerald-600' : 'text-red-600'}`}>{result.success ? 'Harga tersimpan ✓' : result.error}</p>}

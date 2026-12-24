@@ -8,9 +8,11 @@ import { FEATURES, formatPrice, type FeatureKey, type FeaturePrices } from '@/li
 import { updateFeaturesAction } from '../../_actions/wedding.actions'
 import { FeaturePicker } from '../../_components/FeaturePicker'
 
-export function FeatureSwitcher({ weddingId, prices, saved, active, template }: {
+export function FeatureSwitcher({ weddingId, prices, commissions, saved, active, template }: {
   weddingId: string
   prices: FeaturePrices
+  /** Hanya untuk reseller */
+  commissions?: FeaturePrices
   /** Pilihan tersimpan, termasuk yang sudah lunas */
   saved: FeatureKey[]
   active: FeatureKey[]
@@ -36,8 +38,8 @@ export function FeatureSwitcher({ weddingId, prices, saved, active, template }: 
   })
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <FeaturePicker prices={prices} value={value} active={active} onChange={(next) => { setValue(next); setError('') }} />
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <FeaturePicker prices={prices} commissions={commissions} value={value} active={active} onChange={(next) => { setValue(next); setError('') }} />
       <Card className="space-y-4 lg:sticky lg:top-20">
         <h2 className="text-base font-semibold text-slate-800">Rincian harga</h2>
         <dl className="space-y-1.5 text-sm">
