@@ -27,7 +27,7 @@ export class RegisterCustomerUseCase {
     private readonly passwordService: IPasswordService,
   ) {}
 
-  async execute(input: RegisterCustomerInput, tenantId?: string): Promise<{ id: string; tenantId: string }> {
+  async execute(input: RegisterCustomerInput, tenantId?: string, emailVerified = false): Promise<{ id: string; tenantId: string }> {
     const validated = RegisterCustomerInputSchema.parse(input)
 
     const targetTenantId = tenantId ?? (await this.authRepository.findPlatformTenantId())
@@ -44,6 +44,7 @@ export class RegisterCustomerUseCase {
       role: 'MEMBER',
       tenantId: targetTenantId,
       phone: validated.phone ?? null,
+      emailVerified,
     })
 
     return { id: user.id, tenantId: targetTenantId }

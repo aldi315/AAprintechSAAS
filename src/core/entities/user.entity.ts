@@ -15,6 +15,8 @@ export interface UserEntity {
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
+  /** Dinonaktifkan Super Admin */
+  disabledAt: Date | null
 }
 
 // Shape minimal yang dikembalikan setelah login

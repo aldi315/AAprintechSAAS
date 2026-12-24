@@ -29,6 +29,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     /** Nomor WhatsApp, format 62xxxxxxxxxx */
     phone?: string | null
     tenantId?: string | null
+    emailVerified?: boolean
   }): Promise<UserEntity> {
     const user = await prisma.user.create({
       data: {
@@ -38,6 +39,7 @@ export class PrismaAuthRepository implements IAuthRepository {
         role: data.role ?? 'RESELLER',
         tenantId: data.tenantId ?? null,
         phone: data.phone ?? null,
+        emailVerifiedAt: data.emailVerified ? new Date() : null,
       },
     })
     return user as UserEntity

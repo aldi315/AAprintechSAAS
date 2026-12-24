@@ -24,8 +24,8 @@ interface ActionResult {
   needsCode?: boolean
 }
 
-async function createAccount(data: RegisterCustomerInput) {
-  await registerCustomerUseCase.execute(data)
+async function createAccount(data: RegisterCustomerInput, emailVerified: boolean) {
+  await registerCustomerUseCase.execute(data, undefined, emailVerified)
   notifyAdmin('👤 Pelanggan baru mendaftar', [`Nama: ${data.name}`, `Email: ${data.email}`, data.phone && `WhatsApp: ${data.phone}`], '/admin/users')
 }
 
@@ -47,7 +47,7 @@ export async function registerStartAction(input: RegisterCustomerInput): Promise
   try {
     const data = RegisterCustomerInputSchema.parse(input)
     if (!mailerConfigured()) {
-      await createAccount(data)
+      await createAccount(data, false)
       return { success: true, needsCode: false }
     }
     if (await authRepository.isEmailTaken(data.email)) throw new EmailAlreadyTakenError()
@@ -77,7 +77,7 @@ export async function registerVerifyAction(input: RegisterCustomerInput & { code
   try {
     const data = RegisterCustomerInputSchema.parse(input)
     await verifyOtp(data.email, 'register', input.code)
-    await createAccount(data)
+    await createAccount(data, true)
     return { success: true }
   } catch (err) {
     return toResult(err, 'registerVerifyAction')

@@ -8,6 +8,7 @@ import { authRepository } from '@/infrastructure/repositories/auth.repository'
 import { passwordService } from '@/infrastructure/auth/password.service'
 import { RegisterResellerInputSchema } from '@/application/dtos/auth.dto'
 import { registerCustomerUseCase } from '@/infrastructure/auth/auth.container'
+import { forgetAccount } from '@/infrastructure/auth/authOptions'
 import { AuthError } from '@/core/errors/auth.errors'
 
 /**
@@ -86,16 +87,16 @@ export async function createUser(data: {
 }) {
   await requireSuperAdmin()
   try {
-    const user = await prisma.user.create({
+    await prisma.user.create({
       data: {
         name: data.name,
         email: data.email,
         role: data.role
       }
     })
-    
+
     revalidatePath('/admin/users')
-    return { success: true, data: user }
+    return { success: true }
   } catch (error: any) {
     console.error('Error creating user:', error)
     return { success: false, error: error.message || 'Failed to create user' }
@@ -109,21 +110,44 @@ export async function updateUser(id: string, data: {
 }) {
   await requireSuperAdmin()
   try {
-    const user = await prisma.user.update({
+    const current = await prisma.user.findFirst({ where: { id }, select: { email: true } })
+    if (!current) return { success: false, error: 'Pengguna tidak ditemukan.' }
+    await prisma.user.update({
       where: { id },
       data: {
         name: data.name,
         email: data.email,
-        role: data.role
+        role: data.role,
+        // Email baru belum terbukti milik pengguna
+        ...(current.email.toLowerCase() !== data.email.trim().toLowerCase() ? { emailVerifiedAt: null } : {}),
       }
     })
-    
+
     revalidatePath('/admin/users')
-    return { success: true, data: user }
+    return { success: true }
   } catch (error: any) {
     console.error('Error updating user:', error)
     return { success: false, error: error.message || 'Failed to update user' }
   }
+}
+
+/** Nonaktif: tidak bisa login dan sesi yang sedang terbuka berakhir. Datanya tetap utuh. */
+export async function setUserDisabled(id: string, disabled: boolean) {
+  const session = await requireSuperAdmin()
+  if (id === session.user.id) return { success: false, error: 'Anda tidak bisa menonaktifkan akun sendiri.' }
+  try {
+    const { count } = await prisma.user.updateMany({
+      where: { id, deletedAt: null },
+      data: { disabledAt: disabled ? new Date() : null },
+    })
+    if (!count) return { success: false, error: 'Pengguna tidak ditemukan.' }
+  } catch (error) {
+    console.error('Error changing user status:', error)
+    return { success: false, error: 'Status gagal diubah karena gangguan server.' }
+  }
+  forgetAccount(id)
+  revalidatePath('/admin/users')
+  return { success: true }
 }
 
 export async function deleteUser(id: string) {

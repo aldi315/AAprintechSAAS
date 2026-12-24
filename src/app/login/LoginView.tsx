@@ -47,6 +47,8 @@ function LoginForm({ google }: { google: boolean }) {
       setError(
         result.error === 'TOO_MANY_ATTEMPTS'
           ? 'Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.'
+          : result.error === 'ACCOUNT_DISABLED'
+          ? 'Akun ini dinonaktifkan. Hubungi admin AA Printech.'
           : 'Email atau password salah. Periksa lagi lalu coba masuk kembali.',
       )
       setLoading(false)

@@ -30,6 +30,8 @@ export interface IAuthRepository {
     phone?: string | null
     /** Untuk pelanggan: tenant pemiliknya */
     tenantId?: string | null
+    /** Email sudah terbukti milik pendaftar */
+    emailVerified?: boolean
   }): Promise<UserEntity>
 
   /**

@@ -32,10 +32,11 @@ export async function requestResetAction(emailRaw: string): Promise<Result> {
 
   const email = parsed.data
   // findFirst menyaring akun terhapus. Akun Google tanpa password boleh membuat password di sini
-  const user = await (prisma as any).user.findFirst({ where: { email }, select: { id: true } })
+  const user = await (prisma as any).user.findFirst({ where: { email }, select: { id: true, disabledAt: true } })
   if (!user) {
     return { success: false, error: 'Email ini belum terdaftar. Periksa lagi penulisannya.', field: 'email', notRegistered: true }
   }
+  if (user.disabledAt) return { success: false, error: 'Akun ini dinonaktifkan. Hubungi admin AA Printech.', field: 'email' }
 
   try {
     await issueOtp(email, 'reset')
@@ -63,7 +64,11 @@ export async function resetPasswordAction(input: { email: string; code: string; 
 
   const user = await (prisma as any).user.findFirst({ where: { email: email.data }, select: { id: true } })
   if (!user) return { success: false, error: 'Akun tidak ditemukan.' }
-  await (prisma as any).user.update({ where: { id: user.id }, data: { password: await passwordService.hash(password.data) } })
+  // Kode yang benar juga membuktikan email ini milik pengguna
+  await (prisma as any).user.update({
+    where: { id: user.id },
+    data: { password: await passwordService.hash(password.data), emailVerifiedAt: new Date() },
+  })
   forgetAccount(user.id)
   return { success: true }
 }

@@ -33,12 +33,12 @@ export async function resolveGoogleAccount(profile: GoogleProfile): Promise<Goog
   // Pencocokan akhir di sini, sebab "_" pada pencarian insensitive bisa cocok dengan huruf apa pun.
   const candidates = await prisma.user.findMany({
     where: { email: { equals: email, mode: 'insensitive' }, deletedAt: undefined },
-    select: { id: true, email: true, password: true, deletedAt: true },
+    select: { id: true, email: true, password: true, deletedAt: true, disabledAt: true, emailVerifiedAt: true },
   })
   const matches = candidates.filter((u) => u.email.toLowerCase() === email)
   const existing = matches.find((u) => !u.deletedAt)
 
-  if (!existing && matches.length > 0) return { error: 'google-akun' }
+  if ((!existing && matches.length > 0) || existing?.disabledAt) return { error: 'google-akun' }
 
   let id = existing?.id
   if (!id) {
@@ -47,12 +47,14 @@ export async function resolveGoogleAccount(profile: GoogleProfile): Promise<Goog
     const tenantId = await authRepository.findPlatformTenantId()
     if (!tenantId) return { error: 'google-gagal' }
     const created = await prisma.user.create({
-      data: { name: profile.name?.trim() || email.split('@')[0], email, role: 'MEMBER', tenantId },
+      data: { name: profile.name?.trim() || email.split('@')[0], email, role: 'MEMBER', tenantId, emailVerifiedAt: new Date() },
       select: { id: true },
     })
     id = created.id
     // Data dari Google tidak diteruskan ke layanan lain; admin melihatnya di dashboard
     notifyAdmin('👤 Pelanggan baru mendaftar lewat Google', [], '/admin/users')
+  } else if (!existing?.emailVerifiedAt) {
+    await prisma.user.update({ where: { id }, data: { emailVerifiedAt: new Date() } })
   }
 
   const user = await authRepository.getAuthUser(id)

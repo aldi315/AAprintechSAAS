@@ -21,6 +21,13 @@ export class InvalidCredentialsError extends AuthError {
   }
 }
 
+export class AccountDisabledError extends AuthError {
+  constructor() {
+    super('Akun ini dinonaktifkan. Hubungi admin AA Printech.', 'ACCOUNT_DISABLED', 403)
+    this.name = 'AccountDisabledError'
+  }
+}
+
 export class EmailAlreadyTakenError extends AuthError {
   constructor() {
     super('Email sudah terdaftar. Gunakan email lain.', 'EMAIL_TAKEN', 409)

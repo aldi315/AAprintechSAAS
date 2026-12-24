@@ -168,6 +168,8 @@ export async function getWeddingRSVPs(weddingId: string) {
 export async function getAllUsers() {
   return (prisma as any).user.findMany({
     orderBy: { createdAt: 'desc' },
+    // Hasilnya dikirim ke browser: hash password tidak boleh ikut
+    omit: { password: true },
     include: {
       tenant: { select: { businessName: true } },
       ownedResellers: { select: { businessName: true }, take: 1, orderBy: { createdAt: 'asc' } },

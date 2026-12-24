@@ -11,7 +11,7 @@ import GoogleProvider from 'next-auth/providers/google'
 import { googleLoginEnabled, resolveGoogleAccount, type GoogleProfile } from '@/infrastructure/auth/google-account'
 import { loginUseCase } from '@/infrastructure/auth/auth.container'
 import { prisma } from '@/lib/prisma'
-import { InvalidCredentialsError } from '@/core/errors/auth.errors'
+import { AccountDisabledError, InvalidCredentialsError } from '@/core/errors/auth.errors'
 import { clearAttempts, clientIp, refundAttempt, takeAttempt } from '@/lib/rate-limit'
 
 /**
@@ -26,7 +26,7 @@ type AccountCache = Map<string, { account: Account; at: number }>
 const shared = globalThis as unknown as { __accountCache?: AccountCache }
 const accountCache = (shared.__accountCache ??= new Map())
 
-/** Panggil setelah password diganti supaya sesi lama langsung tidak berlaku. */
+/** Panggil setelah password diganti atau akun dinonaktifkan/diaktifkan supaya sesi lama langsung tidak berlaku. */
 export function forgetAccount(userId: string): void {
   accountCache.delete(userId)
 }
@@ -46,8 +46,8 @@ async function currentAccount(userId: string, passwordVersion: unknown): Promise
   }
   try {
     // findFirst otomatis menyaring akun yang sudah dihapus (soft delete)
-    const fresh = await prisma.user.findFirst({ where: { id: userId }, select: { role: true, password: true } })
-    const account = fresh ? { role: fresh.role, passwordVersion: passwordVersionOf(fresh.password) } : null
+    const fresh = await prisma.user.findFirst({ where: { id: userId }, select: { role: true, password: true, disabledAt: true } })
+    const account = fresh && !fresh.disabledAt ? { role: fresh.role, passwordVersion: passwordVersionOf(fresh.password) } : null
     accountCache.set(userId, { account, at: Date.now() })
     return account
   } catch (err) {
@@ -125,6 +125,10 @@ export const authOptions: NextAuthOptions = {
             passwordVersion: passwordVersionOf(secret?.password),
           }
         } catch (err) {
+          if (err instanceof AccountDisabledError) {
+            refundAttempt(rules)
+            throw new Error(err.code)
+          }
           // Gangguan server bukan salah pengguna: jangan ikut dihitung
           if (!(err instanceof InvalidCredentialsError)) {
             refundAttempt(rules)
@@ -197,7 +201,7 @@ export const authOptions: NextAuthOptions = {
      * Expose JWT fields ke session object.
      */
     async session({ session, token }) {
-      // Akun dihapus atau password diganti: anggap belum login
+      // Akun dihapus, dinonaktifkan, atau password diganti: anggap belum login
       if (token.revoked) return { ...session, user: undefined } as any
       if (session.user) {
         session.user.id = token.id as string

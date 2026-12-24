@@ -1,9 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Search, Edit2, Trash2, Shield, User as UserIcon } from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, Shield, User as UserIcon, BadgeCheck, MailWarning, UserCheck, UserX } from 'lucide-react'
 import { UserModal } from './UserModal'
-import { deleteUser } from '@/application/actions/user.actions'
+import { deleteUser, setUserDisabled } from '@/application/actions/user.actions'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
@@ -16,7 +16,7 @@ const ROLE_LABELS: Record<string, string> = {
   MEMBER: 'User',
 }
 
-export function UsersView({ users, resellerTenants }: { users: any[]; resellerTenants: { id: string; businessName: string }[] }) {
+export function UsersView({ currentUserId, users, resellerTenants }: { currentUserId: string; users: any[]; resellerTenants: { id: string; businessName: string }[] }) {
   const { showAlert } = useAlert()
   const [search, setSearch] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -45,6 +45,25 @@ export function UsersView({ users, resellerTenants }: { users: any[]; resellerTe
         } else {
           showAlert('Gagal', res.error, 'error')
         }
+      }
+    )
+  }
+
+  const handleToggle = (user: any) => {
+    const disable = !user.disabledAt
+    const effect = user.role === 'RESELLER'
+      ? 'Tokonya tetap tampil; untuk mengunci toko, ubah statusnya di menu Reseller.'
+      : user.role === 'MEMBER' ? 'Undangannya yang sudah terbit tetap bisa dibuka tamu.' : ''
+    showAlert(
+      disable ? 'Nonaktifkan pengguna?' : 'Aktifkan pengguna?',
+      disable
+        ? `"${user.name}" langsung keluar dan tidak bisa login sampai diaktifkan lagi. ${effect}`
+        : `"${user.name}" bisa login lagi seperti biasa.`,
+      'confirm',
+      async () => {
+        const res = await setUserDisabled(user.id, disable).catch(() => ({ success: false, error: 'Terjadi kesalahan.' }))
+        if (res.success) showAlert('Berhasil', disable ? 'Pengguna dinonaktifkan' : 'Pengguna diaktifkan', 'success')
+        else showAlert('Gagal', ('error' in res && res.error) || 'Terjadi kesalahan.', 'error')
       }
     )
   }
@@ -88,6 +107,8 @@ export function UsersView({ users, resellerTenants }: { users: any[]; resellerTe
                 <TableHead>Pengguna</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Bisnis / Milik</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
@@ -118,13 +139,39 @@ export function UsersView({ users, resellerTenants }: { users: any[]; resellerTe
                         ? (user.ownedResellers?.[0]?.businessName ?? '-')
                         : `${user.tenant?.businessName ?? '-'} (${user._count?.customerWeddings ?? 0} undangan)`}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" onClick={() => handleEdit(user)}>
+                  <TableCell>
+                    {user.emailVerifiedAt ? (
+                      <span className="inline-flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400" title={`Sejak ${new Date(user.emailVerifiedAt).toLocaleDateString('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' })}`}>
+                        <BadgeCheck className="w-4 h-4" /> Terverifikasi
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-sm text-amber-700 dark:text-amber-400" title="Belum dibuktikan lewat kode email atau login Google">
+                        <MailWarning className="w-4 h-4" /> Belum terverifikasi
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={user.disabledAt ? 'destructive' : 'secondary'}>{user.disabledAt ? 'Nonaktif' : 'Aktif'}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    {user.id !== currentUserId && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        title={user.disabledAt ? 'Aktifkan pengguna' : 'Nonaktifkan pengguna'}
+                        aria-label={`${user.disabledAt ? 'Aktifkan' : 'Nonaktifkan'} ${user.name}`}
+                        onClick={() => handleToggle(user)}
+                      >
+                        {user.disabledAt ? <UserCheck className="w-4 h-4" /> : <UserX className="w-4 h-4" />}
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="icon" title="Edit pengguna" onClick={() => handleEdit(user)}>
                       <Edit2 className="w-4 h-4" />
                     </Button>
                     <Button 
                       variant="ghost" 
                       size="icon" 
+                      title="Hapus pengguna"
                       className="text-destructive hover:text-destructive hover:bg-destructive/10" 
                       onClick={() => handleDelete(user.id, user.name)}
                     >
@@ -135,7 +182,7 @@ export function UsersView({ users, resellerTenants }: { users: any[]; resellerTe
               ))}
               {filteredUsers.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                     Tidak ada data pengguna yang ditemukan.
                   </TableCell>
                 </TableRow>

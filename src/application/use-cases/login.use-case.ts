@@ -6,7 +6,7 @@ import type { IAuthRepository } from '@/core/repositories/auth.repository.interf
 import type { IPasswordService } from '@/application/services/password.service.interface'
 import type { AuthOutput, LoginInput } from '@/application/dtos/auth.dto'
 import { LoginInputSchema } from '@/application/dtos/auth.dto'
-import { InvalidCredentialsError } from '@/core/errors/auth.errors'
+import { AccountDisabledError, InvalidCredentialsError } from '@/core/errors/auth.errors'
 
 export class LoginUseCase {
   constructor(
@@ -37,6 +37,9 @@ export class LoginUseCase {
     if (!isValid) {
       throw new InvalidCredentialsError()
     }
+
+    // Baru diberi tahu setelah password benar, supaya orang lain tidak bisa menebak status akun
+    if (user.disabledAt) throw new AccountDisabledError()
 
     // 5. Ambil auth user lengkap (dengan reseller info)
     const authUser = await this.authRepository.getAuthUser(user.id)
