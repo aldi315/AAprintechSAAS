@@ -109,10 +109,17 @@ export default async function PaymentPage({ params }: PageProps) {
           </dl>
 
           <ul className="space-y-1.5 border-t pt-4 text-sm text-muted-foreground">
-            {['Undangan aktif & bisa dibagikan ke tamu', 'Tamu, RSVP & ucapan tanpa batas', 'Edit isi undangan kapan saja'].map((f) => (
+            {[free ? 'Undangan aktif & bisa dibagikan ke tamu' : 'Aktif minimal 6 bulan sejak dibayar', 'Tamu, RSVP & ucapan tanpa batas', 'Edit isi undangan kapan saja'].map((f) => (
               <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" />{f}</li>
             ))}
           </ul>
+          {!paid && !free && (
+            <p className="border-t pt-4 text-xs leading-relaxed text-muted-foreground">
+              Periksa hasil undangan sebelum membayar. Satu pembayaran untuk satu acara, dan pembayaran tidak dapat dikembalikan
+              kecuali sesuai{' '}
+              <Link href="/syarat-ketentuan" target="_blank" className="font-medium text-foreground underline underline-offset-4">Syarat dan ketentuan</Link>.
+            </p>
+          )}
         </section>
 
         {/* Pembayaran */}

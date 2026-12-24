@@ -10,6 +10,7 @@ const included = [
   'RSVP online dan buku tamu QR',
   'Galeri foto, musik, dan peta lokasi',
   'Edit undangan kapan saja, termasuk setelah terbit',
+  'Aktif minimal 6 bulan sejak dibayar',
 ]
 
 // Urutan pembayaran memang berurutan, jadi pakai nomor

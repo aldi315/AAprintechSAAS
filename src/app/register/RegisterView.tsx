@@ -188,7 +188,9 @@ export function RegisterView({ google }: { google: boolean }) {
       </form>
 
       <p className="mt-4 text-center text-xs text-[#7A6A50]">
-        Data Anda kami kelola sesuai{' '}
+        Dengan mendaftar, Anda menyetujui{' '}
+        <Link href="/syarat-ketentuan" className="underline underline-offset-4 hover:text-[#3A2508]">Syarat dan ketentuan</Link>{' '}
+        serta{' '}
         <Link href="/kebijakan-privasi" className="underline underline-offset-4 hover:text-[#3A2508]">Kebijakan privasi</Link>.
       </p>
 
