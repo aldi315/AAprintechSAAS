@@ -16,13 +16,13 @@ interface Props {
   weddingId: string
   slug: string
   status: string
-  /** Pelanggan tidak bisa unpublish, atau menghapus undangan yang sudah dibayar/publish */
-  customer: boolean
+  /** Reseller & pelanggan tidak bisa unpublish, atau menghapus undangan yang sudah dibayar/publish */
+  locked: boolean
   paid: boolean
   publishedBefore: boolean
 }
 
-export function WeddingActions({ weddingId, slug, status, customer, paid, publishedBefore }: Props) {
+export function WeddingActions({ weddingId, slug, status, locked, paid, publishedBefore }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [showConfirm, setShowConfirm] = useState(false)
@@ -41,7 +41,7 @@ export function WeddingActions({ weddingId, slug, status, customer, paid, publis
   }
 
   const handlePublish = () =>
-    showAlert('Publish undangan?', publishWarning({ customer, paid, publishedBefore }), 'confirm', () => setPublished(true))
+    showAlert('Publish undangan?', publishWarning({ locked, paid, publishedBefore }), 'confirm', () => setPublished(true))
 
   const handleDelete = () => {
     startTransition(async () => {
@@ -82,12 +82,12 @@ export function WeddingActions({ weddingId, slug, status, customer, paid, publis
             {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />} Publish
           </Button>
         )}
-        {published && !customer && (
+        {published && !locked && (
           <Button variant="outline" size="sm" onClick={() => setPublished(false)} disabled={isPending}>
             {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <GlobeLock className="w-4 h-4" />} Unpublish
           </Button>
         )}
-        {!(customer && (paid || published)) && (
+        {!(locked && (paid || published)) && (
           <Button
             variant="ghost"
             size="sm"
@@ -98,7 +98,7 @@ export function WeddingActions({ weddingId, slug, status, customer, paid, publis
           </Button>
         )}
       </div>
-      {customer && published && <p className="text-xs text-muted-foreground">Perlu unpublish? Hubungi admin.</p>}
+      {locked && (paid || published) && <p className="text-xs text-muted-foreground">Perlu {published ? 'unpublish' : 'dihapus'}? Hubungi admin.</p>}
     </div>
   )
 }

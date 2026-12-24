@@ -22,7 +22,7 @@ describe('pesan dari toko reseller', () => {
     await db.reseller.update({ where: { id }, data: { settings: { payment: { whatsapp: 'javascript:1', accounts: [] } } } })
     expect((await getStore(slug))?.orderPath).toBe('')
     await db.reseller.update({ where: { id }, data: { settings: { payment: { whatsapp: '6281234567890', accounts: [] } } } })
-    expect(await getStore(slug)).toMatchObject({ whatsapp: '6281234567890', orderPath: `/${slug}/pesan` })
+    expect(await getStore(slug)).toMatchObject({ whatsapp: '6281234567890', orderPath: `/${slug}/form` })
   })
 
   it('pesan memuat isian lengkap dan melewati kolom kosong', () => {

@@ -1,4 +1,4 @@
-/** APPLICATION LAYER — Pesanan dari form publik (hanya untuk Super Admin). */
+/** APPLICATION LAYER — Pesanan dari form publik. `owner`: id reseller untuk form tokonya, null untuk form AA Printech. */
 import { prisma } from '@/lib/prisma'
 import { invitationPath } from '@/lib/wedding-meta'
 import type { OrderData } from '@/lib/order-form'
@@ -22,16 +22,17 @@ export interface OrderListItem {
 }
 
 /** Pesanan yang belum punya undangan. Undangan yang dihapus membuat pesanannya kembali "Baru". */
-const newOrders = async () => {
-  const linked = await prisma.invitationOrder.findMany({ where: { weddingId: { not: null } }, select: { weddingId: true } })
+const newOrders = async (owner: string | null) => {
+  const linked = await prisma.invitationOrder.findMany({ where: { resellerId: owner, weddingId: { not: null } }, select: { weddingId: true } })
   const alive = await prisma.wedding.findMany({ where: { id: { in: linked.map((o) => o.weddingId!) } }, select: { id: true } })
   return { OR: [{ weddingId: null }, { weddingId: { notIn: alive.map((w) => w.id) } }] }
 }
 
-export async function getOrders(filter: OrderFilter, search: string, page: number, perPage = 20) {
-  const isNew = await newOrders()
+export async function getOrders(owner: string | null, filter: OrderFilter, search: string, page: number, perPage = 20) {
+  const isNew = await newOrders(owner)
   const digits = search.replace(/\D/g, '').replace(/^0/, '')
   const where = {
+    resellerId: owner,
     AND: [
       filter === 'semua' ? {} : filter === 'baru' ? isNew : { NOT: isNew },
       search ? { OR: [
@@ -44,7 +45,7 @@ export async function getOrders(filter: OrderFilter, search: string, page: numbe
   const [rows, total, newCount] = await Promise.all([
     prisma.invitationOrder.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * perPage, take: perPage }),
     prisma.invitationOrder.count({ where }),
-    prisma.invitationOrder.count({ where: isNew }),
+    prisma.invitationOrder.count({ where: { resellerId: owner, ...isNew } }),
   ])
   const weddings = await prisma.wedding.findMany({
     where: { id: { in: rows.flatMap((o) => o.weddingId ?? []) } },
@@ -62,10 +63,10 @@ export async function getOrders(filter: OrderFilter, search: string, page: numbe
   return { items, total, totalPages: Math.ceil(total / perPage), newCount }
 }
 
-/** Untuk angka di sidebar: gangguan di sini tidak boleh menutup seluruh halaman admin */
-export async function countNewOrders(): Promise<number> {
+/** Untuk angka di sidebar: gangguan di sini tidak boleh menutup seluruh dashboard */
+export async function countNewOrders(owner: string | null): Promise<number> {
   try {
-    return await prisma.invitationOrder.count({ where: await newOrders() })
+    return await prisma.invitationOrder.count({ where: { resellerId: owner, ...(await newOrders(owner)) } })
   } catch (err) {
     console.error('[order] gagal menghitung pesanan:', err instanceof Error ? err.message : err)
     return 0

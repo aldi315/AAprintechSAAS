@@ -1,52 +1,40 @@
 'use client'
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2, MoreHorizontal } from 'lucide-react'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { Loader2, Power, PowerOff } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import type { AccessState } from '@/core/entities/subscription.entity'
 import { activateTenantAction, deactivateTenantAction } from '../_actions/tenant.actions'
 
 export function TenantActions({ resellerId, state, name }: { resellerId: string; state: AccessState; name: string }) {
   const router = useRouter()
+  const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
+  const active = state === 'ACTIVE'
 
-  const run = (action: (id: string) => Promise<unknown>) => {
+  const run = () => {
     startTransition(async () => {
-      await action(resellerId)
+      try {
+        const res = await (active ? deactivateTenantAction : activateTenantAction)(resellerId)
+        if (!res.success) showAlert('Status belum berubah', res.error ?? 'Coba lagi.', 'error')
+      } catch {
+        showAlert('Status belum berubah', 'Periksa koneksi internet, lalu coba lagi.', 'error')
+      }
       router.refresh()
     })
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
-        aria-label={`Aksi untuk ${name}`}
-        disabled={isPending}
-      >
-        {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
-        {state === 'ACTIVE' ? (
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => {
-              if (confirm(`Nonaktifkan ${name}? Reseller tidak bisa membuka dashboard dan Homepage Katalog-nya disembunyikan.`)) {
-                run(deactivateTenantAction)
-              }
-            }}
-          >
-            Nonaktifkan
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem onClick={() => run(activateTenantAction)}>Aktifkan</DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button
+      variant={active ? 'destructive' : 'default'}
+      size="lg"
+      disabled={isPending}
+      onClick={() => (active
+        ? showAlert(`Nonaktifkan ${name}?`, 'Reseller tidak bisa membuka dashboard, dan tokonya disembunyikan. Undangan yang sudah terbit tetap bisa dibuka tamu.', 'confirm', run)
+        : run())}
+    >
+      {isPending ? <Loader2 className="animate-spin" /> : active ? <PowerOff /> : <Power />} {active ? 'Nonaktifkan' : 'Aktifkan'}
+    </Button>
   )
 }

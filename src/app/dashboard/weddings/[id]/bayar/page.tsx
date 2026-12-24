@@ -12,6 +12,7 @@ import { activeLabel, activeUntil } from '@/lib/active-period'
 import { PaymentPanel } from './PaymentPanel'
 import { TransferPanel, type LastTransfer } from './TransferPanel'
 import { PublishPanel } from './PublishPanel'
+import { restricted } from '@/lib/invitation-lock'
 import { WizardSteps } from '../../_components/WizardSteps'
 import { getOfferedBankAccounts, midtransModeFor } from '@/lib/payment-methods'
 import { getQris } from '@/lib/qris'
@@ -129,13 +130,14 @@ export default async function PaymentPage({ params }: PageProps) {
           )}
 
           <ul className="space-y-1.5 border-t pt-4 text-sm text-muted-foreground">
-            {[free ? 'Undangan aktif & bisa dibagikan ke tamu' : 'Aktif minimal 6 bulan sejak dipublikasikan', 'Tamu, RSVP & ucapan tanpa batas', 'Edit isi undangan kapan saja'].map((f) => (
+            {[free ? 'Undangan aktif & bisa dibagikan ke tamu' : 'Aktif minimal 6 bulan sejak dipublikasikan', 'Tamu, RSVP & ucapan tanpa batas', 'Isi undangan tetap bisa diedit'].map((f) => (
               <li key={f} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" />{f}</li>
             ))}
           </ul>
           {!paid && !free && (
             <p className="border-t pt-4 text-xs leading-relaxed text-muted-foreground">
-              Periksa hasil undangan sebelum membayar. Satu pembayaran untuk satu acara, dan pembayaran tidak dapat dikembalikan
+              Periksa ejaan nama dan hasil undangan sebelum membayar. Satu pembayaran untuk satu undangan: setelah lunas, nama hanya
+              bisa diganti lewat admin, dan pembayaran tidak dapat dikembalikan
               kecuali sesuai{' '}
               <Link href="/syarat-ketentuan" target="_blank" className="font-medium text-foreground underline underline-offset-4">Syarat dan ketentuan</Link>.
             </p>
@@ -180,7 +182,7 @@ export default async function PaymentPage({ params }: PageProps) {
 
           <section className="rounded-xl border bg-card order-last p-5 space-y-4 h-fit">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Terbitkan</h2>
-            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={paid || free} path={invitationPath(wedding.slug)} customer={ctx.role === 'MEMBER'} paid={paid && !free} publishedBefore={Boolean(wedding.publishedAt)} activeText={until && activeLabel(until)} />
+            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={paid || free} path={invitationPath(wedding.slug)} locked={restricted(ctx.role)} paid={paid && !free} publishedBefore={Boolean(wedding.publishedAt)} activeText={until && activeLabel(until)} />
           </section>
           </div>
 

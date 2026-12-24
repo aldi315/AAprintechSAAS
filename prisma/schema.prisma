@@ -107,6 +107,7 @@ model Reseller {
   commissions   ResellerCommission[]
   payouts       ResellerPayout[]
   activityLogs  ActivityLog[]
+  orders        InvitationOrder[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -429,9 +430,13 @@ model InvitationOrder {
   data         Json
   /// Undangan yang dibuat dari pesanan ini; null = belum diproses
   weddingId    String?
+  /// Toko reseller pemilik form; null = form AA Printech
+  resellerId   String?
+  reseller     Reseller? @relation(fields: [resellerId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
 
   @@index([createdAt])
+  @@index([resellerId, createdAt])
 }
 
 /// Kode OTP email (pendaftaran & lupa password). Kode disimpan sebagai hash.

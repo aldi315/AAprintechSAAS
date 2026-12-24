@@ -68,8 +68,8 @@ export function OrderForm({ templates, initialTemplateId, contacts, store }: {
   templates: TemplateOption[]
   initialTemplateId: string
   contacts: WhatsappContact[]
-  /** Form milik toko reseller: isian dikirim lewat WhatsApp ke contacts[0], tidak disimpan di situs */
-  store?: { path: string; color: string }
+  /** Form milik toko reseller: isian disimpan untuk reseller itu, dan dikirim juga lewat WhatsApp ke contacts[0] */
+  store?: { slug: string; color: string }
 }) {
   const initial = templates.find((t) => t.id === initialTemplateId)
   const [templateId, setTemplateId] = useState(initial?.id ?? '')
@@ -79,6 +79,8 @@ export function OrderForm({ templates, initialTemplateId, contacts, store }: {
   const [error, setError] = useState<FieldError>(null)
   const [sent, setSent] = useState<string | null>(null)
   const [waUrl, setWaUrl] = useState('')
+  /** false = hanya sampai lewat WhatsApp, karena gagal disimpan */
+  const [stored, setStored] = useState(true)
   const [isPending, startTransition] = useTransition()
 
   const kind = EVENT_KINDS[kindKey]
@@ -127,8 +129,12 @@ export function OrderForm({ templates, initialTemplateId, contacts, store }: {
       // Harus langsung di dalam klik, supaya tidak dianggap pop-up dan diblokir browser
       window.open(url, '_blank', 'noopener')
       setWaUrl(url)
-      setSent(orderTitle(parsed.data))
-      window.scrollTo({ top: 0 })
+      startTransition(async () => {
+        const saved = await submitOrderAction(input, get('website'), store.slug).catch(() => null)
+        setStored(Boolean(saved?.success))
+        setSent(orderTitle(parsed.data))
+        window.scrollTo({ top: 0 })
+      })
       return
     }
     startTransition(async () => {
@@ -150,15 +156,17 @@ export function OrderForm({ templates, initialTemplateId, contacts, store }: {
   if (sent !== null && store) {
     return (
       <div role="status" className="mt-8 rounded-2xl border border-[#3A2508]/10 bg-white p-6 sm:p-8">
-        <h2 className="text-2xl font-bold tracking-tight text-[#3A2508]">Satu langkah lagi: tekan kirim di WhatsApp</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-[#3A2508]">{stored ? 'Pesanan terkirim' : 'Satu langkah lagi: tekan kirim di WhatsApp'}</h2>
         <p className="mt-2 max-w-[60ch] leading-relaxed text-[#5A4A33]">
-          Data {sent} sudah tertulis di pesan untuk {contacts[0].name}. Pesanan baru sampai setelah Anda menekan kirim. Setelah itu, kirim juga foto untuk undangan di obrolan yang sama.
+          {stored
+            ? `Data ${sent} sudah diterima ${contacts[0].name}. Tekan kirim juga di WhatsApp supaya cepat ditanggapi, lalu kirim foto untuk undangan di obrolan yang sama.`
+            : `Data ${sent} sudah tertulis di pesan untuk ${contacts[0].name}. Pesanan baru sampai setelah Anda menekan kirim. Setelah itu, kirim juga foto untuk undangan di obrolan yang sama.`}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a href={waUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0F7A45] px-6 py-3 font-semibold text-white transition hover:bg-[#0B6638]">
             <Send className="size-4" /> Buka WhatsApp
           </a>
-          <Link href={store.path} className={plainButton}>Kembali ke katalog</Link>
+          <Link href={`/${store.slug}`} className={plainButton}>Kembali ke katalog</Link>
         </div>
       </div>
     )
@@ -257,7 +265,7 @@ export function OrderForm({ templates, initialTemplateId, contacts, store }: {
           <Field name="giftAddress" label="Alamat" multiline maxLength={500} error={error} className="sm:col-span-2" />
           <Field name="giftRecipient" label="Penerima" maxLength={80} error={error} />
           <Field name="giftWhatsapp" label="WhatsApp penerima" type="tel" inputMode="tel" maxLength={20} error={error} />
-          <Field name="note" label="Catatan untuk admin" multiline maxLength={1000} placeholder="Misalnya lagu, warna, atau permintaan khusus" error={error} className="sm:col-span-2" />
+          <Field name="note" label={store ? 'Catatan' : 'Catatan untuk admin'} multiline maxLength={1000} placeholder="Misalnya lagu, warna, atau permintaan khusus" error={error} className="sm:col-span-2" />
         </Block>
 
         {/* Jebakan robot: tidak terlihat dan dilewati tombol Tab */}
@@ -282,7 +290,7 @@ export function OrderForm({ templates, initialTemplateId, contacts, store }: {
             </div>
           </div>
         ) : (
-          <p className="text-sm leading-relaxed text-[#6B5A40]">Belum dipilih. Kalau masih bingung, lewati saja. Admin akan membantu memilihkan.</p>
+          <p className="text-sm leading-relaxed text-[#6B5A40]">Belum dipilih. Kalau masih bingung, lewati saja. {store ? contacts[0].name : 'Admin'} akan membantu memilihkan.</p>
         )}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setPicking(true)} className={plainButton}>{selected ? 'Ganti template' : 'Pilih template'}</button>
@@ -292,10 +300,13 @@ export function OrderForm({ templates, initialTemplateId, contacts, store }: {
         <div className="space-y-3 border-t border-[#3A2508]/10 pt-4">
           {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error.field ? 'Periksa isian Anda: ' : ''}{error.message}</p>}
           <button type="submit" disabled={isPending} className={store ? storeButton : `${goldButton} w-full`} style={store && { background: store.color, color: readableOn(store.color) }}>
-            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} {store ? 'Kirim lewat WhatsApp' : 'Kirim pesanan'}
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Kirim pesanan
           </button>
           {store ? (
-            <p className="text-xs leading-relaxed text-[#6B5A40]">WhatsApp terbuka dengan isian Anda, tinggal tekan kirim. Isian tidak disimpan di situs ini.</p>
+            <p className="text-xs leading-relaxed text-[#6B5A40]">
+              Pesanan masuk ke {contacts[0].name}, dan WhatsApp terbuka dengan isian Anda. Dengan mengirim, Anda menyetujui{' '}
+              <Link href="/kebijakan-privasi" target="_blank" className="font-semibold underline underline-offset-2">kebijakan privasi</Link> kami.
+            </p>
           ) : (
             <p className="text-xs leading-relaxed text-[#6B5A40]">
               Foto dikirim lewat WhatsApp setelah ini. Dengan mengirim, Anda menyetujui{' '}

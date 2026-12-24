@@ -10,14 +10,15 @@ import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { publishWarning } from '@/lib/active-period'
 import { Button } from '@/presentation/dashboard/components/ui/Button'
 
-export function PublishPanel({ weddingId, status, canPublish, path, customer, paid, publishedBefore, activeText }: {
+export function PublishPanel({ weddingId, status, canPublish, path, locked, paid, publishedBefore, activeText }: {
   weddingId: string
   status: string
   /** Lunas atau gratis */
   canPublish: boolean
   /** Alamat undangan, mis. /invitation/andi-sinta */
   path: string
-  customer: boolean
+  /** Setelah terbit, hanya admin yang bisa membatalkannya */
+  locked: boolean
   paid: boolean
   publishedBefore: boolean
   /** Mis. "Aktif sampai 24 Juni 2027" */
@@ -68,7 +69,7 @@ export function PublishPanel({ weddingId, status, canPublish, path, customer, pa
         <p className="flex items-start gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 w-4 h-4 shrink-0" /> Tombol terbit aktif setelah pembayaran lunas.</p>
       )}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <Button type="button" onClick={() => showAlert('Publish undangan?', publishWarning({ customer, paid, publishedBefore }), 'confirm', publish)} loading={isPending} disabled={!canPublish} icon={<Globe className="w-4 h-4" />}>
+      <Button type="button" onClick={() => showAlert('Publish undangan?', publishWarning({ locked, paid, publishedBefore }), 'confirm', publish)} loading={isPending} disabled={!canPublish} icon={<Globe className="w-4 h-4" />}>
         Terbitkan undangan
       </Button>
     </div>

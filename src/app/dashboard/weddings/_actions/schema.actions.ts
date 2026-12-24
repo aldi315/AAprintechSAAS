@@ -12,6 +12,8 @@ import { settleCommission } from '@/lib/commission'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 import { revalidatePath } from 'next/cache'
 import { logWeddingActivity } from '@/lib/activity'
+import { eventKindOf, joinNames } from '@/lib/event-kinds'
+import { KIND_LOCKED, foreignName, namesLocked, restricted } from '@/lib/invitation-lock'
 
 const SectionItemSchema = z.object({
   id: z.string(),
@@ -51,7 +53,7 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
   // Verify ownership
   const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, ...weddingScope(ctx) },
-    select: { id: true, templateId: true, customConfig: true },
+    select: { id: true, templateId: true, customConfig: true, groomName: true, brideName: true, status: true, paidAt: true, publishedAt: true },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
@@ -64,6 +66,16 @@ export async function updateSchemaAction(input: z.infer<typeof UpdateSchemaInput
       select: { themeConfig: true },
     })
     currentConfig = (template?.themeConfig as any) ?? { version: 1, theme: {}, sections: [] }
+  }
+
+  if (sections && restricted(ctx.role) && namesLocked(wedding)) {
+    const name = foreignName(sections, currentConfig.sections ?? [], wedding)
+    if (name) {
+      return {
+        success: false,
+        error: `Nama "${name}" berbeda dengan nama di undangan ini (${joinNames(wedding.groomName, wedding.brideName)}). Undangan yang sudah dibayar atau terbit tidak bisa diganti untuk orang lain. Hubungi admin bila ada salah ketik.`,
+      }
+    }
   }
 
   // Merge updates
@@ -93,15 +105,18 @@ export async function switchTemplateAction(weddingId: string, templateId: string
 
   const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, ...weddingScope(ctx) },
-    select: { id: true, customerId: true, paidAt: true, price: true, commission: true, status: true },
+    select: { id: true, templateId: true, customerId: true, paidAt: true, publishedAt: true, price: true, commission: true, status: true, template: { select: { name: true } } },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
   const template = await prisma.template.findFirst({
-    where: { id: templateId },
+    where: { id: templateId, ...(restricted(ctx.role) && templateId !== wedding.templateId ? { active: true } : {}) },
     select: { id: true, name: true },
   })
   if (!template) return { success: false, error: 'Template tidak ditemukan.' }
+  if (restricted(ctx.role) && namesLocked(wedding) && eventKindOf(template.name).key !== eventKindOf(wedding.template.name).key) {
+    return { success: false, error: KIND_LOCKED }
+  }
 
   const { price: newPrice, commission: newCommission } = await invoiceFor(ctx.resellerId, templateId, wedding.customerId)
   if (newPrice > wedding.price) {
@@ -115,7 +130,7 @@ export async function switchTemplateAction(weddingId: string, templateId: string
     }
     // Terbit gratis lalu pindah ke template berbayar = terbit tanpa bayar
     if (wedding.status === 'PUBLISHED') {
-      return { success: false, error: `Undangan sudah terbit. ${ctx.role === 'MEMBER' ? 'Hubungi admin untuk menjadikannya draft' : 'Jadikan draft dulu'}, lalu ganti ke template ini dan lakukan pembayaran.` }
+      return { success: false, error: `Undangan sudah terbit. ${restricted(ctx.role) ? 'Hubungi admin untuk menjadikannya draft' : 'Jadikan draft dulu'}, lalu ganti ke template ini dan lakukan pembayaran.` }
     }
     // Bukti bayar yang sedang diperiksa dibuat untuk harga lama
     const reviewing = await prisma.payment.findFirst({

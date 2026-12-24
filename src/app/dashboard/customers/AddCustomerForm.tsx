@@ -1,5 +1,6 @@
 'use client'
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -9,9 +10,10 @@ import { createCustomerAction } from './_actions/customer.actions'
 
 const empty = { name: '', email: '', phone: '', password: '' }
 
-export function AddCustomerForm() {
+/** `order`: dibuka dari pesanan toko, jadi nama dan nomornya sudah terisi */
+export function AddCustomerForm({ order }: { order?: { name: string; phone: string } }) {
   const router = useRouter()
-  const [form, setForm] = useState(empty)
+  const [form, setForm] = useState({ ...empty, ...order })
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
   const [isPending, startTransition] = useTransition()
@@ -72,7 +74,11 @@ export function AddCustomerForm() {
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {done && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{done}</p>}
+      {done && (
+        <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">
+          {done} {order && <Link href="/dashboard/orders" className="font-semibold underline underline-offset-2">Kembali ke pesanan</Link>}
+        </p>
+      )}
 
       <Button type="submit" disabled={isPending} className="w-full">
         {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

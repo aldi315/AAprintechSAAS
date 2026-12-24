@@ -30,6 +30,7 @@ export function AdminLayout({ children, userName, userEmail, payments, newOrders
           userName={userName ?? 'Administrator'}
           userEmail={userEmail}
           settingsHref="/admin/settings"
+          area="admin"
           status={
             payments.proofCount
               ? { label: `${payments.proofCount} bukti bayar perlu dicek`, tone: 'warning', href: '/admin/invitations?pay=proof' }

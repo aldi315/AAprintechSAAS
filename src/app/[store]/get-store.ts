@@ -18,6 +18,6 @@ export const getStore = cache(async (slug: string) => {
     store: storeSettingsOf(reseller.settings),
     whatsapp,
     /** Form pemesanan toko ini; kosong selama reseller belum mengisi nomor WhatsApp */
-    orderPath: whatsapp ? `/${reseller.slug}/pesan` : '',
+    orderPath: whatsapp ? `/${reseller.slug}/form` : '',
   }
 })

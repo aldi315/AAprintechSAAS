@@ -3,6 +3,7 @@ import { getCustomersByTenant } from '@/application/queries/customer.queries'
 import { PageHeader, Panel, EmptyRow } from '@/presentation/backoffice/ui'
 import { AddCustomerForm } from './AddCustomerForm'
 import { formatWhatsapp, waLink } from '@/lib/phone'
+import { prisma } from '@/lib/prisma'
 
 export const metadata = {
   title: 'Pelanggan | AA Printech',
@@ -11,9 +12,15 @@ export const metadata = {
 const formatDate = (d: string) =>
   new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date(d))
 
-export default async function CustomersPage() {
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ pesanan?: string | string[] }> }) {
   const ctx = await requireTenantManager()
-  const customers = await getCustomersByTenant(ctx.resellerId)
+  const { pesanan } = await searchParams
+  const [customers, order] = await Promise.all([
+    getCustomersByTenant(ctx.resellerId),
+    typeof pesanan === 'string'
+      ? prisma.invitationOrder.findFirst({ where: { id: pesanan, resellerId: ctx.resellerId }, select: { customerName: true, whatsapp: true } })
+      : null,
+  ])
 
   return (
     <>
@@ -55,7 +62,7 @@ export default async function CustomersPage() {
         </Panel>
 
         <Panel title="Tambah pelanggan">
-          <AddCustomerForm />
+          <AddCustomerForm order={order ? { name: order.customerName, phone: order.whatsapp } : undefined} />
         </Panel>
       </div>
     </>

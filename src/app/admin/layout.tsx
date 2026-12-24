@@ -20,7 +20,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
     }),
     prisma.wedding.count({ where: { deletedAt: null, price: { gt: 0 }, paidAt: null } }),
     prisma.payment.count({ where: { provider: TRANSFER_PROVIDER, status: 'PENDING' } }),
-    countNewOrders(),
+    countNewOrders(null),
     prisma.resellerPayout.count({ where: { status: 'PENDING' } }),
   ])
 

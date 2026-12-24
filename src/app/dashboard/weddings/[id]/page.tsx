@@ -7,6 +7,7 @@ import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { getWeddingById } from '@/application/queries/wedding.queries'
 import { EditWeddingForm } from './EditWeddingForm'
 import { PaymentBadge } from '@/presentation/backoffice/ui'
+import { namesLocked, restricted, slugLocked } from '@/lib/invitation-lock'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -18,6 +19,7 @@ export default async function EditWeddingPage({ params }: PageProps) {
   const wedding = await getWeddingById(weddingScope(ctx), id)
 
   if (!wedding) notFound()
+  const locked = restricted(ctx.role)
 
   return (
     <div className="space-y-6">
@@ -31,17 +33,17 @@ export default async function EditWeddingPage({ params }: PageProps) {
           {wedding.price > 0 && !wedding.paidAt && (
             <>
               <Link
-                href={`/dashboard/weddings/${wedding.id}/bayar`}
+                href={ctx.isSuperAdmin ? `/admin/invitations?q=${encodeURIComponent(wedding.slug)}` : `/dashboard/weddings/${wedding.id}/bayar`}
                 className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90"
               >
-                <CreditCard className="w-3.5 h-3.5" /> Bayar sekarang
+                <CreditCard className="w-3.5 h-3.5" /> {ctx.isSuperAdmin ? 'Konfirmasi pembayaran' : 'Bayar sekarang'}
               </Link>
               <span className="text-xs text-muted-foreground">Undangan bisa diterbitkan setelah lunas.</span>
             </>
           )}
         </div>
       </div>
-      <EditWeddingForm wedding={wedding} />
+      <EditWeddingForm wedding={wedding} namesLocked={locked && namesLocked(wedding)} slugLocked={locked && slugLocked(wedding)} />
 
       <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
         Tanggal, jam, dan tempat acara diisi di langkah <strong className="text-slate-800">Desain</strong>, pada bagian <strong className="text-slate-800">Acara</strong>.

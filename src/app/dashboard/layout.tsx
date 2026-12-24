@@ -1,4 +1,5 @@
 import { requireReseller } from '@/lib/reseller-guard'
+import { countNewOrders } from '@/application/queries/order.queries'
 import { prisma } from '@/lib/prisma'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/infrastructure/auth/authOptions'
@@ -17,7 +18,11 @@ export default async function DashboardRootLayout({ children }: { children: Reac
     select: { businessName: true },
   })
 
-  const [theme, contacts] = await Promise.all([getDashboardTheme(), ctx.role === 'SUPER_ADMIN' ? [] : getContacts()])
+  const [theme, contacts, newOrders] = await Promise.all([
+    getDashboardTheme(),
+    ctx.role === 'SUPER_ADMIN' ? [] : getContacts(),
+    ctx.role === 'RESELLER' ? countNewOrders(ctx.resellerId) : 0,
+  ])
 
   return (
     <>
@@ -29,6 +34,7 @@ export default async function DashboardRootLayout({ children }: { children: Reac
         role={ctx.role}
         roleLabel={ctx.role === 'MEMBER' ? 'Pelanggan' : ctx.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Reseller'}
         contacts={contacts}
+        newOrders={newOrders}
       >
         {children}
       </DashboardLayout>

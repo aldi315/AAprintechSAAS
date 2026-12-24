@@ -13,6 +13,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import type { AdminArea } from '@/lib/admin-area'
+import { AreaSwitch } from './AreaSwitch'
 import { ChangePasswordDialog } from './ChangePasswordDialog'
 
 export type TopbarStatus = { label: string; tone: 'ok' | 'warning' | 'neutral'; href?: string }
@@ -21,7 +23,7 @@ export type TopbarAction = { label: string; href: string; icon?: LucideIcon; new
 const TZ = 'Asia/Jakarta'
 
 /** Jam & tanggal WIB. Dirender setelah mount agar tidak beda antara server dan browser. */
-function Clock() {
+function Clock({ dateClass }: { dateClass: string }) {
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sinkron dengan jam sistem
@@ -38,7 +40,7 @@ function Clock() {
   return (
     <div className="flex min-w-0 items-baseline gap-2.5">
       <span className="text-xl font-semibold tabular-nums tracking-tight text-foreground">{time.replace('.', ':')}</span>
-      <span className="hidden truncate text-sm text-muted-foreground sm:inline">{date}</span>
+      <span className={cn('hidden truncate text-sm text-muted-foreground', dateClass)}>{date}</span>
     </div>
   )
 }
@@ -55,12 +57,15 @@ export function BackofficeTopbar({
   userName,
   userEmail,
   settingsHref,
+  area,
 }: {
   status?: TopbarStatus
   action?: TopbarAction
   userName?: string
   userEmail?: string
   settingsHref?: string
+  /** Hanya untuk Super Admin: tampilan yang sedang dibuka */
+  area?: AdminArea
 }) {
   const { resolvedTheme, setTheme } = useTheme()
   const [passwordOpen, setPasswordOpen] = useState(false)
@@ -77,11 +82,14 @@ export function BackofficeTopbar({
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-card/85 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-card/70 lg:px-6">
       <SidebarTrigger className="-ml-1 text-muted-foreground hover:text-foreground md:hidden" />
-      <Clock />
+      {/* Tombol Admin/Toko dan pil status memakan tempat, jadi tanggal baru muncul di layar yang cukup lebar */}
+      <Clock dateClass={!area ? 'sm:inline' : status ? '2xl:inline' : 'xl:inline'} />
 
       <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        {area && <AreaSwitch area={area} />}
+
         {status && (
-          <div className="hidden lg:block">
+          <div className="hidden xl:block">
             {status.href ? <Link href={status.href} className="transition-opacity hover:opacity-80">{statusPill}</Link> : statusPill}
           </div>
         )}

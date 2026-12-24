@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           <li><strong>Akun:</strong> nama, email, dan nomor WhatsApp bila diisi. Password disimpan dalam bentuk teracak (hash), sehingga tidak bisa kami baca.</li>
           <li><strong>Toko reseller:</strong> nama usaha, alamat toko, logo, dan pengaturan toko.</li>
           <li><strong>Isi undangan:</strong> nama, tanggal dan lokasi acara, foto, musik, serta data lain yang Anda masukkan, misalnya nomor rekening untuk hadiah.</li>
-          <li><strong>Form pemesanan:</strong> nama dan nomor WhatsApp pemesan, serta data acara yang Anda isi: nama mempelai dan orang tua, akun Instagram, waktu dan lokasi, rekening, dan alamat kado. Hanya admin yang bisa melihatnya, sampai data itu dipakai di undangan yang terbit. Form di toko reseller berbeda: isiannya tidak kami simpan, tetapi langsung menjadi pesan WhatsApp dari Anda ke reseller itu.</li>
+          <li><strong>Form pemesanan:</strong> nama dan nomor WhatsApp pemesan, serta data acara yang Anda isi: nama mempelai dan orang tua, akun Instagram, waktu dan lokasi, rekening, dan alamat kado. Hanya admin yang bisa melihatnya, sampai data itu dipakai di undangan yang terbit. Isian form di toko reseller kami simpan untuk reseller itu, dan juga menjadi pesan WhatsApp dari Anda ke reseller tersebut.</li>
           <li><strong>Daftar tamu dan RSVP:</strong> nama tamu, status kehadiran, jumlah tamu, dan ucapan.</li>
           <li><strong>Pembayaran:</strong> nomor transaksi, jumlah, status, dan bukti bayar bila Anda mengunggahnya. Nomor kartu dan PIN diproses oleh Midtrans dan tidak kami simpan.</li>
           <li><strong>Catatan aktivitas:</strong> apa yang dilakukan di sebuah akun dan kapan, misalnya masuk, mengubah undangan, dan membayar. Hanya admin yang bisa melihatnya.</li>
@@ -61,7 +61,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Undangan yang sudah terbit</strong> bisa dibuka oleh siapa saja yang memiliki tautannya, termasuk foto, lokasi, nomor rekening, serta nama dan ucapan tamu yang ditampilkan di dalamnya.</li>
           <li><strong>Pemilik undangan</strong> melihat daftar tamu dan jawaban RSVP undangannya.</li>
-          <li><strong>Reseller</strong> melihat data pelanggan dan undangan yang dikelolanya.</li>
+          <li><strong>Reseller</strong> melihat data pelanggan, undangan yang dikelolanya, dan pesanan yang masuk lewat form di tokonya.</li>
           <li><strong>Admin AA Printech</strong> dapat melihat data di atas untuk menjalankan layanan dan membantu Anda.</li>
         </ul>
       </LegalSection>

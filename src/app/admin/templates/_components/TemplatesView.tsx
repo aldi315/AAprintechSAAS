@@ -234,7 +234,7 @@ export function TemplatesView({ templates, categories: initialCategories }: Temp
         {/* ---- TEMPLATES TAB ---- */}
         <TabsContent value="templates">
           <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+            <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center">
               <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input

@@ -2,6 +2,7 @@
 
 import { requireSuperAdmin } from '@/lib/session'
 import { settleCommission } from '@/lib/commission'
+import { recordManualPayment } from '@/lib/manual-payment'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { logActivity, logWeddingActivity, weddingNames } from '@/lib/activity'
@@ -164,18 +165,28 @@ export async function updateWeddingStatus(id: string, status: 'DRAFT' | 'PUBLISH
 }
 
 /**
- * Konfirmasi pembayaran manual oleh admin (belum ada payment gateway).
+ * Konfirmasi pembayaran manual oleh admin; uangnya ikut dicatat di Payment supaya masuk hitungan pendapatan.
  * paid=false membatalkan konfirmasi; undangan yang sudah terbit tidak ditarik otomatis.
  */
 export async function setWeddingPaid(id: string, paid: boolean) {
   await requireSuperAdmin()
   try {
-    await prisma.$transaction(async (tx) => {
-      await tx.wedding.update({ where: { id }, data: { paidAt: paid ? new Date() : null } })
+    const changed = await prisma.$transaction(async (tx) => {
+      // Syarat status lama: klik ganda atau dua admin bersamaan tidak mencatat uang dua kali
+      const { count } = await tx.wedding.updateMany({
+        where: { id, paidAt: paid ? null : { not: null } },
+        data: { paidAt: paid ? new Date() : null },
+      })
+      if (count === 0) return false
+      const wedding = await tx.wedding.findUniqueOrThrow({ where: { id }, select: { id: true, resellerId: true, price: true } })
+      await recordManualPayment(tx, wedding, paid)
       await settleCommission(tx, id)
+      return true
     })
+    if (!changed) return { success: true }
     await logWeddingActivity(paid ? 'payment.marked-paid' : 'payment.marked-unpaid', id)
-    revalidatePath('/admin/invitations')
+    revalidatePath('/admin', 'layout')
+    revalidatePath(`/dashboard/weddings/${id}/bayar`)
     return { success: true }
   } catch (error: any) {
     console.error('Error updating payment status:', error)

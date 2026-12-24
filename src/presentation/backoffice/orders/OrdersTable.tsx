@@ -12,22 +12,33 @@ import { eventKindOf } from '@/lib/event-kinds'
 import { orderSections, orderText } from '@/lib/order-form'
 import { formatWhatsapp, waLink } from '@/lib/phone'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
-import { createFromOrderAction, deleteOrderAction } from '../_actions/order.actions'
 
 interface Template { id: string; name: string; price: number }
+interface Customer { id: string; name: string; email: string; phone: string | null }
+
+export interface OrdersTableProps {
+  orders: OrderListItem[]
+  templates: Template[]
+  emptyText: string
+  /** Hanya untuk reseller: undangannya wajib dibuat untuk salah satu pelanggannya */
+  customers?: Customer[]
+  create: (orderId: string, templateId: string, customerId?: string) => Promise<{ success: true; id: string } | { success: false; error: string }>
+  remove: (orderId: string) => Promise<{ success: boolean; error?: string }>
+}
 
 const day = (iso: string, timeZone = 'Asia/Jakarta') => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone })
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
-const designPath = (id: string) => `/admin/invitations/${id}/design`
 
-export function OrdersTable({ orders, templates, emptyText }: { orders: OrderListItem[]; templates: Template[]; emptyText: string }) {
+export function OrdersTable({ orders, templates, emptyText, customers, create: createWedding, remove: removeOrder }: OrdersTableProps) {
   const router = useRouter()
   const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
   const [openId, setOpenId] = useState<string | null>(null)
   const [templateId, setTemplateId] = useState('')
+  const [customerId, setCustomerId] = useState('')
   const [copied, setCopied] = useState(false)
 
+  const designPath = (id: string) => (customers ? `/dashboard/weddings/${id}/editor` : `/admin/invitations/${id}/design`)
   const open = orders.find((o) => o.id === openId)
   const templateName = (id: string) => (id ? templates.find((t) => t.id === id)?.name ?? 'Tidak tersedia lagi' : 'Belum dipilih')
   // Template satu nama tidak bisa menampung dua nama, dan sebaliknya
@@ -37,6 +48,8 @@ export function OrdersTable({ orders, templates, emptyText }: { orders: OrderLis
   const show = (order: OrderListItem) => {
     setCopied(false)
     setTemplateId(templates.some((t) => t.id === order.data.templateId) ? order.data.templateId : '')
+    // Pelanggan yang nomornya sama dengan pemesan langsung terpilih
+    setCustomerId(customers?.find((c) => c.phone === order.whatsapp)?.id ?? '')
     setOpenId(order.id)
   }
 
@@ -50,7 +63,7 @@ export function OrdersTable({ orders, templates, emptyText }: { orders: OrderLis
   }
 
   const create = (order: OrderListItem) => startTransition(async () => {
-    const res = await createFromOrderAction(order.id, templateId)
+    const res = await createWedding(order.id, templateId, customerId)
     if (res.success) router.push(designPath(res.id))
     else {
       showAlert('Belum bisa dibuat', res.error, 'error')
@@ -61,7 +74,7 @@ export function OrdersTable({ orders, templates, emptyText }: { orders: OrderLis
   const remove = (order: OrderListItem) =>
     showAlert('Hapus pesanan?', `Isian ${order.title} dari ${order.customerName} akan dihapus dan tidak bisa dikembalikan.${order.wedding ? ' Undangannya tetap ada.' : ''}`, 'confirm', () =>
       startTransition(async () => {
-        const res = await deleteOrderAction(order.id)
+        const res = await removeOrder(order.id)
         if (!res.success) showAlert('Gagal', res.error ?? 'Pesanan gagal dihapus.', 'error')
         router.refresh()
       }))
@@ -135,7 +148,16 @@ export function OrdersTable({ orders, templates, emptyText }: { orders: OrderLis
               {open.wedding ? (
                 <Button nativeButton={false} render={<Link href={designPath(open.wedding.id)} />}><Palette /> Buka desain undangan</Button>
               ) : (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end">
+                  {customers && (
+                    <label className="text-xs text-muted-foreground">
+                      Pelanggan
+                      <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="mt-1 block h-9 w-full rounded-lg border bg-background px-3 text-sm text-foreground sm:w-60">
+                        <option value="">Pilih pelanggan</option>
+                        {customers.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.email})</option>)}
+                      </select>
+                    </label>
+                  )}
                   <label className="text-xs text-muted-foreground">
                     Template
                     <select value={templateId} onChange={(e) => setTemplateId(e.target.value)} className="mt-1 block h-9 w-full rounded-lg border bg-background px-3 text-sm text-foreground sm:w-60">
@@ -143,12 +165,18 @@ export function OrdersTable({ orders, templates, emptyText }: { orders: OrderLis
                       {fitting.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
                   </label>
-                  <Button className="h-9" onClick={() => create(open)} disabled={isPending || !templateId}>
+                  <Button className="h-9" onClick={() => create(open)} disabled={isPending || !templateId || Boolean(customers && !customerId)}>
                     {isPending ? <Loader2 className="animate-spin" /> : <WandSparkles />} Buat undangan
                   </Button>
                 </div>
               )}
             </div>
+            {!open.wedding && customers && !customerId && (
+              <p className="rounded-lg bg-muted px-3 py-2.5 text-sm text-foreground">
+                Pemesan belum punya akun?{' '}
+                <Link href={`/dashboard/customers?pesanan=${open.id}`} className="font-semibold text-primary underline underline-offset-2">Tambahkan sebagai pelanggan</Link>, lalu kembali ke pesanan ini.
+              </p>
+            )}
             {!open.wedding && <p className="text-xs text-muted-foreground">Isian di atas langsung masuk ke undangan sebagai draft. Foto, cerita, dan lagu masih contoh template, jadi ganti sebelum terbit.</p>}
           </DialogContent>
         )}

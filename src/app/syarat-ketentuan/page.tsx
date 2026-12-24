@@ -33,6 +33,7 @@ export default function TermsPage() {
           <li>Undangan berbayar bisa diterbitkan setelah pembayaran terkonfirmasi. Transfer bank diperiksa lebih dulu oleh admin.</li>
           <li>Perubahan harga template tidak berlaku untuk undangan yang sudah lunas.</li>
           <li>Undangan yang sudah dibayar tidak bisa dihapus sendiri, dan yang sudah dipublikasikan tidak bisa ditarik kembali sendiri. Hubungi kami bila perlu.</li>
+          <li>Satu pembayaran berlaku untuk satu undangan. Setelah dibayar atau dipublikasikan, namanya tidak bisa diganti untuk orang atau acara lain, dan alamat undangan yang sudah dipublikasikan tidak bisa diubah. Hubungi kami bila ada salah ketik. Aturan ini berlaku untuk pelanggan dan reseller.</li>
         </ul>
       </LegalSection>
 

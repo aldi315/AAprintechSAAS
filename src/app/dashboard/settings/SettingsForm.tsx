@@ -264,7 +264,7 @@ export function SettingsForm({ tenant, rootDomain, templates, canOrder, fontClas
           color={color}
           layout={layout}
           templates={shownTemplates}
-          orderPath={canOrder ? `/${savedSlug}/pesan` : ''}
+          orderPath={canOrder ? `/${savedSlug}/form` : ''}
           fontClassName={fontClassName}
         />
       </div>

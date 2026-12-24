@@ -50,6 +50,7 @@ export interface WeddingDetail {
   hasCustomer: boolean
   price: number
   paidAt: string | null
+  publishedAt: string | null
   /** Komisi reseller; 0 untuk pelanggan karena harga modal resellernya tidak boleh terlihat */
   commission: number
   events: Array<{
@@ -165,6 +166,7 @@ export async function getWeddingById(scope: WeddingScope, weddingId: string): Pr
     commission: scope.customerId ? 0 : w.commission,
     price: w.price,
     paidAt: w.paidAt?.toISOString() ?? null,
+    publishedAt: w.publishedAt?.toISOString() ?? null,
     events: w.events.map((e: any) => ({
       id: e.id,
       name: e.name,

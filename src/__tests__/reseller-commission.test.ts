@@ -125,7 +125,7 @@ describe('komisi', () => {
 
   it('undangan dihapus: saldo tetap, kecuali uangnya kemudian dikembalikan', async () => {
     await paidByAdmin()
-    as('RESELLER')
+    as('SUPER_ADMIN') // yang sudah lunas hanya bisa dihapus admin
     expect((await deleteWeddingAction(id)).success).toBe(true)
     await settleCommission(prisma, id)
     expect(await available()).toBe(22_500)

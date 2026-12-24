@@ -6,9 +6,10 @@ import { Card, CardContent } from '@/components/ui/card'
 import { StatusBadge } from '@/presentation/dashboard/components/ui/Badge'
 import { EmptyState } from '@/presentation/dashboard/components/ui/EmptyState'
 import { Button } from "@/components/ui/button"
-import { Heart, Plus, Eye, CalendarDays, CalendarClock, ClipboardCheck, Palette, ScanLine, Users, CreditCard } from 'lucide-react'
+import { BadgeCheck, Heart, Plus, Eye, CalendarDays, CalendarClock, ClipboardCheck, Palette, ScanLine, Users, CreditCard } from 'lucide-react'
 import Link from 'next/link'
 import { activeLabel } from '@/lib/active-period'
+import { restricted } from '@/lib/invitation-lock'
 import { WeddingActions } from './WeddingActions'
 
 interface PageProps {
@@ -104,7 +105,23 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                     </p>
                   )}
 
-                  {w.price > 0 && !w.paidAt && (
+                  {/* Yang membayar pelanggannya; admin hanya mengonfirmasi */}
+                  {w.price > 0 && !w.paidAt && ctx.isSuperAdmin && (
+                    <div className="space-y-2 rounded-lg bg-muted px-3 py-2.5 text-xs">
+                      <p className="flex items-center justify-between gap-2 text-muted-foreground">
+                        <span>Belum dibayar{w.customerName ? ' pelanggan' : ''}</span>
+                        <span className="shrink-0 font-semibold text-foreground">Rp {w.price.toLocaleString('id-ID')}</span>
+                      </p>
+                      <Link
+                        href={`/admin/invitations?q=${encodeURIComponent(w.slug)}`}
+                        className="flex items-center justify-center gap-1.5 rounded-lg border bg-card px-3 py-2 font-semibold text-foreground hover:bg-accent"
+                      >
+                        <BadgeCheck className="w-3.5 h-3.5" /> Konfirmasi pembayaran
+                      </Link>
+                    </div>
+                  )}
+
+                  {w.price > 0 && !w.paidAt && !ctx.isSuperAdmin && (
                     <Link
                       href={`/dashboard/weddings/${w.id}/bayar`}
                       className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
@@ -139,7 +156,7 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                       weddingId={w.id}
                       slug={w.slug}
                       status={w.status}
-                      customer={ctx.role === 'MEMBER'}
+                      locked={restricted(ctx.role)}
                       paid={Boolean(w.paidAt)}
                       publishedBefore={Boolean(w.publishedAt)}
                     />

@@ -13,19 +13,21 @@ interface DashboardLayoutProps {
   role?: string
   roleLabel?: string
   contacts?: WhatsappContact[]
+  newOrders?: number
 }
 
-export function DashboardLayout({ children, userName, userEmail, resellerName, role, roleLabel, contacts }: DashboardLayoutProps) {
+export function DashboardLayout({ children, userName, userEmail, resellerName, role, roleLabel, contacts, newOrders }: DashboardLayoutProps) {
   const isCustomer = role === 'MEMBER'
   return (
     <SidebarProvider>
-      <DashboardSidebar role={role} roleLabel={roleLabel} contacts={contacts} />
+      <DashboardSidebar role={role} roleLabel={roleLabel} contacts={contacts} newOrders={newOrders} />
 
       <SidebarInset className="min-w-0 bg-background">
         <BackofficeTopbar
           userName={userName}
           // Pelanggan tidak perlu melihat nama tenant (AA Printech / reseller) di bawah namanya
           userEmail={isCustomer ? userEmail : (resellerName ?? userEmail)}
+          area={role === 'SUPER_ADMIN' ? 'toko' : undefined}
           settingsHref={isCustomer ? undefined : '/dashboard/settings'}
           action={{ label: 'Buat undangan', href: '/dashboard/weddings/new', icon: Plus }}
         />

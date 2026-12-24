@@ -10,6 +10,7 @@ import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { TIMEZONES, fromLocalParts } from '@/lib/event-time'
 import { logWeddingActivity } from '@/lib/activity'
+import { EVENTS_LOCKED, namesLocked, restricted, reusesEvents } from '@/lib/invitation-lock'
 
 const EventInput = z.object({
   name: z.string().trim().min(2, 'Nama acara wajib diisi').max(80),
@@ -45,7 +46,10 @@ export async function saveEventsAction(input: z.input<typeof SaveEventsInput>): 
   const { weddingId, timezone, events } = parsed.data
 
   const ctx = await requireReseller()
-  const wedding = await prisma.wedding.findFirst({ where: { id: weddingId, ...weddingScope(ctx) }, select: { id: true } })
+  const wedding = await prisma.wedding.findFirst({
+    where: { id: weddingId, ...weddingScope(ctx) },
+    select: { id: true, status: true, paidAt: true, publishedAt: true, events: { select: { startTime: true, endTime: true } } },
+  })
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
 
   if (events.some((e) => e.mapsUrl && !/^https?:\/\//i.test(e.mapsUrl))) {
@@ -70,6 +74,8 @@ export async function saveEventsAction(input: z.input<typeof SaveEventsInput>): 
       note: e.note || null,
     })
   }
+
+  if (restricted(ctx.role) && namesLocked(wedding) && reusesEvents(rows, wedding.events)) return { success: false, error: EVENTS_LOCKED }
 
   await prisma.$transaction([
     prisma.weddingEvent.deleteMany({ where: { weddingId } }),

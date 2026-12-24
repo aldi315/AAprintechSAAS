@@ -9,7 +9,7 @@ vi.mock('@/lib/maintenance', () => ({ isMaintenanceMode: async () => false }))
 vi.mock('@/lib/session', () => ({ requireSuperAdmin: async () => { if (!state.admin) throw new Error('ditolak') } }))
 vi.mock('@/application/queries/wedding.queries', () => ({
   getPlatformTenant: async () => ({ id: state.tenant, slug: 'x' }),
-  priceForTemplate: async () => 65000,
+  invoiceFor: async () => ({ price: 65000, commission: 0 }),
 }))
 
 import { createFromOrderAction, deleteOrderAction } from '@/app/admin/orders/_actions/order.actions'
@@ -117,11 +117,11 @@ describe('jadikan undangan', () => {
   })
 
   it('daftar: baru, sudah dibuat, dan kembali baru bila undangannya dihapus', async () => {
-    const list = async (f: 'baru' | 'dibuat' | 'semua') => (await getOrders(f, RUN, 1)).total
+    const list = async (f: 'baru' | 'dibuat' | 'semua') => (await getOrders(null, f, RUN, 1)).total
     expect([await list('baru'), await list('dibuat'), await list('semua')]).toEqual([0, 1, 1])
     await db.wedding.updateMany({ where: { resellerId: state.tenant }, data: { deletedAt: new Date() } })
     expect([await list('baru'), await list('dibuat')]).toEqual([1, 0])
-    expect((await getOrders('semua', '081234567890', 1)).items.some((o) => o.customerName === RUN)).toBe(true)
+    expect((await getOrders(null, 'semua', '081234567890', 1)).items.some((o) => o.customerName === RUN)).toBe(true)
     // Slug lama masih dipegang undangan yang dihapus, jadi dipakai slug berikutnya
     const [order] = await orders()
     expect((await createFromOrderAction(order.id, templateId)).success).toBe(true)

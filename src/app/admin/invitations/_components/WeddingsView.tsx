@@ -47,10 +47,10 @@ const SORT_OPTIONS = [
 const isAAPrintech = (w: any) => w.reseller?.owner?.role === 'SUPER_ADMIN'
 const coupleName = (w: any) => joinNames(w.brideName, w.groomName)
 
-export function WeddingsView({ weddings, resellers, templates, pendingTransfers = {}, initialPayment = 'all' }: { weddings: any[], resellers: any[], templates: any[], pendingTransfers?: Record<string, PendingTransfer>, initialPayment?: string }) {
+export function WeddingsView({ weddings, resellers, templates, pendingTransfers = {}, initialPayment = 'all', initialSearch = '' }: { weddings: any[], resellers: any[], templates: any[], pendingTransfers?: Record<string, PendingTransfer>, initialPayment?: string, initialSearch?: string }) {
   const { showAlert } = useAlert()
   const router = useRouter()
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(initialSearch)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingWedding, setEditingWedding] = useState<any>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -235,7 +235,7 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
       </div>
 
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center">
           <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <Input

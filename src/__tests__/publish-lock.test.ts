@@ -92,8 +92,21 @@ describe('pelanggan', () => {
 })
 
 describe('pengelola', () => {
-  it('reseller tetap bisa unpublish dan menghapus', async () => {
+  it('reseller terkunci seperti pelanggan: tidak bisa unpublish, menghapus, atau mengaktifkan yang dinonaktifkan', async () => {
     as('RESELLER')
+    await set({ paidAt: new Date(), status: 'PUBLISHED', publishedAt: new Date() })
+    expect((await setPublishedAction(id, false)).success).toBe(false)
+    expect((await deleteWeddingAction(id)).success).toBe(false)
+    await set({ status: 'DRAFT' })
+    expect((await deleteWeddingAction(id)).success).toBe(false) // lunas, belum terbit
+    await set({ status: 'ARCHIVED' })
+    expect((await setPublishedAction(id, true)).success).toBe(false)
+    await set({ status: 'DRAFT', paidAt: null, publishedAt: null })
+    expect((await deleteWeddingAction(id)).success).toBe(true)
+  })
+
+  it('admin tetap bisa unpublish dan menghapus', async () => {
+    as('SUPER_ADMIN')
     await set({ paidAt: new Date(), status: 'PUBLISHED', publishedAt: new Date() })
     expect((await setPublishedAction(id, false)).success).toBe(true)
     expect((await deleteWeddingAction(id)).success).toBe(true)

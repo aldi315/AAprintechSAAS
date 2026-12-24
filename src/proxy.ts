@@ -12,6 +12,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
+import { AREA_COOKIE } from '@/lib/admin-area'
 import { isMaintenanceMode } from '@/lib/maintenance'
 
 // Route yang wajib login
@@ -53,6 +54,12 @@ export async function proxy(request: NextRequest) {
     if (isSuperAdminRoute && token.role !== 'SUPER_ADMIN') {
       return NextResponse.redirect(new URL('/unauthorized', request.url))
     }
+
+    // Beranda Super Admin adalah /admin, kecuali ia memilih Toko di header.
+    // Halaman di dalam /dashboard (undangan, tamu, buku tamu) selalu bisa dibuka.
+    if (nextUrl.pathname === '/dashboard' && token.role === 'SUPER_ADMIN' && request.cookies.get(AREA_COOKIE)?.value !== 'toko') {
+      return NextResponse.redirect(new URL('/admin', request.url))
+    }
   }
 
   // ─── 2. Mode Pemeliharaan ─────────────────────────────────────────────────
@@ -71,7 +78,10 @@ export async function proxy(request: NextRequest) {
     })
     if (token && !nextUrl.searchParams.has('expired')) {
       const dest = token.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard'
-      return NextResponse.redirect(new URL(dest, request.url))
+      const response = NextResponse.redirect(new URL(dest, request.url))
+      // Setiap kali masuk, Super Admin mulai lagi dari tampilan Admin
+      response.cookies.delete(AREA_COOKIE)
+      return response
     }
   }
 

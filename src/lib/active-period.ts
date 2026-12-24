@@ -32,11 +32,11 @@ export function activeLabel(until: Date | string): string {
   return date.getTime() < Date.now() ? `Masa aktif berakhir ${day}` : `Aktif sampai ${day}`
 }
 
-/** Pesan sebelum publish: pelanggan tidak bisa membatalkannya sendiri. */
-export function publishWarning({ customer, paid, publishedBefore }: { customer: boolean; paid: boolean; publishedBefore: boolean }): string {
+/** Pesan sebelum publish: hanya admin yang bisa membatalkannya. */
+export function publishWarning({ locked, paid, publishedBefore }: { locked: boolean; paid: boolean; publishedBefore: boolean }): string {
   return [
     'Undangan akan bisa dibuka semua tamu.',
     paid && !publishedBefore && 'Masa aktif 6 bulan mulai dihitung hari ini.',
-    customer && 'Setelah publish, undangan tidak bisa di-unpublish kecuali lewat admin. Isi undangan tetap bisa diedit.',
+    locked && 'Setelah publish, undangan tidak bisa di-unpublish, dan nama serta alamatnya tidak bisa diganti kecuali lewat admin. Isi lainnya tetap bisa diedit.',
   ].filter(Boolean).join(' ')
 }

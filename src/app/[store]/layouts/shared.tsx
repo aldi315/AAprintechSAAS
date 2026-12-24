@@ -2,6 +2,7 @@
 /**
  * Bagian bersama untuk semua desain Homepage Katalog.
  */
+import { readableOn } from '@/lib/reseller-store'
 import { useMemo, useState } from 'react'
 import { ImageOff } from 'lucide-react'
 import type { PublicTemplate } from '@/application/queries/catalog.queries'
@@ -27,12 +28,7 @@ export const naturalCompare = (a: string, b: string) => a.localeCompare(b, 'id',
 export const orderHref = (orderPath: string, templateId: string) => `${orderPath}?template=${templateId}`
 export const previewHref = (templateName: string) => templatePreviewPath(templateName)
 
-/** Teks di atas warna toko: gelap untuk warna terang, putih untuk warna gelap */
-export function readableOn(hex: string): string {
-  const n = parseInt(hex.slice(1), 16)
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? '#1A1206' : '#FFFFFF'
-}
+export { readableOn }
 
 /** Pencarian + filter kategori, urut nama alami (Premium 2 sebelum Premium 10) */
 export function useCatalog(templates: StoreTemplate[]) {

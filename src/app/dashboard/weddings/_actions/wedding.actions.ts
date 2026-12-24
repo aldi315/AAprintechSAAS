@@ -13,6 +13,8 @@ import { eventKindOf, joinNames } from '@/lib/event-kinds'
 import { notifyAdmin, rupiah } from '@/lib/telegram'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 import { logActivity, logWeddingActivity, weddingNames } from '@/lib/activity'
+import { NAMES_LOCKED, SLUG_LOCKED, namesLocked, restricted, slugLocked } from '@/lib/invitation-lock'
+import { TIMEZONES } from '@/lib/event-time'
 
 const CreateWeddingSchema = z.object({
   // Acara satu orang (ulang tahun, khitan, aqiqah, …) tidak memakai nama kedua
@@ -24,10 +26,10 @@ const CreateWeddingSchema = z.object({
 })
 
 const UpdateWeddingSchema = z.object({
-  brideName: z.string().optional(),
-  groomName: z.string().min(2).optional(),
-  slug: z.string().min(3).regex(/^[a-z0-9-]+$/).optional(),
-  timezone: z.string().optional(),
+  brideName: z.string().trim().optional(),
+  groomName: z.string().trim().min(2, 'Nama wajib diisi').optional(),
+  slug: z.string().min(3, 'Slug minimal 3 karakter').regex(/^[a-z0-9-]+$/, 'Slug hanya huruf kecil, angka, dan dash').optional(),
+  timezone: z.enum(TIMEZONES.map((t) => t.value) as [string, ...string[]]).optional(),
 })
 
 interface ActionResult {
@@ -74,8 +76,9 @@ export async function createWeddingAction(formData: FormData): Promise<ActionRes
   if (existing) return { success: false, error: 'Slug sudah digunakan. Pilih slug lain.' }
 
   // SEO & social sharing dibuat otomatis dari nama mempelai + jenis acara template
-  const template = await prisma.template.findFirst({ where: { id: templateId }, select: { name: true } })
-  if (!eventKindOf(template?.name).single && brideName.length < 2) {
+  const template = await prisma.template.findFirst({ where: { id: templateId, ...(restricted(ctx.role) ? { active: true } : {}) }, select: { name: true } })
+  if (!template) return { success: false, error: 'Template ini tidak tersedia lagi. Pilih template lain.' }
+  if (!eventKindOf(template.name).single && brideName.length < 2) {
     return { success: false, error: 'Nama mempelai wanita wajib diisi.' }
   }
 
@@ -111,47 +114,49 @@ export async function updateWeddingAction(weddingId: string, formData: FormData)
 
   // Verify ownership
   const wedding = await prisma.wedding.findFirst({
-    where: { id: weddingId, ...weddingScope(ctx) },
-    select: { id: true, brideName: true, groomName: true, template: { select: { name: true } } },
+    where: { id: String(weddingId), ...weddingScope(ctx) },
+    select: { id: true, slug: true, brideName: true, groomName: true, status: true, paidAt: true, publishedAt: true, template: { select: { name: true } } },
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
-  const data: Record<string, unknown> = {}
-  const fields = ['brideName', 'groomName', 'slug', 'timezone']
-  for (const f of fields) {
-    const val = formData.get(f)
-    // brideName wajib non-null di DB; kosong = acara satu orang
-    if (val !== null) data[f] = val === '' && f !== 'brideName' ? null : val
-  }
+  const parsed = UpdateWeddingSchema.safeParse(
+    Object.fromEntries(['brideName', 'groomName', 'slug', 'timezone'].flatMap((f) => (formData.has(f) ? [[f, formData.get(f)]] : []))),
+  )
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? 'Input tidak valid.' }
+  const data = parsed.data
 
   if (data.brideName === '' && !eventKindOf(wedding.template?.name).single) {
     return { success: false, error: 'Nama mempelai wanita wajib diisi.' }
   }
 
-  // Re-validate slug uniqueness if changed
-  if (data.slug) {
-    const slugConflict = await prisma.wedding.findFirst({
-      where: { slug: data.slug as string, id: { not: weddingId } },
-      select: { id: true },
-    })
-    if (slugConflict) return { success: false, error: 'Slug sudah digunakan.' }
+  const groomName = data.groomName ?? wedding.groomName
+  const brideName = data.brideName ?? wedding.brideName
+  const renamed = groomName !== wedding.groomName || brideName !== wedding.brideName
+  const moved = data.slug !== undefined && data.slug !== wedding.slug
+  if (restricted(ctx.role)) {
+    if (renamed && namesLocked(wedding)) return { success: false, error: NAMES_LOCKED }
+    if (moved && slugLocked(wedding)) return { success: false, error: SLUG_LOCKED }
   }
 
-  // SEO & social sharing selalu mengikuti nama mempelai terbaru (tidak diisi manual)
-  Object.assign(data, autoMeta(
-    (data.groomName as string) || wedding.groomName,
-    data.brideName !== undefined ? (data.brideName as string) : wedding.brideName,
-    wedding.template?.name,
-  ))
+  // Undangan yang dihapus tetap memegang slug-nya, jadi deletedAt tidak disaring
+  if (moved && await prisma.wedding.findFirst({ where: { slug: data.slug, id: { not: wedding.id }, deletedAt: undefined }, select: { id: true } })) {
+    return { success: false, error: 'Slug sudah digunakan.' }
+  }
 
-  await prisma.wedding.update({
-    where: { id: weddingId },
-    data,
+  // Syarat status diulang: pembayaran atau penerbitan bisa terjadi bersamaan
+  const { count } = await prisma.wedding.updateMany({
+    where: { id: wedding.id, status: wedding.status, paidAt: wedding.paidAt, publishedAt: wedding.publishedAt },
+    // SEO & social sharing selalu mengikuti nama mempelai terbaru (tidak diisi manual)
+    data: { ...data, ...autoMeta(groomName, brideName, wedding.template?.name) },
   })
-  await logWeddingActivity('wedding.updated', weddingId)
+  if (!count) return { success: false, error: 'Status undangan baru saja berubah. Muat ulang halaman, lalu coba lagi.' }
+  await logWeddingActivity('wedding.updated', wedding.id, [
+    renamed && `sebelumnya ${joinNames(wedding.groomName, wedding.brideName)}`,
+    moved && `alamat /${wedding.slug} menjadi /${data.slug}`,
+  ].filter(Boolean).join(', '))
 
   revalidatePath('/dashboard/weddings')
-  revalidatePath(`/dashboard/weddings/${weddingId}`)
+  revalidatePath(`/dashboard/weddings/${wedding.id}`)
   return { success: true }
 }
 
@@ -190,9 +195,9 @@ export async function deleteWeddingAction(weddingId: string): Promise<ActionResu
   })
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
 
-  // Pelanggan: yang sudah dibayar atau terbit hanya bisa dihapus lewat admin
-  const customer = ctx.role === 'MEMBER'
-  if (customer) {
+  // Pelanggan & reseller: yang sudah dibayar atau terbit hanya bisa dihapus lewat admin
+  const locked = restricted(ctx.role)
+  if (locked) {
     if (wedding.paidAt) return { success: false, error: 'Undangan yang sudah dibayar tidak bisa dihapus. Hubungi admin bila perlu.' }
     if (wedding.status === 'PUBLISHED') return { success: false, error: 'Undangan yang sudah publish tidak bisa dihapus. Hubungi admin bila perlu.' }
     const reviewing = await prisma.payment.findFirst({
@@ -205,7 +210,7 @@ export async function deleteWeddingAction(weddingId: string): Promise<ActionResu
   const names = await weddingNames(weddingId)
   // Syarat diulang: pembayaran bisa masuk bersamaan dengan penghapusan
   const { count } = await prisma.wedding.deleteMany({
-    where: { id: weddingId, ...(customer ? { paidAt: null, status: { not: 'PUBLISHED' } } : {}) },
+    where: { id: weddingId, ...(locked ? { paidAt: null, status: { not: 'PUBLISHED' } } : {}) },
   })
   if (!count) return { success: false, error: 'Status undangan baru saja berubah. Muat ulang halaman, lalu coba lagi.' }
   await logActivity('wedding.deleted', names)
@@ -222,7 +227,7 @@ export async function setPublishedAction(weddingId: string, publish: boolean): P
   if (!wedding) return { success: false, error: 'Wedding tidak ditemukan.' }
   if ((wedding.status === 'PUBLISHED') === publish) return { success: true }
 
-  if (ctx.role === 'MEMBER') {
+  if (restricted(ctx.role)) {
     if (!publish) return { success: false, error: 'Undangan yang sudah publish tidak bisa di-unpublish sendiri. Hubungi admin bila perlu.' }
     if (wedding.status === 'ARCHIVED') return { success: false, error: 'Undangan ini dinonaktifkan admin. Hubungi admin untuk mengaktifkannya lagi.' }
   }

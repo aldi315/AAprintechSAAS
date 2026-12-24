@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { Search } from 'lucide-react'
+import { ExternalLink, MessageCircle, Search } from 'lucide-react'
 import { getAllResellers } from '@/application/queries/admin.queries'
 import { getAccessState, type AccessState } from '@/core/entities/subscription.entity'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Button } from '@/components/ui/button'
+import { formatWhatsapp, waLink } from '@/lib/phone'
+import { resellerPaymentOf } from '@/lib/reseller-payment'
+import { readableOn, storeAddress, storeSettingsOf } from '@/lib/reseller-store'
 import { TenantActions } from './_components/TenantActions'
-
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
 
 const FILTERS = [
   { key: 'all', label: 'Semua' },
@@ -25,6 +26,8 @@ const STATE_STYLE: Record<AccessState, { label: string; className: string }> = {
   INACTIVE: { label: 'Nonaktif', className: 'bg-muted text-muted-foreground' },
 }
 
+type Tenant = Awaited<ReturnType<typeof getAllResellers>>[number] & { state: AccessState }
+
 const formatDate = (d: Date | string) =>
   new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date(d))
 
@@ -40,20 +43,20 @@ export default async function AdminResellersPage({
   const allResellers = await getAllResellers()
   // Akun milik platform (house account Super Admin) tidak ditampilkan
   const tenants = allResellers
-    .filter((t: any) => t.owner?.role === 'RESELLER')
-    .map((t: any) => ({ ...t, state: getAccessState(t) }))
+    .filter((t) => t.owner?.role === 'RESELLER')
+    .map((t) => ({ ...t, state: getAccessState(t) }))
 
   const counts = {
     all: tenants.length,
-    active: tenants.filter((t: any) => t.state === 'ACTIVE').length,
-    inactive: tenants.filter((t: any) => t.state === 'INACTIVE').length,
+    active: tenants.filter((t) => t.state === 'ACTIVE').length,
+    inactive: tenants.filter((t) => t.state === 'INACTIVE').length,
   }
 
-  const rows = tenants.filter((t: any) => {
+  const rows = tenants.filter((t) => {
     if (filter !== 'all' && t.state !== FILTER_STATE[filter]) return false
     if (!query) return true
     return [t.businessName, t.slug, t.owner?.name, t.owner?.email]
-      .some((v: string | null) => v?.toLowerCase().includes(query))
+      .some((v) => v?.toLowerCase().includes(query))
   })
 
   const hrefFor = (key: FilterKey) => {
@@ -87,7 +90,7 @@ export default async function AdminResellersPage({
         </form>
       </div>
 
-      <nav className="flex gap-1 overflow-x-auto border-b border-border" aria-label="Filter status">
+      <nav className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border" aria-label="Filter status">
         {FILTERS.map((f) => {
           const active = f.key === filter
           return (
@@ -110,57 +113,75 @@ export default async function AdminResellersPage({
         })}
       </nav>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="min-w-56">Akun</TableHead>
-              <TableHead className="text-right">Pelanggan</TableHead>
-              <TableHead className="min-w-48">Homepage Katalog</TableHead>
-              <TableHead className="min-w-40">Status</TableHead>
-              <TableHead className="text-right">Undangan</TableHead>
-              <TableHead>Terdaftar</TableHead>
-              <TableHead className="w-12"><span className="sr-only">Aksi</span></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={7} className="py-12 text-center text-sm text-muted-foreground">
-                  {query ? `Tidak ada reseller yang cocok dengan "${q}".` : 'Belum ada reseller di kategori ini. Tambahkan reseller dari menu Pengguna.'}
-                </TableCell>
-              </TableRow>
-            )}
-            {rows.map((t: any) => {
-              const style = STATE_STYLE[t.state as AccessState] ?? STATE_STYLE.INACTIVE
-              return (
-                <TableRow key={t.id}>
-                  <TableCell>
-                    <p className="font-medium text-foreground">{t.businessName}</p>
-                    <p className="text-xs text-muted-foreground">{t.owner?.name} ({t.owner?.email})</p>
-                  </TableCell>
-                  <TableCell>
-                    <span className="block text-right tabular-nums">{t._count.customers}</span>
-                  </TableCell>
-                  <TableCell>
-                    <a href={`/${t.slug}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-foreground hover:underline">{ROOT_DOMAIN}/{t.slug}</a>
-                  </TableCell>
-                  <TableCell>
-                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${style.className}`}>
-                      {style.label}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{t._count.weddings}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{formatDate(t.createdAt)}</TableCell>
-                  <TableCell>
-                    <TenantActions resellerId={t.id} state={t.state} name={t.businessName} />
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </div>
+      {rows.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+          {query ? `Tidak ada reseller yang cocok dengan "${q}".` : 'Belum ada reseller di kategori ini. Tambahkan reseller dari menu Pengguna.'}
+        </p>
+      ) : (
+        // auto-fit: kartu melebar mengisi baris, jadi sisi kanan tidak kosong saat resellernya sedikit
+        <ul className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
+          {rows.map((t) => <ResellerCard key={t.id} tenant={t} />)}
+        </ul>
+      )}
     </div>
+  )
+}
+
+function ResellerCard({ tenant: t }: { tenant: Tenant }) {
+  const style = STATE_STYLE[t.state]
+  const { logoUrl, primaryColor } = storeSettingsOf(t.settings)
+  const { whatsapp } = resellerPaymentOf(t.settings)
+  const active = t.state === 'ACTIVE'
+
+  return (
+    <li className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-start gap-3">
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- logo unggahan reseller, alamatnya bisa dari mana saja
+          <img src={logoUrl} alt="" className="size-12 shrink-0 rounded-xl border border-border bg-white object-contain p-1" />
+        ) : (
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl text-lg font-bold" style={{ background: primaryColor, color: readableOn(primaryColor) }} aria-hidden="true">
+            {t.businessName.trim().charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">{t.businessName}</h2>
+          <p className="truncate text-sm text-muted-foreground">{t.owner?.name}</p>
+          <p className="truncate text-xs text-muted-foreground" title={t.owner?.email}>{t.owner?.email}</p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${style.className}`}>{style.label}</span>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-2 rounded-xl bg-muted/60 px-3 py-3 text-center">
+        {[['Pelanggan', t._count.customers], ['Undangan', t._count.weddings]].map(([label, value]) => (
+          <div key={label} className="flex min-w-0 flex-col-reverse justify-end">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-lg font-semibold tabular-nums text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <dl className="space-y-1.5 text-sm">
+        <div className="flex gap-3">
+          <dt className="w-20 shrink-0 text-muted-foreground">Toko</dt>
+          <dd className="min-w-0 font-mono text-xs leading-5 text-foreground [overflow-wrap:anywhere]">{storeAddress('')}<wbr />{t.slug}</dd>
+        </div>
+        <div className="flex gap-3">
+          <dt className="w-20 shrink-0 text-muted-foreground">WhatsApp</dt>
+          <dd className="text-foreground">{whatsapp ? formatWhatsapp(whatsapp) : 'Belum diisi, form pesanan belum aktif'}</dd>
+        </div>
+        <div className="flex gap-3">
+          <dt className="w-20 shrink-0 text-muted-foreground">Terdaftar</dt>
+          <dd className="text-foreground">{formatDate(t.createdAt)}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-auto flex flex-wrap gap-2 border-t border-border pt-4">
+        {/* Toko reseller nonaktif disembunyikan, jadi tidak ada yang bisa dibuka */}
+        {active && <Button variant="outline" size="lg" render={<a href={`/${t.slug}`} target="_blank" rel="noopener noreferrer" />} nativeButton={false}><ExternalLink /> Buka Katalog</Button>}
+        {whatsapp && <Button variant="outline" size="lg" render={<a href={waLink(whatsapp)} target="_blank" rel="noopener noreferrer" />} nativeButton={false}><MessageCircle /> WhatsApp</Button>}
+        <TenantActions resellerId={t.id} state={t.state} name={t.businessName} />
+      </div>
+    </li>
   )
 }
