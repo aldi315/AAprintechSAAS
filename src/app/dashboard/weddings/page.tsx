@@ -8,7 +8,7 @@ import { EmptyState } from '@/presentation/dashboard/components/ui/EmptyState'
 import { Button } from "@/components/ui/button"
 import { BadgeCheck, Heart, Plus, Eye, CalendarDays, CalendarClock, ClipboardCheck, Palette, ScanLine, Users, CreditCard } from 'lucide-react'
 import Link from 'next/link'
-import { activeLabel } from '@/lib/active-period'
+import { activeLabel, hasEnded } from '@/lib/active-period'
 import { restricted } from '@/lib/invitation-lock'
 import { WeddingActions } from './WeddingActions'
 
@@ -131,9 +131,14 @@ export default async function WeddingsPage({ searchParams }: PageProps) {
                   )}
 
                   {w.activeUntil ? (
-                    <p className="flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-xs font-semibold text-foreground">
-                      <CalendarClock className="w-3.5 h-3.5 shrink-0" /> {activeLabel(w.activeUntil)}
-                    </p>
+                    <div className={`rounded-lg px-3 py-2 text-xs ${hasEnded(w.activeUntil) ? 'bg-amber-100 text-amber-950 dark:bg-amber-500/15 dark:text-amber-200' : 'bg-muted text-foreground'}`}>
+                      <p className="flex items-center gap-1.5 font-semibold">
+                        <CalendarClock className="w-3.5 h-3.5 shrink-0" /> {activeLabel(w.activeUntil)}
+                      </p>
+                      {hasEnded(w.activeUntil) && (
+                        <p className="mt-1">Tamu tidak bisa membukanya lagi. {ctx.isSuperAdmin ? 'Perpanjang dari menu Undangan di Admin.' : 'Hubungi admin untuk memperpanjang.'}</p>
+                      )}
+                    </div>
                   ) : w.paidAt && w.price > 0 && (
                     <p className="flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
                       <CalendarClock className="w-3.5 h-3.5 shrink-0" /> Masa aktif dihitung sejak Anda publish

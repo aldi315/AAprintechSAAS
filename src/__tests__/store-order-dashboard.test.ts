@@ -15,6 +15,9 @@ import { createFromOrderAction, deleteOrderAction } from '@/app/admin/orders/_ac
 import { createFromStoreOrderAction, deleteStoreOrderAction } from '@/app/dashboard/orders/_actions/order.actions'
 import { countNewOrders, getOrders } from '@/application/queries/order.queries'
 
+/** Selalu tahun depan: tanggal acara tidak boleh lewat atau lebih dari 2 tahun lagi */
+const DATE = `${new Date().getUTCFullYear() + 1}-05-04`
+
 const RUN = `pesanan-${Date.now()}`
 const db = getTestPrisma()
 const stores: { id: string; slug: string; ctx: Record<string, unknown>; customerId: string }[] = []
@@ -22,7 +25,7 @@ let categoryId = '', templateId = '', orderId = ''
 const input = (name: string) => ({
   customerName: name, whatsapp: '081298765432', kind: 'wedding' as const, templateId, timezone: 'Asia/Jakarta' as const,
   people: [{ fullName: 'Raka Putra', nickname: 'Raka' }, { fullName: 'Ayu Lestari', nickname: 'Ayu' }],
-  events: [{ name: 'Akad Nikah', date: '2030-05-04', startTime: '08:00', location: 'Masjid Agung' }],
+  events: [{ name: 'Akad Nikah', date: DATE, startTime: '08:00', location: 'Masjid Agung' }],
 })
 const submit = (name: string, store?: string) => {
   state.ip = `10.1.${stores.length}.${Math.floor(Math.random() * 250)}`

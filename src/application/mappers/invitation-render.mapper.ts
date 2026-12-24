@@ -17,6 +17,9 @@ export interface WeddingWithIncludes {
   customerId: string | null
   slug: string
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+  price: number
+  publishedAt: Date | null
+  extendedUntil: Date | null
   brideName: string
   groomName: string
   coverImage: string | null

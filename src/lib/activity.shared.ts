@@ -14,6 +14,7 @@ export const ACTIVITIES = {
   'wedding.published': 'Menerbitkan undangan',
   'wedding.unpublished': 'Menjadikan undangan draft',
   'wedding.archived': 'Menonaktifkan undangan',
+  'wedding.extended': 'Mengubah masa aktif undangan',
   'wedding.deleted': 'Menghapus undangan',
 
   'guest.added': 'Menambah tamu',

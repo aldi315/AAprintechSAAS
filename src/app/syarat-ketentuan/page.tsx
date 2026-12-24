@@ -40,7 +40,7 @@ export default function TermsPage() {
       <LegalSection title="Masa aktif">
         <p>
           Undangan berbayar aktif <strong>minimal 6 bulan sejak pertama kali dipublikasikan, atau sampai 1 bulan setelah
-          tanggal acara</strong>, mana yang lebih lama. Anda menentukan sendiri kapan undangan dipublikasikan. Setelah masa aktif berakhir, undangan dapat kami nonaktifkan. Simpan foto, daftar tamu, dan ucapan yang Anda perlukan sebelum masa aktif berakhir.
+          tanggal acara</strong>, mana yang lebih lama. Anda menentukan sendiri kapan undangan dipublikasikan. Setelah masa aktif berakhir, undangan tertutup otomatis untuk tamu. Hubungi kami bila ingin memperpanjangnya. Tanggal acara paling jauh 2 tahun sejak undangan dipublikasikan. Simpan foto, daftar tamu, dan ucapan yang Anda perlukan sebelum masa aktif berakhir.
         </p>
       </LegalSection>
 

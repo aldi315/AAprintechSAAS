@@ -2,6 +2,7 @@
  * Form pemesanan undangan (/form): aturan isian, dan cara isian itu masuk ke desain undangan.
  * Murni data, dipakai server dan client.
  */
+import { eventTooFar } from '@/lib/active-period'
 import { z } from 'zod'
 import { EVENT_KINDS, joinNames, type EventKind } from '@/lib/event-kinds'
 import { TIMEZONES, fromLocalParts, tzLabel } from '@/lib/event-time'
@@ -59,6 +60,8 @@ export const OrderSchema = z
       if (!start) return ctx.addIssue({ code: 'custom', path: ['events', i, 'date'], message: 'Tanggal atau jam tidak valid.' })
       if (start.getTime() < Date.now() - 86_400_000) {
         ctx.addIssue({ code: 'custom', path: ['events', i, 'date'], message: 'Tanggal acara sudah lewat.' })
+      } else if (eventTooFar([{ startTime: start }], null)) {
+        ctx.addIssue({ code: 'custom', path: ['events', i, 'date'], message: 'Tanggal acara paling jauh 2 tahun dari sekarang. Periksa lagi tahunnya.' })
       }
       if (e.endTime && e.endTime <= e.startTime) {
         ctx.addIssue({ code: 'custom', path: ['events', i, 'endTime'], message: 'Jam selesai harus setelah jam mulai.' })

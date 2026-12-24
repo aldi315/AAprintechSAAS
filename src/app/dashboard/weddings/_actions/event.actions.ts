@@ -10,6 +10,7 @@ import { prisma } from '@/lib/prisma'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { TIMEZONES, fromLocalParts } from '@/lib/event-time'
 import { logWeddingActivity } from '@/lib/activity'
+import { EVENT_TOO_FAR, EXPIRED, eventTooFar, isExpired } from '@/lib/active-period'
 import { EVENTS_LOCKED, namesLocked, restricted, reusesEvents } from '@/lib/invitation-lock'
 
 const EventInput = z.object({
@@ -48,7 +49,7 @@ export async function saveEventsAction(input: z.input<typeof SaveEventsInput>): 
   const ctx = await requireReseller()
   const wedding = await prisma.wedding.findFirst({
     where: { id: weddingId, ...weddingScope(ctx) },
-    select: { id: true, status: true, paidAt: true, publishedAt: true, events: { select: { startTime: true, endTime: true } } },
+    select: { id: true, status: true, paidAt: true, publishedAt: true, price: true, extendedUntil: true, events: { select: { startTime: true, endTime: true } } },
   })
   if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
 
@@ -75,7 +76,12 @@ export async function saveEventsAction(input: z.input<typeof SaveEventsInput>): 
     })
   }
 
-  if (restricted(ctx.role) && namesLocked(wedding) && reusesEvents(rows, wedding.events)) return { success: false, error: EVENTS_LOCKED }
+  if (restricted(ctx.role)) {
+    // Acara baru ikut menentukan masa aktif, jadi tidak boleh membuka lagi undangan yang sudah berakhir
+    if (isExpired(wedding)) return { success: false, error: EXPIRED }
+    if (namesLocked(wedding) && reusesEvents(rows, wedding.events)) return { success: false, error: EVENTS_LOCKED }
+    if (eventTooFar(rows, wedding.publishedAt)) return { success: false, error: EVENT_TOO_FAR }
+  }
 
   await prisma.$transaction([
     prisma.weddingEvent.deleteMany({ where: { weddingId } }),

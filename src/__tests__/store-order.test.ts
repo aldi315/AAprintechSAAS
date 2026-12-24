@@ -4,6 +4,9 @@ import { cleanupTestData, createTestReseller, getTestPrisma } from './helpers/te
 import { getStore } from '@/app/[store]/get-store'
 import { OrderSchema, orderSections, orderText } from '@/lib/order-form'
 
+/** Selalu tahun depan: tanggal acara tidak boleh lewat atau lebih dari 2 tahun lagi */
+const DATE = `${new Date().getUTCFullYear() + 1}-05-04`
+
 const RUN = `toko-pesan-${Date.now()}`
 const db = getTestPrisma()
 let slug: string
@@ -29,7 +32,7 @@ describe('pesan dari toko reseller', () => {
     const data = OrderSchema.parse({
       customerName: 'Budi', whatsapp: '081298765432', kind: 'wedding', templateId: 'x', timezone: 'Asia/Jakarta',
       people: [{ fullName: 'Raka Putra' }, { fullName: 'Ayu Lestari', instagram: '@ayu' }],
-      events: [{ name: 'Akad Nikah', date: '2030-05-04', startTime: '08:00', location: 'Masjid & Aula #2' }],
+      events: [{ name: 'Akad Nikah', date: DATE, startTime: '08:00', location: 'Masjid & Aula #2' }],
     })
     const text = orderText(orderSections(data, 'Floral Garden'))
     for (const part of ['Template: Floral Garden', 'Nama lengkap: Raka Putra', 'Instagram: @ayu', 'Jam: 08:00 - selesai WIB', 'Lokasi: Masjid & Aula #2']) expect(text).toContain(part)

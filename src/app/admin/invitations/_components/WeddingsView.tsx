@@ -5,7 +5,8 @@ import { invitationPath } from '@/lib/wedding-meta'
 import { useMemo, useState } from 'react'
 import { Plus, Search, Edit2, Trash2, ExternalLink, Users, Palette, X } from 'lucide-react'
 import { WeddingModal } from './WeddingModal'
-import { activeLabel, activeUntil } from '@/lib/active-period'
+import { ExtendDialog } from './ExtendDialog'
+import { activeLabel, activeUntil, isExpired } from '@/lib/active-period'
 import { deleteWedding, deleteWeddings, setWeddingPaid } from '@/application/actions/wedding.actions'
 import { PaymentBadge } from '@/presentation/backoffice/ui'
 import Link from 'next/link'
@@ -24,6 +25,7 @@ const STATUS_OPTIONS = [
   { value: 'PUBLISHED', label: 'Published' },
   { value: 'DRAFT', label: 'Draft' },
   { value: 'ARCHIVED', label: 'Archived' },
+  { value: 'expired', label: 'Masa aktif berakhir' },
 ]
 
 const PAYMENT_OPTIONS = [
@@ -60,6 +62,7 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
   const [statusFilter, setStatusFilter] = useState('all')
   const [paymentFilter, setPaymentFilter] = useState(initialPayment)
   const [reviewing, setReviewing] = useState<any>(null)
+  const [extending, setExtending] = useState<any>(null)
   const [ownerFilter, setOwnerFilter] = useState('all')
   const [templateFilter, setTemplateFilter] = useState('all')
   const [sort, setSort] = useState('newest')
@@ -93,7 +96,7 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
           .filter(Boolean).join(' ').toLowerCase()
         if (!haystack.includes(q)) return false
       }
-      if (statusFilter !== 'all' && w.status !== statusFilter) return false
+      if (statusFilter === 'expired' ? !(w.status === 'PUBLISHED' && isExpired(w)) : statusFilter !== 'all' && w.status !== statusFilter) return false
       if (paymentFilter === 'free' && w.price > 0) return false
       if (paymentFilter === 'proof' && !(pendingTransfers[w.id] && !w.paidAt)) return false
       if (paymentFilter === 'paid' && !(w.price > 0 && w.paidAt)) return false
@@ -339,7 +342,12 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
                       {wedding.status}
                     </Badge>
                     {wedding.status === 'PUBLISHED' && activeUntil(wedding) && (
-                      <p className="mt-1 text-xs text-muted-foreground">{activeLabel(activeUntil(wedding)!)}</p>
+                      <>
+                        <p className={`mt-1 max-w-32 whitespace-normal text-xs ${isExpired(wedding) ? 'font-semibold text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}>{activeLabel(activeUntil(wedding)!)}</p>
+                        <button type="button" onClick={() => setExtending(wedding)} className="text-xs font-semibold text-[#A6720F] hover:underline dark:text-[#E2B21C]">
+                          Perpanjang
+                        </button>
+                      </>
                     )}
                   </TableCell>
                   <TableCell>
@@ -416,6 +424,8 @@ export function WeddingsView({ weddings, resellers, templates, pendingTransfers 
         resellers={resellers}
         templates={templates}
       />
+
+      {extending && <ExtendDialog wedding={extending} name={coupleName(extending)} onClose={() => setExtending(null)} />}
 
       {reviewing && pendingTransfers[reviewing.id] && (
         <TransferReviewDialog

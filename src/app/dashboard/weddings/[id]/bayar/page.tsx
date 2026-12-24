@@ -35,7 +35,7 @@ export default async function PaymentPage({ params }: PageProps) {
   const wedding = await (prisma as any).wedding.findFirst({
     where: { id, deletedAt: null, ...weddingScope(ctx) },
     select: {
-      id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true, commission: true, publishedAt: true,
+      id: true, slug: true, status: true, brideName: true, groomName: true, price: true, paidAt: true, commission: true, publishedAt: true, extendedUntil: true,
       events: { select: { startTime: true, endTime: true } },
       template: { select: { name: true, previewImage: true, category: { select: { name: true } } } },
     },

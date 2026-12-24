@@ -73,6 +73,11 @@ export default async function GuestsPage({ searchParams }: PageProps) {
               <Link href={`/dashboard/weddings/${wedding.id}/bayar`} className="font-semibold underline underline-offset-4">Bayar & publish</Link>
             </p>
           )}
+          {wedding.status === 'PUBLISHED' && wedding.expired && (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+              Masa aktif undangan ini sudah berakhir, jadi tamu tidak bisa membukanya lagi. Hubungi admin untuk memperpanjang.
+            </p>
+          )}
           <MessageEditor key={wedding.id} weddingId={wedding.id} initial={wedding.message} hosts={wedding.hosts} />
         </>
       ) : weddings.length > 1 && (

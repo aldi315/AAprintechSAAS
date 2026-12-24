@@ -6,6 +6,7 @@ import { recordManualPayment } from '@/lib/manual-payment'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { logActivity, logWeddingActivity, weddingNames } from '@/lib/activity'
+import { EXTEND_MONTHS, activeLabel, activeUntil, extendFrom } from '@/lib/active-period'
 
 export async function createWedding(data: {
   resellerId: string
@@ -162,6 +163,32 @@ export async function updateWeddingStatus(id: string, status: 'DRAFT' | 'PUBLISH
     console.error('Error updating wedding status:', error)
     return { success: false, error: error.message || 'Failed to update status' }
   }
+}
+
+/**
+ * Perpanjang masa aktif undangan; months null membatalkan perpanjangan.
+ * `previous` = nilai yang dilihat admin, supaya klik ganda atau dua admin bersamaan tidak memperpanjang dua kali.
+ */
+export async function extendWedding(id: string, months: number | null, previous: string | null): Promise<{ success: true; until: string } | { success: false; error: string }> {
+  await requireSuperAdmin()
+  if (months !== null && !EXTEND_MONTHS.some((m) => m === months)) return { success: false, error: 'Pilih lama perpanjangan.' }
+  const wedding = await prisma.wedding.findFirst({
+    where: { id },
+    select: { price: true, publishedAt: true, extendedUntil: true, events: { select: { startTime: true, endTime: true } } },
+  })
+  if (!wedding) return { success: false, error: 'Undangan tidak ditemukan.' }
+  const current = activeUntil(wedding)
+  if (!current) return { success: false, error: 'Undangan ini tidak memiliki batas masa aktif.' }
+
+  const extendedUntil = months === null ? null : extendFrom(current, months)
+  const { count } = await prisma.wedding.updateMany({ where: { id, extendedUntil: previous ? new Date(previous) : null }, data: { extendedUntil } })
+  if (!count) return { success: false, error: 'Masa aktifnya baru saja diubah. Periksa tanggal terbarunya, lalu coba lagi.' }
+
+  const until = activeUntil({ ...wedding, extendedUntil })!
+  await logWeddingActivity('wedding.extended', id, activeLabel(until))
+  revalidatePath('/admin/invitations')
+  revalidatePath('/dashboard/weddings')
+  return { success: true, until: until.toISOString() }
 }
 
 /**

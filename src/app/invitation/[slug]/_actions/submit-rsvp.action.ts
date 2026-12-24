@@ -7,6 +7,7 @@ import { randomBytes } from 'crypto'
 import { headers } from 'next/headers'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { isExpired } from '@/lib/active-period'
 import { clientIp, takeAttempt } from '@/lib/rate-limit'
 
 const RsvpInputSchema = z.object({
@@ -39,11 +40,14 @@ export async function submitRsvpAction(input: RsvpInput): Promise<ActionResult> 
     // Verifikasi wedding exists + PUBLISHED (security check)
     const wedding = await prisma.wedding.findFirst({
       where: { id: weddingId, status: 'PUBLISHED' },
-      select: { id: true },
+      select: { id: true, price: true, publishedAt: true, extendedUntil: true, events: { select: { startTime: true, endTime: true } } },
     })
 
     if (!wedding) {
       return { success: false, error: 'Undangan tidak ditemukan.' }
+    }
+    if (isExpired(wedding)) {
+      return { success: false, error: 'Masa aktif undangan ini sudah berakhir.' }
     }
 
     // Batas per jaringan, bukan per undangan, supaya pengirim spam tidak bisa menutup form bagi tamu lain.

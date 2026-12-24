@@ -156,6 +156,7 @@ model Wedding {
   commission Int @default(0) // Bagian reseller dari price; masuk ResellerCommission saat lunas
   guestMessage String? @db.Text // Teks pengantar kiriman undangan; null = teks bawaan
   publishedAt DateTime? // Pertama kali dipublikasikan; awal hitungan masa aktif, tidak berubah saat terbit ulang
+  extendedUntil DateTime? // Perpanjangan masa aktif oleh admin; null = hitungan biasa
 
   events WeddingEvent[] // Multi-event: akad, resepsi, ngunduh mantu
   guests InvitationGuest[]

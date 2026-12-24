@@ -17,6 +17,9 @@ import { submitOrderAction } from '@/app/form/_actions/order.actions'
 import { getOrders } from '@/application/queries/order.queries'
 import { instagramHandle, type OrderInput } from '@/lib/order-form'
 
+/** Selalu tahun depan: tanggal acara tidak boleh lewat atau lebih dari 2 tahun lagi */
+const DATE = `${new Date().getUTCFullYear() + 1}-05-04`
+
 const RUN = `pesanan-${Date.now()}`
 const db = getTestPrisma()
 let categoryId: string
@@ -31,8 +34,8 @@ const input = (over: Partial<OrderInput> = {}): OrderInput => ({
   ],
   timezone: 'Asia/Makassar',
   events: [
-    { name: 'Akad Nikah', date: '2030-05-04', startTime: '08:00', endTime: '', location: 'Masjid Raya', mapsUrl: '' },
-    { name: 'Resepsi', date: '2030-05-04', startTime: '11:00', endTime: '14:00', location: 'Gedung', mapsUrl: 'https://maps.app.goo.gl/x' },
+    { name: 'Akad Nikah', date: DATE, startTime: '08:00', endTime: '', location: 'Masjid Raya', mapsUrl: '' },
+    { name: 'Resepsi', date: DATE, startTime: '11:00', endTime: '14:00', location: 'Gedung', mapsUrl: 'https://maps.app.goo.gl/x' },
   ],
   accounts: [{ bankName: 'BRI', accountNumber: '999 888', accountName: 'Andi' }, { bankName: '', accountNumber: '', accountName: '' }],
   giftAddress: 'Jl. Mawar 1', giftRecipient: 'Ibu B', giftWhatsapp: '081298765432', note: '',
@@ -107,8 +110,8 @@ describe('jadikan undangan', () => {
     const w = await db.wedding.findFirstOrThrow({ where: { id: (ok[0] as { id: string }).id }, include: { events: { orderBy: { startTime: 'asc' } } } })
     expect(w).toMatchObject({ groomName: 'Andi', brideName: 'Sinta Maharani', status: 'DRAFT', price: 65000, timezone: 'Asia/Makassar' })
     expect(w.events.map((e) => [e.name, e.startTime.toISOString(), e.endTime?.toISOString()])).toEqual([
-      ['Akad Nikah', '2030-05-04T00:00:00.000Z', undefined],
-      ['Resepsi', '2030-05-04T03:00:00.000Z', '2030-05-04T06:00:00.000Z'],
+      ['Akad Nikah', `${DATE}T00:00:00.000Z`, undefined],
+      ['Resepsi', `${DATE}T03:00:00.000Z`, `${DATE}T06:00:00.000Z`],
     ])
     const [couple, gift, closing] = (w.customConfig as unknown as { sections: typeof sections }).sections
     expect(couple.props).toMatchObject({ groomFullName: `Muhammad ${RUN}`, groomParents: 'Putra pertama dari Bapak A & Ibu B', groomInstagram: 'andi.p', brideParents: '', groomImage: 'foto.jpg' })

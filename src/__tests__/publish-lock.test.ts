@@ -120,7 +120,7 @@ describe('pengelola', () => {
 
 describe('masa aktif', () => {
   const until = (publishedAt: string | null, events: { startTime: string; endTime?: string | null }[] = [], price = 1) =>
-    activeUntil({ price, publishedAt, events })?.toISOString().slice(0, 10) ?? null
+    activeUntil({ price, publishedAt, events, extendedUntil: null })?.toISOString().slice(0, 10) ?? null
 
   it('6 bulan sejak publish, atau 1 bulan setelah acara terakhir bila lebih lama', () => {
     expect(until('2026-12-24T05:00:00Z')).toBe('2027-06-24')

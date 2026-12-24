@@ -3,10 +3,14 @@ import { invitationPath } from '@/lib/wedding-meta'
  * APPLICATION QUERIES — Guest & RSVP Queries (reseller-scoped)
  */
 import type { WeddingScope } from '@/lib/reseller-guard'
+import { isExpired } from '@/lib/active-period'
 import { siteUrl } from '@/lib/site-url'
 import { joinNames } from '@/lib/event-kinds'
 import { fillMessage, messagePresets } from '@/lib/guest-message'
 import { prisma } from '@/lib/prisma'
+
+/** Kolom yang menentukan apakah tamu bisa membuka undangan */
+const openSelect = { status: true, price: true, publishedAt: true, extendedUntil: true, events: { select: { startTime: true, endTime: true } } } as const
 
 export interface GuestListItem {
   id: string
@@ -19,7 +23,7 @@ export interface GuestListItem {
   /** Teks pengantar yang sudah berisi nama & tautan tamu ini */
   message: string
   sentAt: string | null
-  /** Undangan sudah terbit, jadi tautannya bisa dibuka tamu */
+  /** Undangan sudah terbit dan masih aktif, jadi tautannya bisa dibuka tamu */
   canSend: boolean
 }
 
@@ -75,7 +79,7 @@ export async function getGuestsByReseller(
       skip,
       take: perPage,
       orderBy: { createdAt: 'desc' },
-      include: { wedding: { select: { slug: true, status: true, guestMessage: true, groomName: true, brideName: true } } },
+      include: { wedding: { select: { slug: true, guestMessage: true, groomName: true, brideName: true, ...openSelect } } },
     }),
     prisma.invitationGuest.count({ where }),
   ])
@@ -93,7 +97,7 @@ export async function getGuestsByReseller(
         invitationUrl,
         message: fillMessage(messageOf(g.wedding), g.guestName, invitationUrl),
         sentAt: g.sentAt?.toISOString() ?? null,
-        canSend: g.wedding.status === 'PUBLISHED',
+        canSend: g.wedding.status === 'PUBLISHED' && !isExpired(g.wedding),
       }
     }),
     total,
@@ -114,9 +118,9 @@ export async function getGuestCounts(scope: WeddingScope, weddingId?: string): P
 export async function getGuestWedding(scope: WeddingScope, weddingId: string) {
   const w = await prisma.wedding.findFirst({
     where: { id: weddingId, ...scope },
-    select: { id: true, status: true, guestMessage: true, groomName: true, brideName: true },
+    select: { id: true, guestMessage: true, groomName: true, brideName: true, ...openSelect },
   })
-  return w && { id: w.id, status: w.status, message: messageOf(w), hosts: joinNames(w.groomName, w.brideName) }
+  return w && { id: w.id, status: w.status, expired: isExpired(w), message: messageOf(w), hosts: joinNames(w.groomName, w.brideName) }
 }
 
 export async function getRsvpsByReseller(

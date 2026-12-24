@@ -3,12 +3,13 @@
  */
 import { ImageResponse } from 'next/og'
 import { publicWeddingRepository } from '@/infrastructure/repositories/public-wedding.repository'
+import { isExpired } from '@/lib/active-period'
 import { displayNames, eventKindOf, joinNames } from '@/lib/event-kinds'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const wedding = await publicWeddingRepository.findPublishedBySlug(slug)
-  if (!wedding) return new Response('Undangan tidak ditemukan', { status: 404 })
+  if (!wedding || isExpired(wedding)) return new Response('Undangan tidak ditemukan', { status: 404 })
 
   const kind = eventKindOf(wedding.template.name)
   const names = kind.single || !wedding.brideName.trim()
