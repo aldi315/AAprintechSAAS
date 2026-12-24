@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { X, Loader2, Image as ImageIcon, Music } from 'lucide-react'
-import { isAudioUrl } from '@/lib/media-accept'
+import { isAudioUrl, isVideoUrl } from '@/lib/media-accept'
 import { mediaTitle } from '@/lib/media-name'
 import { getPublicUploads } from '@/application/actions/upload.actions'
 
@@ -29,7 +29,7 @@ export function MediaLibraryModal({ isOpen, onClose, onSelect, kind = 'image' }:
     try {
       const res = await getPublicUploads()
       if (res.success && res.data) {
-        setImages(res.data.filter((url: string) => (kind === 'audio') === isAudioUrl(url)))
+        setImages(res.data.filter((url: string) => !isVideoUrl(url) && (kind === 'audio') === isAudioUrl(url)))
       }
     } catch (e) {
       console.error(e)

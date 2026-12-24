@@ -95,7 +95,8 @@ export const config = {
      * - _next/static, _next/image (Next.js assets)
      * - favicon.ico
      * - api/auth (NextAuth handler — jangan diproteksi middleware)
+     * - api/admin/video (proxy menyangga dan memotong isi yang besar; route itu memeriksa login sendiri)
      */
-    '/((?!_next/static|_next/image|favicon.ico|api/auth).*)',
+    '/((?!_next/static|_next/image|favicon.ico|api/auth|api/admin/video).*)',
   ],
 }

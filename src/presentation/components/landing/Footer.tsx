@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { hasVideoDesigns } from '@/application/queries/video-design.queries'
 import { SparklePattern, Glow } from './Patterns'
 import { Logo } from './Logo'
 
@@ -11,6 +12,7 @@ const columns = [
       { href: '/#template', label: 'Template' },
       { href: '/#harga', label: 'Harga' },
       { href: '/undangan-cetak', label: 'Undangan cetak' },
+      { href: '/undangan-video', label: 'Undangan video' },
       { href: '/filter-selfie', label: 'Filter Selfie' },
       { href: '/form', label: 'Form Pemesanan Manual' },
     ],
@@ -31,7 +33,8 @@ const columns = [
   },
 ]
 
-export function Footer() {
+export async function Footer() {
+  const showVideo = await hasVideoDesigns()
   return (
     <footer className="relative overflow-hidden bg-[linear-gradient(180deg,#2E1D08_0%,#1A1006_100%)] text-white">
       <SparklePattern id="sparkle-footer" color="#E2B21C" opacity={0.14} />
@@ -60,7 +63,7 @@ export function Footer() {
             <div key={col.title}>
               <h4 className="text-sm font-semibold">{col.title}</h4>
               <ul className="mt-4 space-y-3 text-sm text-[#F1E3BF]">
-                {col.links.map((l) => (
+                {col.links.filter((l) => showVideo || l.href !== '/undangan-video').map((l) => (
                   <li key={l.label}>
                     <Link href={l.href} className="hover:text-white">{l.label}</Link>
                   </li>

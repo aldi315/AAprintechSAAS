@@ -1,7 +1,7 @@
 'use server'
 
 import { requireSuperAdmin } from '@/lib/session'
-import { settleCommission } from '@/lib/commission'
+import { lockWedding, settleCommission } from '@/lib/commission'
 import { recordManualPayment } from '@/lib/manual-payment'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
@@ -199,6 +199,7 @@ export async function setWeddingPaid(id: string, paid: boolean) {
   await requireSuperAdmin()
   try {
     const changed = await prisma.$transaction(async (tx) => {
+      await lockWedding(tx, id)
       // Syarat status lama: klik ganda atau dua admin bersamaan tidak mencatat uang dua kali
       const { count } = await tx.wedding.updateMany({
         where: { id, paidAt: paid ? null : { not: null } },

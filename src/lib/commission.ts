@@ -14,12 +14,20 @@ export const MIN_PAYOUT = 10_000
 type Db = Pick<typeof prisma, 'wedding' | 'resellerCommission' | 'resellerPayout' | '$queryRaw'>
 
 /**
+ * Panggil PALING AWAL di setiap transaksi yang mengubah lunas atau fitur satu undangan: yang kedua menunggu.
+ * Bila dikunci setelah menulis sesuatu, dua transaksi bisa saling menunggu dan database membatalkan salah satunya.
+ */
+export async function lockWedding(db: Pick<typeof prisma, '$queryRaw'>, weddingId: string): Promise<void> {
+  await db.$queryRaw`SELECT "id" FROM "Wedding" WHERE "id" = ${weddingId} FOR UPDATE`
+}
+
+/**
  * Samakan catatan komisi dengan status lunas undangan dan fiturnya. Panggil setiap paidAt atau commission berubah; aman diulang.
  * Undangan yang sudah dihapus tidak mengubah apa pun, kecuali uangnya dikembalikan (refunded).
  */
 export async function settleCommission(db: Db, weddingId: string, refunded = false): Promise<void> {
   // Undangan dan fiturnya bisa dilunasi bersamaan lewat dua pembayaran: yang kedua menunggu, lalu menghitung keduanya
-  await db.$queryRaw`SELECT "id" FROM "Wedding" WHERE "id" = ${weddingId} FOR UPDATE`
+  await lockWedding(db, weddingId)
   const w = await db.wedding.findUnique({
     where: { id: weddingId },
     select: {

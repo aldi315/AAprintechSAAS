@@ -193,6 +193,7 @@ export async function getLocalUploadsAsMedia() {
         if (['.jpg', '.jpeg'].includes(ext)) fileType = 'image/jpeg'
         if (ext === '.png') fileType = 'image/png'
         if (ext === '.webp') fileType = 'image/webp'
+        if (ext === '.mp4') fileType = 'video/mp4'
         
         return {
           id: `local-${filename}`,

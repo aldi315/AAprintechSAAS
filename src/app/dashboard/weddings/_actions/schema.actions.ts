@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { requireReseller, weddingScope } from '@/lib/reseller-guard'
 import { invoiceFor } from '@/application/queries/wedding.queries'
 import { prisma } from '@/lib/prisma'
-import { settleCommission } from '@/lib/commission'
+import { lockWedding, settleCommission } from '@/lib/commission'
 import { TRANSFER_PROVIDER } from '@/lib/bank-transfer.shared'
 import { revalidatePath } from 'next/cache'
 import { logWeddingActivity } from '@/lib/activity'
@@ -144,6 +144,7 @@ export async function switchTemplateAction(weddingId: string, templateId: string
 
   // Syarat paidAt & status: batal bila pembayaran atau penerbitan terjadi bersamaan
   const count = await prisma.$transaction(async (tx) => {
+    await lockWedding(tx, weddingId)
     const { count } = await tx.wedding.updateMany({
       where: { id: weddingId, paidAt: wedding.paidAt, status: wedding.status },
       // Ganti template = desain ikut template baru; harga ikut template baru selama belum lunas

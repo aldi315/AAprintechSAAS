@@ -259,6 +259,27 @@ model PrintDesign {
   updatedAt DateTime @updatedAt
 }
 
+/// Contoh undangan video di katalog /undangan-video
+model VideoDesign {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  category    String
+  description String?
+  /// 0 = harga ditanyakan lewat WhatsApp
+  price       Int     @default(0)
+  videoUrl    String
+  coverImage  String
+  /// Ukuran gambar dan durasi (detik) dibaca dari file videonya
+  width       Int
+  height      Int
+  duration    Int
+  active      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 /// Filter Selfie milik pemesan, dibuka tamu di /filter/<slug>
 model FilterOrder {
   id        String   @id @default(cuid())

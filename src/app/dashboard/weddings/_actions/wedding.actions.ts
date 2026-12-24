@@ -16,6 +16,7 @@ import { logActivity, logWeddingActivity, weddingNames } from '@/lib/activity'
 import { NAMES_LOCKED, SLUG_LOCKED, namesLocked, restricted, slugLocked } from '@/lib/invitation-lock'
 import { TIMEZONES } from '@/lib/event-time'
 import { findFilter } from '@/lib/story-filters'
+import { lockWedding } from '@/lib/commission'
 import { featureTerms, newFeature } from '@/lib/features'
 import { FEATURE_KEYS, billOf, featureName, type FeatureKey } from '@/lib/features.shared'
 
@@ -200,11 +201,12 @@ export async function updateFeaturesAction(weddingId: string, keys: FeatureKey[]
   if (reviewing) return { success: false, error: 'Bukti bayar undangan ini sedang diperiksa. Fitur bisa diubah setelah pemeriksaan selesai.' }
 
   const { prices, percent } = await featureTerms(wedding.resellerId, Boolean(wedding.customerId))
-  await prisma.$transaction([
+  await prisma.$transaction(async (tx) => {
+    await lockWedding(tx, wedding.id)
     // Syarat paidAt: pembayaran bisa masuk bersamaan
-    prisma.weddingFeature.deleteMany({ where: { weddingId: wedding.id, feature: { in: removed }, paidAt: null } }),
-    prisma.weddingFeature.createMany({ data: added.map((key) => ({ weddingId: wedding.id, ...newFeature(key, prices[key], percent) })), skipDuplicates: true }),
-  ])
+    await tx.weddingFeature.deleteMany({ where: { weddingId: wedding.id, feature: { in: removed }, paidAt: null } })
+    await tx.weddingFeature.createMany({ data: added.map((key) => ({ weddingId: wedding.id, ...newFeature(key, prices[key], percent) })), skipDuplicates: true })
+  })
   await logWeddingActivity('wedding.features', wedding.id, [
     added.length > 0 && `menambah ${added.map(featureName).join(', ')}`,
     removed.length > 0 && `melepas ${removed.map(featureName).join(', ')}`,

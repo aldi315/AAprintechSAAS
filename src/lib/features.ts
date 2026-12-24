@@ -4,6 +4,7 @@
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { isPlatformTenant } from '@/application/queries/wedding.queries'
+import { lockWedding } from '@/lib/commission'
 import { FEATURE_KEYS, featureShare, type BillItems, type FeaturePrices } from '@/lib/features.shared'
 
 export const DEFAULT_FEATURE_PRICE = 20_000
@@ -11,7 +12,7 @@ export const DEFAULT_RESELLER_PERCENT = 50
 export const RESELLER_PERCENT_KEY = 'feature.resellerPercent'
 export const featurePriceKey = (key: string) => `feature.${key}.price`
 
-type Db = Pick<typeof prisma, 'wedding' | 'weddingFeature'>
+type Db = Pick<typeof prisma, 'wedding' | 'weddingFeature' | '$queryRaw'>
 
 export const getFeaturePrices = cache(async (): Promise<FeaturePrices> => {
   const rows = await prisma.siteSetting.findMany({ where: { key: { in: FEATURE_KEYS.map(featurePriceKey) } } })
@@ -46,6 +47,7 @@ export const newFeature = (feature: string, price: number, resellerPercent = 0) 
  * dibayar setelah pindah ke template yang lebih mahal. `items` kosong = pembayaran sebelum ada fitur tambahan.
  */
 export async function settleBill(db: Db, weddingId: string, amount: number, items: BillItems | undefined): Promise<void> {
+  await lockWedding(db, weddingId)
   const base = items ? items.base : amount
   if (base > 0) await db.wedding.updateMany({ where: { id: weddingId, paidAt: null, price: { lte: base } }, data: { paidAt: new Date() } })
 
@@ -64,6 +66,7 @@ export async function settleBill(db: Db, weddingId: string, amount: number, item
 
 /** Uangnya dikembalikan. true = harga undangannya ikut kembali, bukan hanya fiturnya. */
 export async function unsettleBill(db: Db, weddingId: string, items: BillItems | undefined): Promise<boolean> {
+  await lockWedding(db, weddingId)
   await db.weddingFeature.updateMany({ where: { weddingId, feature: { in: Object.keys(items?.features ?? {}) } }, data: { paidAt: null } })
   if (items && !(items.base > 0)) return false
   await db.wedding.updateMany({ where: { id: weddingId }, data: { paidAt: null } })

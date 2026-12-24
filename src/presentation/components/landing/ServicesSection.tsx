@@ -1,6 +1,7 @@
-/** Layanan Kami: pintu masuk ke tiap katalog. Layanan tanpa `href` belum punya katalog. */
+/** Layanan Kami: pintu masuk ke tiap katalog. Katalog video terbuka setelah admin menampilkan video pertama. */
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { hasVideoDesigns } from '@/application/queries/video-design.queries'
 import { FrameCanvas } from '@/presentation/components/filter/FrameCanvas'
 import { SampleScene } from '@/presentation/components/filter/SampleScene'
 import { CoupleFigure } from './WorkModeFigures'
@@ -62,14 +63,15 @@ const VideoArt = () => (
   </span>
 )
 
-const services: { title: string; description: string; tone: string; art: React.ReactNode; href?: string; action: string }[] = [
+const services: { title: string; description: string; tone: string; art: React.ReactNode; href: string; action: string }[] = [
   { title: 'Undangan Digital', description: 'Undangan online dengan RSVP dan peta. Bisa ditambah QR Check-in dan Filter Selfie.', tone: 'bg-[#DCE5CF]', art: <DigitalArt />, href: '/#template', action: 'Lihat template' },
   { title: 'Undangan Cetak', description: 'Buka setiap desain sebagai flipbook sebelum dicetak.', tone: 'bg-[#F6DFD6]', art: <PrintArt />, href: '/undangan-cetak', action: 'Lihat katalog' },
-  { title: 'Undangan Video', description: 'Kabar bahagia dalam video singkat yang mudah dikirim lewat chat.', tone: 'bg-[#E9DFD0]', art: <VideoArt />, action: 'Segera hadir' },
+  { title: 'Undangan Video', description: 'Kabar bahagia dalam video singkat yang mudah dikirim lewat chat.', tone: 'bg-[#E9DFD0]', art: <VideoArt />, href: '/undangan-video', action: 'Putar contohnya' },
   { title: 'Filter Selfie', description: 'Bingkai foto dengan nama kalian untuk Story para tamu.', tone: 'bg-[#F9E3A6]', art: <FilterArt />, href: '/filter-selfie', action: 'Coba filternya' },
 ]
 
-export function ServicesSection() {
+export async function ServicesSection() {
+  const showVideo = await hasVideoDesigns()
   return (
     <section id="layanan" className="scroll-mt-16 bg-white pb-8 pt-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -86,7 +88,7 @@ export function ServicesSection() {
             )
             return (
               <li key={s.title}>
-                {s.href ? (
+                {showVideo || s.href !== '/undangan-video' ? (
                   <Link href={s.href} className="group flex h-full flex-col rounded-[1.5rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B8860B]">
                     {body}
                     <span className="mt-auto pt-4"><span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#3A2508] px-5 text-sm font-semibold text-white transition-colors group-hover:bg-[#573A12]">{s.action}<ArrowRight className="h-4 w-4" aria-hidden="true" /></span></span>
@@ -94,7 +96,7 @@ export function ServicesSection() {
                 ) : (
                   <div className="flex h-full flex-col">
                     {body}
-                    <span className="mt-auto pt-4"><span className="inline-flex min-h-11 items-center rounded-full bg-[#F3EAD3] px-5 text-sm font-semibold text-[#6B5A40]">{s.action}</span></span>
+                    <span className="mt-auto pt-4"><span className="inline-flex min-h-11 items-center rounded-full bg-[#F3EAD3] px-5 text-sm font-semibold text-[#6B5A40]">Segera hadir</span></span>
                   </div>
                 )}
               </li>
