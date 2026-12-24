@@ -42,6 +42,8 @@ function StatCard({ label, value, icon }: { label: string; value: string; icon: 
 
 export function AdminMediaView({ initialMedia, resellers }: { initialMedia: any[]; resellers: any[] }) {
   const { showAlert } = useAlert()
+  // Dipakai Select agar tombolnya menampilkan nama, bukan ID
+  const resellerItems = resellers.map((r) => ({ value: r.id, label: r.businessName }))
   const [mediaFiles, setMediaFiles] = useState(initialMedia)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -153,7 +155,7 @@ export function AdminMediaView({ initialMedia, resellers }: { initialMedia: any[
           />
         </div>
 
-        <Select value={filterReseller} onValueChange={value => setFilterReseller(value ?? 'all')}>
+        <Select items={[{ value: 'all', label: 'Semua Reseller' }, ...resellerItems]} value={filterReseller} onValueChange={value => setFilterReseller(value ?? 'all')}>
           <SelectTrigger className="w-full sm:w-48">
             <SelectValue placeholder="Semua Reseller" />
           </SelectTrigger>
@@ -255,6 +257,7 @@ export function AdminMediaView({ initialMedia, resellers }: { initialMedia: any[
               <label className="text-sm font-medium">Tujuan Reseller</label>
               <Select
                 required
+                items={resellerItems}
                 value={uploadData.resellerId}
                 onValueChange={value => setUploadData({ ...uploadData, resellerId: value })}
               >

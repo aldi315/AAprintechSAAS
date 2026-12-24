@@ -134,7 +134,7 @@ export function TemplateModal({ isOpen, onClose, onSave, initialData, categories
 
             <div className="space-y-2">
               <Label>Category</Label>
-              <Select required value={categoryId} onValueChange={(val) => setCategoryId(val as string)}>
+              <Select required items={categories.map((cat) => ({ value: cat.id, label: cat.name }))} value={categoryId} onValueChange={(val) => setCategoryId(val as string)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Pilih kategori..." />
                 </SelectTrigger>

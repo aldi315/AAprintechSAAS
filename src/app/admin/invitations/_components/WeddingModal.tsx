@@ -177,6 +177,7 @@ export function WeddingModal({ isOpen, onClose, wedding, resellers, templates }:
                   <label className="text-sm font-medium">Owner (Pemilik)</label>
                   <Select
                     required
+                    items={sortedTenants.map(t => ({ value: t.id, label: t.businessName }))}
                     value={formData.resellerId}
                     onValueChange={value => setFormData({ ...formData, resellerId: value ?? '' })}
                   >
