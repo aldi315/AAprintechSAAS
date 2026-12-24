@@ -223,6 +223,24 @@ model Template {
 }
 
 /// Harga jual yang ditentukan reseller untuk pelanggannya. Tanpa baris di sini, pelanggannya memakai harga publik.
+/// Desain undangan cetak di katalog /undangan-cetak, dibuka sebagai flipbook
+model PrintDesign {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  series      String
+  description String?
+  coverImage  String
+  /// Urutan gambar: [{ url, width, height }]
+  pages       Json
+  /// Arah buka: side (ke samping) atau top (ke atas)
+  fold        String  @default("side")
+  active      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model ResellerTemplatePrice {
   resellerId String
   templateId String

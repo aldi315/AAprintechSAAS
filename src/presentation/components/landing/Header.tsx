@@ -9,6 +9,7 @@ const links = [
   { href: '/#fitur', label: 'Fitur' },
   { href: '/#template', label: 'Template' },
   { href: '/#harga', label: 'Harga' },
+  { href: '/undangan-cetak', label: 'Undangan cetak' },
 ]
 
 export function Header() {

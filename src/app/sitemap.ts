@@ -11,20 +11,23 @@ export const dynamic = 'force-dynamic'
 /** Halaman publik saja: undangan pelanggan tidak pernah dimasukkan. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl()
-  const [templates, resellers] = await Promise.all([
+  const [templates, resellers, prints] = await Promise.all([
     prisma.template.findMany({ where: { active: true }, orderBy: { createdAt: 'asc' }, select: { name: true } }),
     prisma.reseller.findMany({ select: { slug: true, subscriptionStatus: true } }),
+    prisma.printDesign.findMany({ where: { active: true }, select: { slug: true } }),
   ])
   const previews = [...new Set(templates.map((t) => templatePreviewPath(t.name)))]
   const stores = resellers.filter((r) => !isLocked(r) && /^[a-z0-9-]{3,}$/.test(r.slug) && !isReservedSlug(r.slug))
 
   return [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
+    { url: `${base}/undangan-cetak`, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${base}/form`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/register`, changeFrequency: 'yearly', priority: 0.5 },
     { url: `${base}/syarat-ketentuan`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${base}/kebijakan-privasi`, changeFrequency: 'yearly', priority: 0.2 },
     ...stores.map((r) => ({ url: `${base}/${r.slug}`, changeFrequency: 'weekly' as const, priority: 0.7 })),
+    ...prints.map((p) => ({ url: `${base}/undangan-cetak/${p.slug}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
     ...previews.map((path) => ({ url: `${base}${path}`, changeFrequency: 'monthly' as const, priority: 0.6 })),
   ]
 }

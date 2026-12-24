@@ -10,6 +10,7 @@ export const RESERVED_SLUGS = new Set([
   'onboarding', 'pemeliharaan', 'preview', 'register', 'reseller', 'unauthorized', 'katalog', 'toko', 'undangan',
   'about', 'tentang', 'harga', 'pricing', 'kontak', 'contact', 'help', 'bantuan', 'privacy', 'kebijakan-privasi',
   'terms', 'syarat', 'syarat-ketentuan', 'static', 'public', 'assets', 'images', 'favicon.ico', 'robots.txt', 'sitemap.xml',
+  'undangan-cetak', 'cetak',
 ])
 
 export const isReservedSlug = (slug: string) => RESERVED_SLUGS.has(slug.toLowerCase())

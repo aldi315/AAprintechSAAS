@@ -58,6 +58,9 @@ export const ACTIVITIES = {
   'template.created': 'Membuat template',
   'template.updated': 'Mengubah template',
   'template.deleted': 'Menghapus template',
+  'print.created': 'Menambah desain cetak',
+  'print.updated': 'Mengubah desain cetak',
+  'print.deleted': 'Menghapus desain cetak',
 } as const
 
 export type ActivityAction = keyof typeof ACTIVITIES
