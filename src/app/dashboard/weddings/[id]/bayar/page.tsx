@@ -69,11 +69,13 @@ export default async function PaymentPage({ params }: PageProps) {
   const transfer = accounts.length > 0
   // Panel Midtrans tetap dipakai untuk status lunas/gratis, dan sebagai pemberitahuan bila belum ada metode bayar
   const showOnline = paid || free || online || !transfer
+  const showTransfer = transfer && !paid && !free
+  // Dua cara bayar: di layar lebar masing-masing mendapat kolom sendiri di samping ringkasan
+  const twoMethods = showOnline && showTransfer
 
   return (
     <div className="space-y-6">
       <WizardSteps current={4} weddingId={wedding.id} />
-      <div className="max-w-4xl space-y-6">
       <div>
         <Link href={`/dashboard/weddings/${wedding.id}/editor`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-4 h-4" /> Kembali ke desain
@@ -82,7 +84,7 @@ export default async function PaymentPage({ params }: PageProps) {
         <p className="text-sm text-muted-foreground mt-1">Bayar sekali untuk menerbitkan undangan {joinNames(wedding.groomName, wedding.brideName)}.</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className={`grid items-start gap-6 lg:grid-cols-2 ${twoMethods ? 'xl:grid-cols-3' : ''}`}>
         {/* Ringkasan pesanan */}
         <section className="rounded-xl border bg-card p-5 space-y-5">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Ringkasan Pesanan</h2>
@@ -123,12 +125,9 @@ export default async function PaymentPage({ params }: PageProps) {
         </section>
 
         {/* Pembayaran */}
-        <div className="space-y-6">
-          <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Terbitkan</h2>
-            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={paid || free} path={invitationPath(wedding.slug)} />
-          </section>
-
+        <div className={`flex min-w-0 flex-col gap-6 ${twoMethods ? 'xl:contents' : ''}`}>
+          {/* Layar lebar: terbitkan di bawah kartu bayar online; selain itu paling akhir, setelah semua cara bayar */}
+          <div className={`contents ${twoMethods ? 'xl:block xl:min-w-0 xl:space-y-6' : ''}`}>
           {showOnline && (
             <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -155,7 +154,13 @@ export default async function PaymentPage({ params }: PageProps) {
             </section>
           )}
 
-          {transfer && !paid && !free && (
+          <section className="rounded-xl border bg-card order-last p-5 space-y-4 h-fit">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Terbitkan</h2>
+            <PublishPanel weddingId={wedding.id} status={wedding.status} canPublish={paid || free} path={invitationPath(wedding.slug)} />
+          </section>
+          </div>
+
+          {showTransfer && (
             <section className="rounded-xl border bg-card p-5 space-y-4 h-fit">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Transfer Bank</h2>
               <TransferPanel
@@ -168,7 +173,6 @@ export default async function PaymentPage({ params }: PageProps) {
             </section>
           )}
         </div>
-      </div>
       </div>
     </div>
   )
