@@ -2,12 +2,12 @@
  * Tema Watercolor 01–04 & Elegant 01 (grup "Tema Lainnya" di katalog aaprintech).
  *
  * Memakai komponen section Premium (`*_premium`) dengan cover 'art': latar cat air
- * dengan hiasan daun/bunga di sudut. Gambar diambil langsung dari aaprintech.com.
+ * dengan hiasan daun/bunga di sudut. Gambar disajikan dari /katalog (Garage).
  * File ini murni data (tanpa next/font) agar aman diimpor oleh seed.
  */
 import type { PremiumPreset, PresetArt } from '../premium/presets'
 
-const U = (path: string) => `https://aaprintech.com/wp-content/uploads/2025/10/${path}`
+const U = (path: string) => `/katalog/2025/10/${path}`
 
 const base = {
   radius: 10,

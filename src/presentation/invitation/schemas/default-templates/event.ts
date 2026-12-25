@@ -9,7 +9,7 @@
 import { EVENT_PRESETS, EVENT_PRESET_IDS } from '@/presentation/invitation/templates/event/presets'
 import { buildArtSchema, LUXURY_BASE, type Overrides } from './luxury'
 
-const U10 = (file: string) => `https://aaprintech.com/wp-content/uploads/2025/10/${file}`
+const U10 = (file: string) => `/katalog/2025/10/${file}`
 const SONG = (name: string, v = '1716177324') => `https://res.cloudinary.com/doh2yuweq/video/upload/v${v}/Audio%20Luxee/${name}.mp3`
 
 /** Kosongkan bagian khas pasangan (keluarga mempelai, rekening kedua) */

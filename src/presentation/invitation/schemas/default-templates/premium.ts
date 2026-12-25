@@ -290,12 +290,12 @@ export const PREMIUM_TEXT_OVERRIDES: Record<string, Overrides> = {
 }
 
 /** Lagu latar per tema — sama dengan demo di aaprintech.com (dipakai bila undangan belum memilih lagu sendiri) */
-const SONG_BEAUTIFUL_IN_WHITE = 'https://aaprintech.com/wp-content/uploads/2025/02/Video-undangan-digital-song-by-west-life-beautiful-in-white-gr_invitation-Gemilang-Printing-Packaging.mp3'
-const SONG_LESUNG_PIPI = 'https://aaprintech.com/wp-content/uploads/2025/05/Raim-Laode-Lesung-Pipi-video-lirik-official-.mp3'
+const SONG_BEAUTIFUL_IN_WHITE = '/katalog/2025/02/Video-undangan-digital-song-by-west-life-beautiful-in-white-gr_invitation-Gemilang-Printing-Packaging.mp3'
+const SONG_LESUNG_PIPI = '/katalog/2025/05/Raim-Laode-Lesung-Pipi-video-lirik-official-.mp3'
 export function premiumMusicUrl(presetId: string) {
   const n = Number(presetId.replace('premium-', ''))
-  if (n === 10) return 'https://aaprintech.com/wp-content/uploads/2025/01/AUDIO-UNDANGAN-1.mp3'
-  if (n === 11) return 'https://aaprintech.com/wp-content/uploads/2025/05/Tiara-Andini-ft.-Arsy-Widianto-Lagu-Pernikahan-Kita-cover-ver.-saxophone.mp3'
+  if (n === 10) return '/katalog/2025/01/AUDIO-UNDANGAN-1.mp3'
+  if (n === 11) return '/katalog/2025/05/Tiara-Andini-ft.-Arsy-Widianto-Lagu-Pernikahan-Kita-cover-ver.-saxophone.mp3'
   return n >= 13 ? SONG_LESUNG_PIPI : SONG_BEAUTIFUL_IN_WHITE
 }
 

@@ -4,12 +4,12 @@
  *
  * Sama seperti Luxury, tema Adat memakai komponen section Premium (`*_premium`)
  * dengan gaya cover 'art'. Ornamen khas daerah (mandala Bali, gunungan wayang,
- * ornamen Dayak, rumah gadang, dst.) diambil langsung dari aaprintech.com.
+ * ornamen Dayak, rumah gadang, dst.) disajikan dari /katalog (Garage).
  * File ini murni data (tanpa next/font) agar aman diimpor oleh seed.
  */
 import type { PremiumPreset, PresetArt } from '../premium/presets'
 
-const U = (path: string) => `https://aaprintech.com/wp-content/uploads/2025/10/${path}`
+const U = (path: string) => `/katalog/2025/10/${path}`
 
 const base = {
   radius: 6,
