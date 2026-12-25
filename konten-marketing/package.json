@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "remotion studio",
     "render": "remotion render NikahflixPromo out/nikahflix-promo.mp4",
+    "render:status": "remotion render UndanganStatus out/undangan-status.mp4 --crf=23",
+    "render:tutorial": "remotion render TutorialUndangan out/tutorial-undangan.mp4 --crf=20",
     "still": "remotion still NikahflixPromo out/nikahflix-thumbnail.png --frame=260",
     "typecheck": "tsc --noEmit"
   },
