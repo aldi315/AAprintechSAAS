@@ -136,5 +136,5 @@ export const ADAT_TEMPLATES = ADAT_PRESET_IDS.map((id, index) => ({
   name: adatName(id),
   price: 75000,
   schema: buildAdatSchema(id),
-  previewImage: `https://aaprintech.com/wp-content/uploads/2026/04/${PREVIEW_FILES[id]}`,
+  previewImage: `/katalog/2026/04/${PREVIEW_FILES[id]}`,
 }))

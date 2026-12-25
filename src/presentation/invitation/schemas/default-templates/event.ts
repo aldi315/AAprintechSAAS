@@ -215,6 +215,6 @@ export const EVENT_TEMPLATES = EVENT_PRESET_IDS.map((id, index) => {
     category: f.category,
     price: f.price,
     schema: buildEventSchema(id),
-    previewImage: `https://aaprintech.com/wp-content/uploads/${PREVIEW[id]}`,
+    previewImage: `/katalog/${PREVIEW[id]}`,
   }
 })

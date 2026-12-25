@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
+// Hiasan, foto contoh & lagu bawaan template disimpan di Garage, disajikan lewat /katalog
+const KATALOG_URL = "https://bucket.nextgeneration.id/undangan-aaprintech/katalog";
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  async rewrites() {
+    return [{ source: "/katalog/:path*", destination: `${KATALOG_URL}/:path*` }];
+  },
   reactCompiler: true,
   // Dev only: izinkan membuka dev server dari HP lewat Tailscale / Wi-Fi lokal
   allowedDevOrigins: ['100.97.181.122', '192.168.0.105'],

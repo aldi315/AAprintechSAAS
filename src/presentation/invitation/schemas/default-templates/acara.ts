@@ -223,6 +223,6 @@ export const ACARA_TEMPLATES = ACARA_PRESET_IDS.map((id, index) => ({
   category: DEFS[id].category,
   price: 65000,
   schema: buildAcaraSchema(id),
-  previewImage: U10(DEFS[id].preview),
+  previewImage: `/katalog/2025/10/${DEFS[id].preview}`,
   demo: DEFS[id].demo,
 }))
