@@ -16,8 +16,8 @@ COPY . .
 
 # NEXT_PUBLIC_* values are inlined into the bundle (client AND server/middleware)
 # at build time, so they are build args, not runtime env. Rebuild to change them.
-ARG NEXT_PUBLIC_ROOT_DOMAIN=saas.aaprintech.com
-ARG NEXT_PUBLIC_APP_URL=https://saas.aaprintech.com
+ARG NEXT_PUBLIC_ROOT_DOMAIN=undangan.aaprintech.com
+ARG NEXT_PUBLIC_APP_URL=https://undangan.aaprintech.com
 ARG NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co
 ENV NEXT_PUBLIC_ROOT_DOMAIN=$NEXT_PUBLIC_ROOT_DOMAIN \
     NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \

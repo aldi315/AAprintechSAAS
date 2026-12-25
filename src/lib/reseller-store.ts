@@ -3,6 +3,7 @@
  * Hanya menampilkan katalog template (harga jual reseller) dengan gaya reseller.
  * Pengaturan tampilan disimpan di Reseller.settings.store.
  */
+import { siteHost } from '@/lib/site-url'
 
 /** Path tingkat atas milik aplikasi — tidak boleh dipakai sebagai slug reseller */
 export const RESERVED_SLUGS = new Set([
@@ -57,10 +58,9 @@ export function storeSettingsOf(settings: unknown): StoreSettings {
 export const withPrices = <T extends { price: number }>(templates: T[], show: boolean): (Omit<T, 'price'> & { price: number | null })[] =>
   templates.map((t) => ({ ...t, price: show ? t.price : null }))
 
-/** Alamat toko untuk ditampilkan, mis. saas.aaprintech.com/toko-bunga */
+/** Alamat toko untuk ditampilkan, mis. undangan.aaprintech.com/toko-bunga */
 export function storeAddress(slug: string): string {
-  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
-  return `${root}/${slug}`
+  return `${siteHost()}/${slug}`
 }
 
 /** Teks di atas warna toko: gelap untuk warna terang, putih untuk warna gelap */

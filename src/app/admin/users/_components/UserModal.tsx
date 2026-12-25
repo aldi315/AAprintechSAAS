@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { siteHost } from '@/lib/site-url'
 
 type Role = 'SUPER_ADMIN' | 'RESELLER' | 'MEMBER'
 
@@ -18,7 +19,7 @@ interface UserModalProps {
   resellerTenants: { id: string; businessName: string }[]
 }
 
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
+const ROOT_DOMAIN = siteHost()
 const PLATFORM = 'platform'
 
 const ROLE_ITEMS = { MEMBER: 'User (pelanggan)', RESELLER: 'Reseller', SUPER_ADMIN: 'Super Admin' }

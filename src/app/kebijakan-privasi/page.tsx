@@ -4,6 +4,7 @@
  */
 import type { Metadata } from 'next'
 import { LegalContact, LegalPage, LegalSection } from '@/presentation/components/landing/LegalPage'
+import { siteHost } from '@/lib/site-url'
 
 export const metadata: Metadata = {
   title: 'Kebijakan Privasi | AA Printech',
@@ -14,7 +15,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Kebijakan Privasi" effective="24 Desember 2026">
       <p className="mt-6">
-        Halaman ini menjelaskan data apa yang dikumpulkan layanan undangan digital AA Printech di saas.aaprintech.com,
+        Halaman ini menjelaskan data apa yang dikumpulkan layanan undangan digital AA Printech di {siteHost()},
         untuk apa data itu dipakai, dan pilihan yang Anda miliki. Kami tidak menjual data pribadi Anda dan tidak
         memasang iklan.
       </p>

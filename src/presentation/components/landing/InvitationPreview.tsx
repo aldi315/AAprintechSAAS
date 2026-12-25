@@ -1,5 +1,6 @@
 'use client'
 import { motion, useReducedMotion } from 'framer-motion'
+import { siteHost } from '@/lib/site-url'
 
 type Props = {
   groom: string
@@ -21,7 +22,7 @@ export function InvitationPreview({ groom, bride, guest }: Props) {
   const g = groom.trim() || 'Raka'
   const b = bride.trim() || 'Ayu'
   const tamu = guest.trim() || 'Budi Santoso'
-  const url = `${slugify(g)}-${slugify(b)}.aaprintech.com/?to=${encodeURIComponent(tamu).replace(/%20/g, '+')}`
+  const url = `${siteHost()}/invitation/${slugify(g)}-${slugify(b)}?to=${encodeURIComponent(tamu).replace(/%20/g, '+')}`
 
   return (
     <div className="relative mx-auto w-[280px] sm:w-[300px]">

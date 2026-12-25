@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select"
 import { Check } from "lucide-react"
+import { siteHost } from '@/lib/site-url'
 
 interface WeddingModalProps {
   isOpen: boolean
@@ -17,7 +18,7 @@ interface WeddingModalProps {
   templates: any[]
 }
 
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'
+const ROOT_DOMAIN = siteHost()
 
 export function WeddingModal({ isOpen, onClose, wedding, resellers, templates }: WeddingModalProps) {
   const { showAlert } = useAlert()

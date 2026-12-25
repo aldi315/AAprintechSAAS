@@ -15,7 +15,7 @@ import type { PublicTemplate } from '@/application/queries/catalog.queries'
 
 interface Props {
   tenant: { id: string; businessName: string; slug: string; settings: unknown } | null
-  /** Domain utama, mis. saas.aaprintech.com — alamat katalog = <rootDomain>/<slug> */
+  /** Domain utama, mis. undangan.aaprintech.com — alamat katalog = <rootDomain>/<slug> */
   rootDomain: string
   /** Template untuk pratinjau Homepage Katalog */
   templates: PublicTemplate[]

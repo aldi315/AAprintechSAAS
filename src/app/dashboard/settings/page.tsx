@@ -6,6 +6,7 @@ import { storeSerif } from '@/app/[store]/fonts'
 import { resellerPaymentOf } from '@/lib/reseller-payment'
 import { PaymentSettings } from './PaymentSettings'
 import { SettingsForm } from './SettingsForm'
+import { siteHost } from '@/lib/site-url'
 
 export default async function SettingsPage() {
   const ctx = await requireTenantManager()
@@ -26,7 +27,7 @@ export default async function SettingsPage() {
       {ctx.role === 'RESELLER' && <PaymentSettings initial={resellerPaymentOf(tenant?.settings)} />}
       <SettingsForm
         tenant={tenant}
-        rootDomain={process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'aaprintech.com'}
+        rootDomain={siteHost()}
         templates={templates}
         canOrder={Boolean(resellerPaymentOf(tenant?.settings).whatsapp)}
         fontClassName={`${bodyFont.variable} ${storeSerif.variable} font-(family-name:--font-body)`}

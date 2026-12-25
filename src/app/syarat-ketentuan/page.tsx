@@ -5,6 +5,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LegalContact, LegalPage, LegalSection, legalLinkClass } from '@/presentation/components/landing/LegalPage'
+import { siteHost } from '@/lib/site-url'
 
 export const metadata: Metadata = {
   title: 'Syarat dan Ketentuan | AA Printech',
@@ -15,7 +16,7 @@ export default function TermsPage() {
   return (
     <LegalPage title="Syarat dan Ketentuan" effective="24 Desember 2026">
       <p className="mt-6">
-        Syarat ini berlaku untuk layanan undangan digital AA Printech di saas.aaprintech.com. Dengan membuat akun atau
+        Syarat ini berlaku untuk layanan undangan digital AA Printech di {siteHost()}. Dengan membuat akun atau
         membayar undangan, Anda menyetujui syarat di halaman ini.
       </p>
 

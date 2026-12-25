@@ -8,6 +8,7 @@
 import { createHmac, randomInt, timingSafeEqual } from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { sendMail } from '@/lib/mailer'
+import { siteHost, siteUrl } from '@/lib/site-url'
 
 export type OtpPurpose = 'register' | 'reset'
 
@@ -74,7 +75,7 @@ export function renderEmail(purpose: OtpPurpose, code: string) {
     </td></tr>
     <tr><td align="center" style="border-top:1px solid #F0E6CC;padding:18px 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#A08C68">
       Email otomatis dari AA Printech — mohon tidak membalas email ini.<br>
-      <a href="https://aaprintech.com" style="color:#A6720F;text-decoration:none">aaprintech.com</a>
+      <a href="${siteUrl()}" style="color:#A6720F;text-decoration:none">${siteHost()}</a>
     </td></tr>
   </table>
 </td></tr>
