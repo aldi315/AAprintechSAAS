@@ -5,8 +5,8 @@ import { siteUrl } from '@/lib/site-url'
 
 type Section = { type: string; props?: Record<string, unknown> }
 
-/** Asal foto contoh bawaan template */
-const SAMPLE_HOSTS = new Set(['images.unsplash.com', 'res.cloudinary.com', 'aaprintech.com'])
+/** Asal foto contoh bawaan template; contoh di /katalog tidak lolos karena bukan /uploads atau https */
+const SAMPLE_HOSTS = new Set(['images.unsplash.com', 'res.cloudinary.com'])
 /** Tempat foto unggahan; harus terdaftar juga di images.remotePatterns (next.config.ts) */
 const UPLOAD_HOSTS = new Set(['bucket.nextgeneration.id', 'files.nextgeneration.id'])
 /** Foto sampul paling mewakili undangan, lalu tokohnya, lalu galeri */

@@ -3,12 +3,12 @@
  * (grup "Tema Lainnya" di katalog aaprintech.com).
  *
  * Memakai komponen section Premium (`*_premium`) dengan cover 'art'. Warna, font, dan
- * gambar mengikuti demo masing-masing; gambar diambil langsung dari aaprintech.com.
+ * gambar mengikuti demo masing-masing; gambar disajikan dari /katalog (Garage).
  * File ini murni data (tanpa next/font) agar aman diimpor oleh seed.
  */
 import type { PremiumPreset, PresetArt } from '../premium/presets'
 
-const U10 = (file: string) => `https://aaprintech.com/wp-content/uploads/2025/10/${file}`
+const U10 = (file: string) => `/katalog/2025/10/${file}`
 
 const base = {
   radius: 10,

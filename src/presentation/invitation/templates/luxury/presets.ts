@@ -2,14 +2,14 @@
  * Luxury family — preset untuk Luxury 01–16 dan TOP #1.
  *
  * Tema Luxury memakai komponen section Premium (`*_premium`); bedanya ada pada
- * lukisan latar (`art`) per section yang diambil langsung dari aaprintech.com,
+ * lukisan latar (`art`) per section yang disajikan dari /katalog (Garage),
  * plus palet & font masing-masing demo. File ini murni data (tanpa next/font)
  * agar aman diimpor oleh seed.
  */
 import type { PremiumPreset, PresetArt } from '../premium/presets'
 
-const U = (path: string) => `https://aaprintech.com/wp-content/uploads/2025/10/${path}`
-const U26 = (path: string) => `https://aaprintech.com/wp-content/uploads/2026/04/${path}`
+const U = (path: string) => `/katalog/2025/10/${path}`
+const U26 = (path: string) => `/katalog/2026/04/${path}`
 
 const base = {
   radius: 8,

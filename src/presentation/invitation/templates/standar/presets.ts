@@ -3,12 +3,12 @@
  *
  * Seperti Luxury, Minimalist & Floral, tema Standar memakai komponen section
  * Premium (`*_premium`) dengan gaya cover 'art'. Warna, font, dan gambar latar
- * mengikuti demo masing-masing; gambar diambil langsung dari aaprintech.com.
+ * mengikuti demo masing-masing; gambar disajikan dari /katalog (Garage).
  * File ini murni data (tanpa next/font) agar aman diimpor oleh seed.
  */
 import type { PremiumPreset, PresetArt } from '../premium/presets'
 
-const U = (path: string) => `https://aaprintech.com/wp-content/uploads/${path}`
+const U = (path: string) => `/katalog/${path}`
 
 const base = {
   radius: 8,
