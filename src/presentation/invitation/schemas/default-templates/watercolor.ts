@@ -67,6 +67,6 @@ export const WATERCOLOR_TEMPLATES = WATERCOLOR_PRESET_IDS.map((id, index) => {
     category: family === 'elegant' ? 'Elegant' : 'Watercolor',
     price: 65000,
     schema: buildWatercolorSchema(id),
-    previewImage: `https://aaprintech.com/wp-content/uploads/2025/10/${WATERCOLOR_PREVIEW[id]}`,
+    previewImage: `/katalog/2025/10/${WATERCOLOR_PREVIEW[id]}`,
   }
 })
