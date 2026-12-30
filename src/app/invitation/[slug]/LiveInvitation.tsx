@@ -7,6 +7,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { InvitationRenderer } from '@/presentation/invitation/renderer/InvitationRenderer'
 import type { InvitationRenderDTO } from '@/core/entities/invitation-render.entity'
 import { EDITOR_READY, EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
+import { TextReporter } from './TextReporter'
 
 const isCover = (type: string) => type.split('_')[0] === 'cover'
 
@@ -49,7 +50,8 @@ export function LiveInvitation({ data, draftLabel }: Props) {
     // Beri waktu sampul dilepas dan bagian baru dirender
     const timer = setTimeout(() => {
       const el = document.getElementById(`section-${focusId}`)
-      if (el && el.offsetHeight > 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      // Bukan scrollIntoView: itu ikut menggulir halaman editor dan bingkai pratinjaunya
+      if (el && el.offsetHeight > 0) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top, behavior: 'smooth' })
     }, 80)
     return () => clearTimeout(timer)
   }, [focusId, focusAt])
@@ -57,6 +59,8 @@ export function LiveInvitation({ data, draftLabel }: Props) {
   if (!state) return <>{standalone && draftLabel}<InvitationRenderer data={data} /></>
 
   return (
+    <>
+    <TextReporter state={state} />
     <InvitationRenderer
       data={{
         ...data,
@@ -74,5 +78,6 @@ export function LiveInvitation({ data, draftLabel }: Props) {
         },
       }}
     />
+    </>
   )
 }

@@ -38,9 +38,11 @@ interface SidebarRightProps {
   onUpdate: (id: string, newProps: any) => void
   onDelete: (id: string) => void
   onDuplicate: (id: string) => void
+  /** Pengaturan gaya teks untuk bagian yang dibuka */
+  renderTexts: (section: WidgetData) => React.ReactNode
 }
 
-export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate, onDelete, onDuplicate }: SidebarRightProps) {
+export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate, onDelete, onDuplicate, renderTexts }: SidebarRightProps) {
   const [tab, setTab] = useState<'layers' | 'properties'>('layers')
   const [isMounted, setIsMounted] = useState(false)
 
@@ -123,7 +125,7 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
       return (
         <div className="text-center text-muted-foreground mt-20 px-6">
           <Settings2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
-          <p className="text-sm">Klik layer atau widget di kanvas untuk melihat propertinya.</p>
+          <p className="text-sm">Klik layer untuk melihat propertinya.</p>
         </div>
       )
     }
@@ -483,7 +485,7 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
     }
 
     return (
-      <div className="flex flex-col h-full">
+      <div>
         <div className="p-4 border-b border-border flex items-center justify-between shrink-0 bg-muted/50">
           <div>
             <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">Properties</h2>
@@ -498,8 +500,9 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
           </button>
         </div>
 
-        <div className="p-4 flex-1 overflow-y-auto space-y-4">
-          {Object.entries(props).map(([key, value]) => (
+        <div className="p-4 space-y-4">
+          {renderTexts(activeSection)}
+          {Object.entries(props).filter(([key]) => key !== 'textStyles').map(([key, value]) => (
             <div key={key} className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground capitalize">
                 {key.replace(/([A-Z])/g, ' $1').trim()}

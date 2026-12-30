@@ -5,7 +5,9 @@ import { prisma } from '@/lib/prisma'
 import { templateSlug } from '@/lib/template-slug'
 import { siteUrl } from '@/lib/site-url'
 import { WidgetData } from '../../admin/templates/[id]/design/_widgets'
+import InvitationLayout from '@/app/invitation/[slug]/layout'
 import { ClientPreview } from './ClientPreview'
+import { TemplateLive } from './TemplateLive'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,17 +35,22 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 }
 
-export default async function TemplatePreviewPage({ params }: Params) {
-  const { slug } = await params
+export default async function TemplatePreviewPage({ params, searchParams }: Params & { searchParams: Promise<{ editor?: string }> }) {
+  const [{ slug }, { editor }] = await Promise.all([params, searchParams])
   const found = await findTemplate(slug)
   if (!found) notFound()
 
   // Tautan lama /preview/<id> atau slug berhuruf besar → alamat baru /preview/<nama-template>
   const canonical = templateSlug(found.name)
-  if (found.matchedById || slug !== canonical) permanentRedirect(`/preview/${canonical}`)
+  if (!editor && (found.matchedById || slug !== canonical)) permanentRedirect(`/preview/${canonical}`)
 
   const template = await prisma.template.findFirst({ where: { id: found.id }, select: { themeConfig: true } })
   if (!template) notFound()
+
+  // Dibuka dari editor template: isinya mengikuti editor
+  if (editor) {
+    return <InvitationLayout><TemplateLive themeConfig={(template.themeConfig ?? {}) as Record<string, unknown>} /></InvitationLayout>
+  }
 
   // Parse sections from themeConfig
   let sections: WidgetData[] = []

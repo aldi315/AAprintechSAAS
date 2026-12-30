@@ -1,15 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { SidebarLeft } from './SidebarLeft'
 import { SidebarRight } from './SidebarRight'
-import { Canvas } from './Canvas'
 import { WidgetData } from '../_widgets'
 import { saveTemplateDesign } from '@/application/actions/template.actions'
-import { ArrowLeft, Save, Loader2, Smartphone, Monitor, PanelLeft, PanelRight } from 'lucide-react'
+import { ArrowLeft, Save, Loader2, PanelLeft, PanelRight } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { templatePreviewPath } from '@/lib/template-slug'
+import { EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
+import { withTextStyle } from '@/lib/text-styles'
+import { LivePreview } from '@/app/dashboard/weddings/[id]/editor/LivePreview'
+import { SectionTexts } from '@/presentation/components/text-style/SectionTexts'
+import { useTextStyle } from '@/presentation/components/text-style/useTextStyle'
 
 interface EditorProps {
   templateId: string
@@ -23,9 +27,26 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
   const [sections, setSections] = useState<WidgetData[]>(initialConfig.sections || [])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [viewMode, setViewMode] = useState<'mobile' | 'desktop'>('mobile')
   const [leftOpen, setLeftOpen] = useState(true)
   const [rightOpen, setRightOpen] = useState(true)
+  const [focus, setFocus] = useState<EditorState['focus']>(null)
+  const text = useTextStyle()
+
+  const preview = useMemo<EditorState>(() => ({
+    type: EDITOR_STATE,
+    theme: initialConfig.theme ?? {},
+    sections: sections.map((s) => ({ ...s, enabled: (s as { enabled?: boolean }).enabled ?? true })),
+    events: null,
+    timezone: null,
+    focus,
+    ...text.preview,
+  }), [initialConfig, sections, focus, text.preview])
+
+  const openSection = (id: string | null) => {
+    setActiveId(id)
+    text.clear()
+    setFocus((f) => (id ? { id, at: (f?.at ?? 0) + 1 } : null))
+  }
 
   const handleSave = async () => {
     setSaving(true)
@@ -54,7 +75,7 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
     } else {
       setSections([...sections, { ...widget, id }])
     }
-    setActiveId(id)
+    openSection(id)
   }
 
   const updateWidget = (id: string, newProps: any) => {
@@ -63,7 +84,7 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
 
   const deleteWidget = (id: string) => {
     setSections(sections.filter(s => s.id !== id))
-    if (activeId === id) setActiveId(null)
+    if (activeId === id) openSection(null)
   }
 
   const duplicateWidget = (id: string) => {
@@ -76,7 +97,7 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
     const newSections = [...sections]
     newSections.splice(index + 1, 0, newWidget)
     setSections(newSections)
-    setActiveId(newId)
+    openSection(newId)
   }
 
   const moveWidget = (oldIndex: number, newIndex: number) => {
@@ -117,21 +138,6 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
             </button>
           </div>
 
-          <div className="flex items-center bg-muted/50 p-1 rounded-lg border border-border">
-            <button 
-              onClick={() => setViewMode('mobile')}
-              className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'mobile' ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <Smartphone className="w-4 h-4" />
-            </button>
-            <button 
-              onClick={() => setViewMode('desktop')}
-              className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'desktop' ? 'bg-background shadow-sm text-primary' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <Monitor className="w-4 h-4" />
-            </button>
-          </div>
-
           <button
             onClick={() => window.open(templatePreviewPath(templateName), '_blank')}
             className="flex items-center gap-2 px-4 py-2 bg-card border border-border hover:bg-accent text-foreground rounded-lg font-medium text-sm transition-colors shadow-sm"
@@ -160,14 +166,8 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
         </div>
 
         {/* Canvas Area */}
-        <div className="flex-1 flex justify-center overflow-auto p-4 md:p-8 bg-muted/20 relative">
-          <Canvas 
-            sections={sections} 
-            activeId={activeId} 
-            onSelect={setActiveId} 
-            onReorder={moveWidget}
-            viewMode={viewMode}
-          />
+        <div className="min-w-0 flex-1 overflow-auto p-4 bg-muted/20">
+          <LivePreview src={`/preview/${templateId}?editor=1`} state={preview} onTexts={text.onTexts} reserved={190} />
         </div>
 
         {/* Right Sidebar */}
@@ -176,11 +176,19 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
             <SidebarRight 
               sections={sections} 
               activeId={activeId} 
-              onSelect={setActiveId}
+              onSelect={openSection}
               onReorder={moveWidget}
               onUpdate={updateWidget}
               onDelete={deleteWidget}
               onDuplicate={duplicateWidget}
+              renderTexts={(section) => (
+                <SectionTexts
+                  key={section.id}
+                  section={section}
+                  text={text}
+                  onChange={(ref, style) => setSections((list) => withTextStyle(list, ref, style))}
+                />
+              )}
             />
           </div>
         </div>

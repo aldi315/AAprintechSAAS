@@ -2,8 +2,7 @@
 /** Pratinjau undangan dalam ukuran HP, tablet, atau laptop; isinya mengikuti editor secara langsung. */
 import { useEffect, useRef, useState } from 'react'
 import { Laptop, Smartphone, Tablet } from 'lucide-react'
-import { invitationPath } from '@/lib/wedding-meta'
-import { EDITOR_READY, type EditorState } from '@/lib/editor-preview'
+import { EDITOR_READY, EDITOR_TEXTS, type EditorState, type EditorTexts } from '@/lib/editor-preview'
 
 const DEVICES = [
   { key: 'mobile', label: 'HP', icon: Smartphone, width: 375, height: 760 },
@@ -11,7 +10,17 @@ const DEVICES = [
   { key: 'laptop', label: 'Laptop', icon: Laptop, width: 1366, height: 768 },
 ] as const
 
-export function LivePreview({ slug, state }: { slug: string; state: EditorState }) {
+interface Props {
+  /** Alamat halaman yang memakai LiveInvitation */
+  src: string
+  state: EditorState
+  /** Teks di bagian yang sedang diedit */
+  onTexts?: (message: EditorTexts) => void
+  /** Tinggi layar yang dipakai bagian lain halaman */
+  reserved?: number
+}
+
+export function LivePreview({ src, state, onTexts, reserved = 300 }: Props) {
   const [deviceKey, setDeviceKey] = useState<(typeof DEVICES)[number]['key']>('mobile')
   const device = DEVICES.find((d) => d.key === deviceKey)!
   const boxRef = useRef<HTMLDivElement>(null)
@@ -23,12 +32,12 @@ export function LivePreview({ slug, state }: { slug: string; state: EditorState 
   useEffect(() => {
     const el = boxRef.current
     if (!el) return
-    const measure = () => setBox({ width: el.clientWidth, height: Math.max(440, window.innerHeight - 300) })
+    const measure = () => setBox({ width: el.clientWidth, height: Math.max(440, window.innerHeight - reserved) })
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     window.addEventListener('resize', measure)
     return () => { observer.disconnect(); window.removeEventListener('resize', measure) }
-  }, [])
+  }, [reserved])
 
   useEffect(() => {
     latest.current = state
@@ -41,10 +50,11 @@ export function LivePreview({ slug, state }: { slug: string; state: EditorState 
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frameRef.current?.contentWindow) return
       if (e.data?.type === EDITOR_READY) frameRef.current?.contentWindow?.postMessage(latest.current, window.location.origin)
+      if (e.data?.type === EDITOR_TEXTS) onTexts?.(e.data as EditorTexts)
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [])
+  }, [onTexts])
 
   const scale = box.width ? Math.min(1, box.width / device.width, box.height / device.height) : 0
 
@@ -74,7 +84,7 @@ export function LivePreview({ slug, state }: { slug: string; state: EditorState 
         >
           <iframe
             ref={frameRef}
-            src={`${invitationPath(slug)}?editor=1`}
+            src={src}
             title="Pratinjau undangan"
             className="origin-top-left border-0"
             style={{ width: device.width, height: device.height, transform: `scale(${scale})` }}

@@ -8,6 +8,9 @@ import { useRouter } from 'next/navigation'
 import { updateSchemaAction } from '../../_actions/schema.actions'
 import { saveEventsAction } from '../../_actions/event.actions'
 import { EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
+import { withTextStyle } from '@/lib/text-styles'
+import { SectionTexts } from '@/presentation/components/text-style/SectionTexts'
+import { useTextStyle } from '@/presentation/components/text-style/useTextStyle'
 import { EditorWeddingContext } from './MediaFields'
 import { SectionListEditor } from './SectionListEditor'
 import { ThemeEditor } from './ThemeEditor'
@@ -64,6 +67,7 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, 
   // Layar kecil: editor dan pratinjau bergantian
   const [view, setView] = useState<'edit' | 'preview'>('edit')
   const [focus, setFocus] = useState<EditorState['focus']>(null)
+  const text = useTextStyle()
   const [isPending, startTransition] = useTransition()
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -84,7 +88,8 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, 
     events: eventsChanged && eventDraft ? previewEvents(eventDraft) : null,
     timezone: eventsChanged && eventDraft ? eventDraft.timezone : null,
     focus,
-  }), [theme, sections, eventsChanged, eventDraft, focus])
+    ...text.preview,
+  }), [theme, sections, eventsChanged, eventDraft, focus, text.preview])
 
   useEffect(() => {
     if (!dirty) return
@@ -146,8 +151,9 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, 
       </div>
 
       {/* Left: Preview */}
-      <div className={`min-w-0 ${view === 'preview' ? '' : 'hidden lg:block'}`}>
-        <LivePreview slug={weddingSlug} state={preview} />
+      {/* Disembunyikan tanpa display:none, karena daftar gaya teks dibaca dari pratinjau */}
+      <div className={`min-w-0 ${view === 'preview' ? '' : 'max-lg:invisible max-lg:fixed max-lg:inset-x-4 max-lg:top-0 max-lg:-z-10'}`}>
+        <LivePreview src={`${invitationPath(weddingSlug)}?editor=1`} state={preview} onTexts={text.onTexts} />
       </div>
 
       {/* Right: Editor panel */}
@@ -182,17 +188,20 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, 
             <SectionListEditor
               sections={sections}
               onChange={setSections}
-              onFocus={(id) => setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 }))}
-              renderExtra={(section) => {
-                if (!events) return null
-                if (section.type.split('_')[0] === 'event') {
-                  return eventsEditor
-                }
-                if (section.type.split('_')[0] === 'countdown') {
-                  return <p className="text-xs text-slate-500">Hitung mundur memakai tanggal acara pertama di bagian <strong>Acara</strong>.</p>
-                }
-                return null
-              }}
+              onFocus={(id) => { text.clear(); setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 })) }}
+              renderExtra={(section) => (
+                <>
+                  <SectionTexts
+                    section={section}
+                    text={text}
+                    onChange={(ref, style) => setSections((list) => withTextStyle(list, ref, style))}
+                  />
+                  {events && section.type.split('_')[0] === 'event' && eventsEditor}
+                  {events && section.type.split('_')[0] === 'countdown' && (
+                    <p className="text-xs text-slate-500">Hitung mundur memakai tanggal acara pertama di bagian <strong>Acara</strong>.</p>
+                  )}
+                </>
+              )}
             />
           ) : (
             <ThemeEditor theme={theme} onChange={setTheme} />

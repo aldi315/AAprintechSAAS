@@ -19,7 +19,7 @@ import { ClosingSection } from '@/presentation/invitation/templates/nikahflix/Cl
 
 const SAMPLE_DATE = new Date(Date.now() + 1000 * 60 * 60 * 24 * 60).toISOString()
 
-const SAMPLE_DATA: InvitationRenderDTO = {
+export const NIKAHFLIX_SAMPLE_DATA: InvitationRenderDTO = {
   id: 'preview',
   slug: 'preview',
   brideName: 'Aulia Rahma',
@@ -43,12 +43,12 @@ const SAMPLE_DATA: InvitationRenderDTO = {
 
 function makeWidget(Section: React.ComponentType<SectionComponentProps>) {
   return function NikahflixWidget({ props }: { props: Record<string, unknown> }) {
-    return <Section data={SAMPLE_DATA} props={props} />
+    return <Section data={NIKAHFLIX_SAMPLE_DATA} props={props} />
   }
 }
 
 export function CoverNikahflixWidget({ props, isPreview = false }: { props: Record<string, unknown>; isPreview?: boolean }) {
-  if (isPreview) return <CoverScreen data={SAMPLE_DATA} props={props} />
+  if (isPreview) return <CoverScreen data={NIKAHFLIX_SAMPLE_DATA} props={props} />
   return <CoverPanel props={props} groomName="Adit" brideName="Aulia" className="w-full min-h-[600px]" />
 }
 

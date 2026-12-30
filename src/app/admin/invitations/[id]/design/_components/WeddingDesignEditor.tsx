@@ -1,14 +1,20 @@
 'use client'
 import { invitationPath } from '@/lib/wedding-meta'
 
-import React, { useState, useTransition } from 'react'
-import { ArrowLeft, Save, Loader2, Smartphone, Monitor, PanelLeft, PanelRight, Layers, Settings2, Trash2, Globe, FileEdit } from 'lucide-react'
+import React, { useMemo, useState, useTransition } from 'react'
+import { ArrowLeft, Save, Loader2, PanelLeft, PanelRight, Layers, Settings2, Trash2, Globe, FileEdit } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAlert } from '@/presentation/components/ui/AlertProvider'
 import { saveWeddingDesign, updateWeddingStatus } from '@/application/actions/wedding.actions'
-import { Canvas } from '@/app/admin/templates/[id]/design/_components/Canvas'
 import { WIDGET_REGISTRY, WidgetData } from '@/app/admin/templates/[id]/design/_widgets'
 import { ImagePickerField } from '@/app/admin/templates/[id]/design/_components/ImagePickerField'
+import { LivePreview } from '@/app/dashboard/weddings/[id]/editor/LivePreview'
+import { EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
+import { withTextStyle } from '@/lib/text-styles'
+import { SectionTexts } from '@/presentation/components/text-style/SectionTexts'
+import { useTextStyle } from '@/presentation/components/text-style/useTextStyle'
+
+type Section = WidgetData & { enabled: boolean }
 
 interface WeddingDesignEditorProps {
   weddingId: string
@@ -24,26 +30,41 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
   const { showAlert } = useAlert()
   const [isPending, startTransition] = useTransition()
 
-  // Merge template schema with custom config so we can display them
-  // The actual saving will just save the customConfig
-  const [sections, setSections] = useState<WidgetData[]>(() => {
-    let baseSections = templateConfig?.sections || []
-    let customSections = customConfig?.sections || []
-
-    return baseSections.map((sec: any) => {
-      const override = customSections.find((cs: any) => cs.id === sec.id)
-      if (override) {
-        return { ...sec, props: { ...sec.props, ...override.props } }
-      }
-      return sec
-    })
+  // Undangan tampil dari bagian miliknya sendiri; template hanya dipakai bila desainnya belum pernah disimpan
+  const [sections, setSections] = useState<Section[]>(() => {
+    const templateSections: any[] = templateConfig?.sections || []
+    const own: any[] = customConfig?.sections?.length ? customConfig.sections : templateSections
+    return own.map((sec) => ({
+      ...sec,
+      enabled: sec.enabled ?? true,
+      // Gaya teks milik template tidak ikut: undangan ini tidak menampilkannya
+      props: { ...templateSections.find((t) => t.id === sec.id)?.props, textStyles: undefined, ...sec.props },
+    }))
   })
 
   const [activeId, setActiveId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [viewMode, setViewMode] = useState<'mobile' | 'desktop'>('mobile')
+  const [focus, setFocus] = useState<EditorState['focus']>(null)
   const [leftOpen, setLeftOpen] = useState(true)
   const [rightOpen, setRightOpen] = useState(true)
+  const text = useTextStyle()
+
+  const theme = useMemo(() => ({ ...templateConfig?.theme, ...customConfig?.theme }), [templateConfig, customConfig])
+  const preview = useMemo<EditorState>(() => ({
+    type: EDITOR_STATE,
+    theme,
+    sections,
+    events: null,
+    timezone: null,
+    focus,
+    ...text.preview,
+  }), [theme, sections, focus, text.preview])
+
+  const openSection = (id: string) => {
+    setActiveId(id)
+    text.clear()
+    setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 }))
+  }
 
   const handleToggleStatus = () => {
     const newStatus = status === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
@@ -60,12 +81,11 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
   const handleSave = async () => {
     setSaving(true)
     try {
-      // Only extract sections that differ from base template?
-      // For simplicity, we just save all section overrides back to customConfig
       const overrides = {
         ...customConfig,
-        theme: customConfig?.theme || templateConfig?.theme || {},
-        sections: sections.map(s => ({ id: s.id, type: s.type, props: s.props }))
+        version: 1,
+        theme,
+        sections: sections.map(s => ({ id: s.id, type: s.type, enabled: s.enabled, props: s.props }))
       }
 
       const res = await saveWeddingDesign(weddingId, overrides)
@@ -93,7 +113,7 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
       return (
         <div className="text-center text-slate-400 mt-20 px-6">
           <Settings2 className="w-12 h-12 mx-auto mb-3 opacity-20" />
-          <p className="text-sm">Klik layer di sebelah kiri atau widget di kanvas untuk mengedit properti data undangan.</p>
+          <p className="text-sm">Pilih layer di sebelah kiri untuk mengubah isi dan gaya teksnya.</p>
         </div>
       )
     }
@@ -247,7 +267,7 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
     }
 
     return (
-      <div className="flex flex-col h-full">
+      <div className="h-full overflow-y-auto">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50">
           <div>
             <h2 className="text-sm font-semibold text-slate-800 uppercase tracking-wider">Data Properties</h2>
@@ -255,8 +275,14 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
           </div>
         </div>
 
-        <div className="p-4 flex-1 overflow-y-auto space-y-4">
-          {Object.entries(props).map(([key, value]) => (
+        <div className="p-4 space-y-4">
+          <SectionTexts
+            key={id}
+            section={activeSection}
+            text={text}
+            onChange={(ref, style) => setSections((list) => withTextStyle(list, ref, style))}
+          />
+          {Object.entries(props).filter(([key]) => key !== 'textStyles').map(([key, value]) => (
             <div key={key} className="space-y-1.5">
               <label className="text-xs font-medium text-slate-600 capitalize">
                 {key.replace(/([A-Z])/g, ' $1').trim()}
@@ -305,21 +331,6 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
               title="Toggle Right Sidebar"
             >
               <PanelRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg">
-            <button
-              onClick={() => setViewMode('mobile')}
-              className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'mobile' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
-            >
-              <Smartphone className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('desktop')}
-              className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'desktop' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
-            >
-              <Monitor className="w-4 h-4" />
             </button>
           </div>
 
@@ -374,7 +385,7 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
                 return (
                   <div
                     key={section.id}
-                    onClick={() => setActiveId(section.id)}
+                    onClick={() => openSection(section.id)}
                     className={`p-3 rounded-lg border cursor-pointer transition-all flex items-center gap-3 ${isActive
                       ? 'bg-primary/10 border-primary shadow-sm text-primary/80'
                       : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
@@ -389,15 +400,12 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
         </div>
 
         {/* Canvas Area */}
-        <div className="flex-1 flex justify-center overflow-auto p-4 md:p-8 bg-slate-100 relative">
-          <Canvas
-            sections={sections}
-            activeId={activeId}
-            onSelect={setActiveId}
-            // no reorder callback since read-only
-            onReorder={() => { }}
-            viewMode={viewMode}
-          />
+        <div className="min-w-0 flex-1 overflow-auto p-4 bg-slate-100">
+          {status === 'ARCHIVED' ? (
+            <p className="mt-20 text-center text-sm text-slate-500">Pratinjau tidak tersedia karena undangan ini diarsipkan.</p>
+          ) : (
+            <LivePreview src={`${invitationPath(weddingSlug)}?editor=1`} state={preview} onTexts={text.onTexts} reserved={190} />
+          )}
         </div>
 
         {/* Right Sidebar - Properties */}
