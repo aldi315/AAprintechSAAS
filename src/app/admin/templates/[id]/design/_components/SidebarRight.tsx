@@ -15,6 +15,8 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
+import { FieldStyleButton, FieldStylePanel, TextStyleScope, type TextScope } from '@/presentation/components/text-style/FieldStyle'
+import { OtherTexts } from '@/presentation/components/text-style/OtherTexts'
 import { SidebarLayerItem } from './SidebarLayerItem'
 import { ImagePickerField } from './ImagePickerField'
 import { MusicPickerField } from './MusicPickerField'
@@ -38,11 +40,11 @@ interface SidebarRightProps {
   onUpdate: (id: string, newProps: any) => void
   onDelete: (id: string) => void
   onDuplicate: (id: string) => void
-  /** Pengaturan gaya teks untuk bagian yang dibuka */
-  renderTexts: (section: WidgetData) => React.ReactNode
+  /** Pengaturan gaya teks di label isian */
+  textScope: TextScope
 }
 
-export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate, onDelete, onDuplicate, renderTexts }: SidebarRightProps) {
+export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate, onDelete, onDuplicate, textScope }: SidebarRightProps) {
   const [tab, setTab] = useState<'layers' | 'properties'>('layers')
   const [isMounted, setIsMounted] = useState(false)
 
@@ -485,6 +487,7 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
     }
 
     return (
+      <TextStyleScope key={id} section={activeSection} scope={textScope}>
       <div>
         <div className="p-4 border-b border-border flex items-center justify-between shrink-0 bg-muted/50">
           <div>
@@ -501,17 +504,22 @@ export function SidebarRight({ sections, activeId, onSelect, onReorder, onUpdate
         </div>
 
         <div className="p-4 space-y-4">
-          {renderTexts(activeSection)}
           {Object.entries(props).filter(([key]) => key !== 'textStyles').map(([key, value]) => (
             <div key={key} className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground capitalize">
-                {key.replace(/([A-Z])/g, ' $1').trim()}
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-muted-foreground capitalize">
+                  {key.replace(/([A-Z])/g, ' $1').trim()}
+                </label>
+                <FieldStyleButton field={key} label={key} />
+              </div>
+              <FieldStylePanel field={key} />
               {renderField(key, value)}
             </div>
           ))}
+          <OtherTexts />
         </div>
       </div>
+      </TextStyleScope>
     )
   }
 

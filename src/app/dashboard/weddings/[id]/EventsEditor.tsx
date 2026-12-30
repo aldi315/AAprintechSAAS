@@ -8,6 +8,7 @@ import type { EventFormInput } from '../_actions/event.actions'
 import { TIMEZONES, fromLocalParts, toLocalParts, tzLabel } from '@/lib/event-time'
 import type { WeddingEventDTO } from '@/core/entities/invitation-render.entity'
 import type { EventKind } from '@/lib/event-kinds'
+import { FieldStyleButton, FieldStylePanel } from '@/presentation/components/text-style/FieldStyle'
 
 export type EventRow = Required<EventFormInput>
 export interface EventDraft { timezone: string; events: EventRow[] }
@@ -132,7 +133,7 @@ export function EventsEditor({ weddingId, kind, value, onChange }: Props) {
 
       {events.map((e, i) => (
         <div key={i} className="@container overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-100 bg-slate-50/70 px-4 py-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <CalendarDays className="h-4 w-4" />
             </span>
@@ -141,54 +142,82 @@ export function EventsEditor({ weddingId, kind, value, onChange }: Props) {
               list={`event-names-${weddingId}`}
               onChange={(ev) => update(i, 'name', ev.target.value)}
               placeholder="Nama acara, mis. Resepsi"
-              className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
+              className="min-w-40 flex-1 bg-transparent text-sm font-semibold text-slate-800 placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
               aria-label={`Nama acara ${i + 1}`}
             />
-            <button
-              type="button"
-              onClick={() => setEvents(events.filter((_, j) => j !== i))}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-red-50 hover:text-red-600"
-            >
-              <Trash2 className="h-3.5 w-3.5" /> Hapus
-            </button>
+            <div className="ml-auto flex items-center gap-3">
+              <FieldStyleButton field={`events.${i}.name`} label="nama acara" />
+              <button
+                type="button"
+                onClick={() => setEvents(events.filter((_, j) => j !== i))}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Hapus
+              </button>
+            </div>
           </div>
+          <FieldStylePanel field={`events.${i}.name`} />
 
           <div className="grid grid-cols-2 gap-4 p-4 @lg:grid-cols-3">
-            <label className="space-y-1.5 col-span-2 @lg:col-span-1">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><CalendarDays className="h-3.5 w-3.5" /> Tanggal</span>
-              <input type="date" value={e.date} onChange={(ev) => update(i, 'date', ev.target.value)} className={inputClass} />
-            </label>
-            <label className="space-y-1.5">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><Clock className="h-3.5 w-3.5" /> Mulai ({tzLabel(timezone)})</span>
-              <input type="time" value={e.startTime} onChange={(ev) => update(i, 'startTime', ev.target.value)} className={inputClass} />
-            </label>
-            <label className="space-y-1.5">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><Clock className="h-3.5 w-3.5" /> Selesai <span className="font-normal text-slate-400">(opsional)</span></span>
-              <input type="time" value={e.endTime} onChange={(ev) => update(i, 'endTime', ev.target.value)} className={inputClass} />
-            </label>
+            <div className="space-y-1.5 col-span-2 @lg:col-span-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={`event-date-${i}`} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><CalendarDays className="h-3.5 w-3.5" /> Tanggal</label>
+                <FieldStyleButton field={`events.${i}.date`} label="tanggal" />
+              </div>
+              <FieldStylePanel field={`events.${i}.date`} />
+              <input id={`event-date-${i}`} type="date" value={e.date} onChange={(ev) => update(i, 'date', ev.target.value)} className={inputClass} />
+            </div>
+            <div className="space-y-1.5 col-span-2 @lg:col-span-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={`event-startTime-${i}`} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><Clock className="h-3.5 w-3.5" /> Mulai ({tzLabel(timezone)})</label>
+                <FieldStyleButton field={`events.${i}.startTime`} label="jam mulai" />
+              </div>
+              <FieldStylePanel field={`events.${i}.startTime`} />
+              <input id={`event-startTime-${i}`} type="time" value={e.startTime} onChange={(ev) => update(i, 'startTime', ev.target.value)} className={inputClass} />
+            </div>
+            <div className="space-y-1.5 col-span-2 @lg:col-span-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={`event-endTime-${i}`} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><Clock className="h-3.5 w-3.5" /> Selesai <span className="font-normal text-slate-400">(opsional)</span></label>
+                <FieldStyleButton field={`events.${i}.endTime`} label="jam selesai" />
+              </div>
+              <FieldStylePanel field={`events.${i}.endTime`} />
+              <input id={`event-endTime-${i}`} type="time" value={e.endTime} onChange={(ev) => update(i, 'endTime', ev.target.value)} className={inputClass} />
+            </div>
 
-            <label className="space-y-1.5 col-span-2 @lg:col-span-3">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><MapPin className="h-3.5 w-3.5" /> Tempat & alamat</span>
-              <textarea
+            <div className="space-y-1.5 col-span-2 @lg:col-span-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={`event-location-${i}`} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><MapPin className="h-3.5 w-3.5" /> Tempat & alamat</label>
+                <FieldStyleButton field={`events.${i}.location`} label="tempat" />
+              </div>
+              <FieldStylePanel field={`events.${i}.location`} />
+              <textarea id={`event-location-${i}`}
                 rows={2}
                 value={e.location}
                 onChange={(ev) => update(i, 'location', ev.target.value)}
                 placeholder="Gedung Serbaguna Melati, Jl. Melati No. 12, Banjarmasin"
                 className={`${inputClass} resize-y`}
               />
-            </label>
+            </div>
             <label className="space-y-1.5 col-span-2 @lg:col-span-3">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><MapPin className="h-3.5 w-3.5" /> Link Google Maps <span className="font-normal text-slate-400">(opsional)</span></span>
               <input type="url" value={e.mapsUrl} onChange={(ev) => update(i, 'mapsUrl', ev.target.value)} placeholder="https://maps.app.goo.gl/…" className={inputClass} />
             </label>
-            <label className="space-y-1.5">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><Shirt className="h-3.5 w-3.5" /> Dress code <span className="font-normal text-slate-400">(opsional)</span></span>
-              <input value={e.dresscode} onChange={(ev) => update(i, 'dresscode', ev.target.value)} placeholder="Putih & emas" className={inputClass} />
-            </label>
-            <label className="space-y-1.5 @lg:col-span-2">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><StickyNote className="h-3.5 w-3.5" /> Catatan <span className="font-normal text-slate-400">(opsional)</span></span>
-              <input value={e.note} onChange={(ev) => update(i, 'note', ev.target.value)} placeholder="Parkir di basement" className={inputClass} />
-            </label>
+            <div className="space-y-1.5 col-span-2 @lg:col-span-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={`event-dresscode-${i}`} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><Shirt className="h-3.5 w-3.5" /> Dress code <span className="font-normal text-slate-400">(opsional)</span></label>
+                <FieldStyleButton field={`events.${i}.dresscode`} label="dress code" />
+              </div>
+              <FieldStylePanel field={`events.${i}.dresscode`} />
+              <input id={`event-dresscode-${i}`} value={e.dresscode} onChange={(ev) => update(i, 'dresscode', ev.target.value)} placeholder="Putih & emas" className={inputClass} />
+            </div>
+            <div className="space-y-1.5 col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={`event-note-${i}`} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"><StickyNote className="h-3.5 w-3.5" /> Catatan <span className="font-normal text-slate-400">(opsional)</span></label>
+                <FieldStyleButton field={`events.${i}.note`} label="catatan" />
+              </div>
+              <FieldStylePanel field={`events.${i}.note`} />
+              <input id={`event-note-${i}`} value={e.note} onChange={(ev) => update(i, 'note', ev.target.value)} placeholder="Parkir di basement" className={inputClass} />
+            </div>
           </div>
         </div>
       ))}

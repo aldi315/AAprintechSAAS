@@ -3,7 +3,8 @@
  * LiveInvitation — undangan di dalam editor desain. Menerima isi yang sedang diketik
  * dari halaman editor dan langsung menampilkannya, sebelum disimpan.
  */
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { InvitationRenderer } from '@/presentation/invitation/renderer/InvitationRenderer'
 import type { InvitationRenderDTO } from '@/core/entities/invitation-render.entity'
 import { EDITOR_READY, EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
@@ -22,6 +23,9 @@ interface Props {
 export function LiveInvitation({ data, draftLabel }: Props) {
   const standalone = useSyncExternalStore(noSubscribe, () => window.parent === window, () => false)
   const [state, setState] = useState<EditorState | null>(null)
+  // Isi percobaan dari TextReporter, tidak pernah sampai terlihat di layar
+  const [trial, setTrial] = useState<EditorState | null>(null)
+  const show = useCallback((next: EditorState | null) => flushSync(() => setTrial(next)), [])
 
   useEffect(() => {
     if (window.parent === window) return
@@ -57,23 +61,24 @@ export function LiveInvitation({ data, draftLabel }: Props) {
   }, [focusId, focusAt])
 
   if (!state) return <>{standalone && draftLabel}<InvitationRenderer data={data} /></>
+  const shown = trial ?? state
 
   return (
     <>
-    <TextReporter state={state} />
+    <TextReporter state={state} events={data.events} show={show} />
     <InvitationRenderer
       data={{
         ...data,
         // Lagu dipilih di bagian Musik; kolom lama tidak boleh menimpanya
-        musicUrl: state.sections.some((s) => 'musicUrl' in s.props) ? null : data.musicUrl,
-        events: state.events ?? data.events,
-        timezone: state.timezone ?? data.timezone,
+        musicUrl: shown.sections.some((s) => 'musicUrl' in s.props) ? null : data.musicUrl,
+        events: shown.events ?? data.events,
+        timezone: shown.timezone ?? data.timezone,
         template: {
           ...data.template,
           themeConfig: {
             version: 1,
-            theme: state.theme,
-            sections: pastCover ? state.sections.filter((s) => !isCover(s.type)) : state.sections,
+            theme: shown.theme,
+            sections: pastCover ? shown.sections.filter((s) => !isCover(s.type)) : shown.sections,
           },
         },
       }}

@@ -1,12 +1,10 @@
 'use client'
 /** Mengabarkan teks di bagian yang sedang diedit ke editor, dan menandai teks yang sedang diatur. */
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import type { WeddingEventDTO } from '@/core/entities/invitation-render.entity'
 import { EDITOR_TEXTS, type EditorState, type EditorTexts, type TextInfo } from '@/lib/editor-preview'
 import { COUNTED, textSelector } from '@/lib/text-styles'
-
-const hasText = (el: Element): el is HTMLElement =>
-  el instanceof HTMLElement && !el.matches('style,script,option') &&
-  [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())
+import { linkFields, textsIn } from './link-fields'
 
 function pathOf(el: Element, section: Element): string {
   const steps: string[] = []
@@ -43,19 +41,41 @@ function describe(el: HTMLElement): TextInfo {
   }
 }
 
-export function TextReporter({ state }: { state: EditorState }) {
+interface Props {
+  state: EditorState
+  /** Acara tersimpan, dipakai selama acaranya belum diubah di editor */
+  events: WeddingEventDTO[]
+  /** Gambar undangan dengan isi lain saat ini juga; null = kembali ke isi sebenarnya */
+  show: (state: EditorState | null) => void
+}
+
+export function TextReporter({ state, events, show }: Props) {
   const sectionId = state.focus?.id
-  const selector = state.selected ? textSelector(state.selected.sectionId, state.selected.path) : null
+  const selector = state.selected?.paths.map((path) => textSelector(state.selected!.sectionId, path)).filter(Boolean).join(',') || null
+  const known = useRef<{ key: string; fields: Map<string, string[]> }>({ key: '', fields: new Map() })
 
   useEffect(() => {
     if (!sectionId) return
     let timer: ReturnType<typeof setTimeout>
     let last = ''
-    const report = () => {
+    const locate = () => {
       const section = document.getElementById(`section-${sectionId}`)
-      const texts = section
-        ? [...section.querySelectorAll('*')].filter(hasText).map((el) => ({ path: pathOf(el, section), info: describe(el) }))
-        : []
+      return section ? textsIn(section).map((el) => ({ el, path: pathOf(el, section) })) : []
+    }
+    const report = () => {
+      let found = locate()
+      // Mengetik tidak mengubah hubungan isian dan teks; cukup dicari lagi bila susunannya berubah
+      const props = state.sections.find((s) => s.id === sectionId)?.props
+      const filled = JSON.stringify([props, state.events ?? events], (key, value) =>
+        (key === 'textStyles' ? undefined : typeof value === 'string' ? Boolean(value.trim()) : value))
+      const key = [sectionId, filled, ...found.map((t) => t.path)].join('|')
+      if (found.length && known.current.key !== key) {
+        const links = linkFields(state, sectionId, events, show)
+        observer.takeRecords()
+        found = locate()
+        known.current = { key, fields: new Map(found.map((t) => [t.path, [...(links.get(t.el) ?? [])]])) }
+      }
+      const texts = found.map(({ el, path }) => ({ path, info: describe(el), fields: known.current.fields.get(path) ?? [] }))
       const message: EditorTexts = { type: EDITOR_TEXTS, sectionId, texts }
       const json = JSON.stringify(message)
       if (json !== last) window.parent.postMessage(message, window.location.origin)
@@ -63,12 +83,12 @@ export function TextReporter({ state }: { state: EditorState }) {
     }
     // Tunggu perubahan dirender dan transisi warnanya selesai
     const schedule = () => { clearTimeout(timer); timer = setTimeout(report, 300) }
-    schedule()
     // Bagian yang dimuat belakangan. Hitung mundur hanya mengganti isi teks, jadi tidak ikut terhitung
     const observer = new MutationObserver(schedule)
     observer.observe(document.body, { childList: true, subtree: true })
+    schedule()
     return () => { clearTimeout(timer); observer.disconnect() }
-  }, [state, sectionId])
+  }, [state, sectionId, events, show])
 
   const focusAt = state.focus?.at
   useEffect(() => {

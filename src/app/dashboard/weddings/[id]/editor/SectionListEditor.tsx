@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Switch } from '@headlessui/react'
 import { ArrowDown, ArrowUp, ChevronDown, EyeOff, Plus, Trash2 } from 'lucide-react'
 import { ImageField, ImageListField, MusicField } from './MediaFields'
+import { FieldStyleButton, FieldStylePanel, TextStyleScope, type TextScope } from '@/presentation/components/text-style/FieldStyle'
+import { OtherTexts } from '@/presentation/components/text-style/OtherTexts'
 import { LIST_SHAPES, fieldKind, fieldLabel, sectionMeta, sectionSummary, sortFields, type FieldKind } from './section-fields'
 
 interface SectionItem {
@@ -24,12 +26,14 @@ interface Props {
   onFocus?: (id: string) => void
   /** Isian khusus di atas isian bagian, mis. daftar acara untuk bagian Acara */
   renderExtra?: (section: SectionItem) => React.ReactNode
+  /** Pengaturan gaya teks di label isian */
+  textScope: TextScope
 }
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
 
-export function SectionListEditor({ sections, onChange, onFocus, renderExtra }: Props) {
+export function SectionListEditor({ sections, onChange, onFocus, renderExtra, textScope }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const toggleOpen = (id: string) => {
@@ -140,6 +144,7 @@ export function SectionListEditor({ sections, onChange, onFocus, renderExtra }: 
               </div>
 
               {open && (
+                <TextStyleScope section={section} scope={textScope}>
                 <div className="space-y-4 border-t border-slate-100 bg-slate-50/60 p-4">
                   {extra}
                   {fields.length === 0 ? (
@@ -150,7 +155,9 @@ export function SectionListEditor({ sections, onChange, onFocus, renderExtra }: 
                       <Field key={key} name={key} kind={kind} value={value} onChange={(v) => updateProp(section.id, key, v)} />
                     ))
                   )}
+                  <OtherTexts />
                 </div>
+                </TextStyleScope>
               )}
             </li>
           )
@@ -175,7 +182,8 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
   )
 }
 
-function Field({ name, kind, value, onChange }: { name: string; kind: FieldKind; value: unknown; onChange: (v: unknown) => void }) {
+/** field: letak isian di props bagian, mis. "accounts.0.bankName" */
+function Field({ name, field = name, kind, value, onChange }: { name: string; field?: string; kind: FieldKind; value: unknown; onChange: (v: unknown) => void }) {
   const label = fieldLabel(name)
 
   if (kind === 'boolean') {
@@ -189,7 +197,11 @@ function Field({ name, kind, value, onChange }: { name: string; kind: FieldKind;
 
   return (
     <div className="space-y-1.5">
-      <span className="block text-xs font-semibold text-slate-600">{label}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-slate-600">{label}</span>
+        <FieldStyleButton field={field} label={label} />
+      </div>
+      <FieldStylePanel field={field} />
       <FieldControl name={name} kind={kind} value={value} onChange={onChange} />
     </div>
   )
@@ -265,7 +277,7 @@ function ListField({ name, value, onChange }: { name: string; value: Record<stri
           {keys.map((k) => {
             const kind = fieldKind(k, item[k])
             if (kind === 'hidden' || kind === 'list') return null
-            return <Field key={k} name={k} kind={kind} value={item[k]} onChange={(v) => update(i, k, v)} />
+            return <Field key={k} name={k} field={`${name}.${i}.${k}`} kind={kind} value={item[k]} onChange={(v) => update(i, k, v)} />
           })}
         </div>
       ))}

@@ -35,14 +35,18 @@ export function textStylesOf(props: Record<string, unknown>): TextStyles {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as TextStyles) : {}
 }
 
-/** Ganti gaya satu teks; gaya kosong menghapusnya */
+/** Ubah gaya beberapa teks sekaligus; null mengembalikannya ke bawaan template */
 export function withTextStyle<T extends { id: string; props: Record<string, unknown> }>(
-  sections: T[], { sectionId, path }: { sectionId: string; path: string }, style: TextStyle,
+  sections: T[], sectionId: string, paths: string[], change: TextStyle | null,
 ): T[] {
   return sections.map((s) => {
     if (s.id !== sectionId) return s
-    const textStyles = { ...textStylesOf(s.props), [path]: style }
-    if (!Object.values(style).some((v) => v !== undefined)) delete textStyles[path]
+    const textStyles = { ...textStylesOf(s.props) }
+    for (const path of paths) {
+      const style: TextStyle = change ? { ...textStyles[path], ...change } : {}
+      if (Object.values(style).some((v) => v !== undefined)) textStyles[path] = style
+      else delete textStyles[path]
+    }
     return { ...s, props: { ...s.props, textStyles } }
   })
 }

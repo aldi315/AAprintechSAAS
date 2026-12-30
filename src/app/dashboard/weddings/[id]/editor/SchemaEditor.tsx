@@ -9,7 +9,6 @@ import { updateSchemaAction } from '../../_actions/schema.actions'
 import { saveEventsAction } from '../../_actions/event.actions'
 import { EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
 import { withTextStyle } from '@/lib/text-styles'
-import { SectionTexts } from '@/presentation/components/text-style/SectionTexts'
 import { useTextStyle } from '@/presentation/components/text-style/useTextStyle'
 import { EditorWeddingContext } from './MediaFields'
 import { SectionListEditor } from './SectionListEditor'
@@ -189,19 +188,21 @@ export function SchemaEditor({ weddingId, weddingSlug, initialSchema, nextHref, 
               sections={sections}
               onChange={setSections}
               onFocus={(id) => { text.clear(); setFocus((f) => ({ id, at: (f?.at ?? 0) + 1 })) }}
-              renderExtra={(section) => (
-                <>
-                  <SectionTexts
-                    section={section}
-                    text={text}
-                    onChange={(ref, style) => setSections((list) => withTextStyle(list, ref, style))}
-                  />
-                  {events && section.type.split('_')[0] === 'event' && eventsEditor}
-                  {events && section.type.split('_')[0] === 'countdown' && (
-                    <p className="text-xs text-slate-500">Hitung mundur memakai tanggal acara pertama di bagian <strong>Acara</strong>.</p>
-                  )}
-                </>
-              )}
+              renderExtra={(section) => {
+                if (!events) return null
+                if (section.type.split('_')[0] === 'event') {
+                  return eventsEditor
+                }
+                if (section.type.split('_')[0] === 'countdown') {
+                  return <p className="text-xs text-slate-500">Hitung mundur memakai tanggal acara pertama di bagian <strong>Acara</strong>.</p>
+                }
+                return null
+              }}
+              textScope={{
+                text,
+                onChange: (sectionId, paths, change) => setSections((list) => withTextStyle(list, sectionId, paths, change)),
+                hasButton: (field) => Boolean(events) || !field.startsWith('events.'),
+              }}
             />
           ) : (
             <ThemeEditor theme={theme} onChange={setTheme} />

@@ -11,7 +11,8 @@ import { ImagePickerField } from '@/app/admin/templates/[id]/design/_components/
 import { LivePreview } from '@/app/dashboard/weddings/[id]/editor/LivePreview'
 import { EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
 import { withTextStyle } from '@/lib/text-styles'
-import { SectionTexts } from '@/presentation/components/text-style/SectionTexts'
+import { FieldStyleButton, FieldStylePanel, TextStyleScope, type TextScope } from '@/presentation/components/text-style/FieldStyle'
+import { OtherTexts } from '@/presentation/components/text-style/OtherTexts'
 import { useTextStyle } from '@/presentation/components/text-style/useTextStyle'
 
 type Section = WidgetData & { enabled: boolean }
@@ -103,6 +104,13 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
 
   const updateWidget = (id: string, newProps: any) => {
     setSections(sections.map(s => s.id === id ? { ...s, props: newProps } : s))
+  }
+
+  const textScope: TextScope = {
+    text,
+    onChange: (sectionId, paths, change) => setSections((list) => withTextStyle(list, sectionId, paths, change)),
+    // Isian di dalam daftar (rekening, cerita) dan acara tidak punya label sendiri di sini
+    hasButton: (field) => !field.includes('.'),
   }
 
   // Right Sidebar Properties Render
@@ -267,6 +275,7 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
     }
 
     return (
+      <TextStyleScope key={id} section={activeSection} scope={textScope}>
       <div className="h-full overflow-y-auto">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50">
           <div>
@@ -276,22 +285,22 @@ export function WeddingDesignEditor({ weddingId, weddingName, weddingSlug, statu
         </div>
 
         <div className="p-4 space-y-4">
-          <SectionTexts
-            key={id}
-            section={activeSection}
-            text={text}
-            onChange={(ref, style) => setSections((list) => withTextStyle(list, ref, style))}
-          />
           {Object.entries(props).filter(([key]) => key !== 'textStyles').map(([key, value]) => (
             <div key={key} className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-600 capitalize">
-                {key.replace(/([A-Z])/g, ' $1').trim()}
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-slate-600 capitalize">
+                  {key.replace(/([A-Z])/g, ' $1').trim()}
+                </label>
+                <FieldStyleButton field={key} label={key} />
+              </div>
+              <FieldStylePanel field={key} />
               {renderField(key, value)}
             </div>
           ))}
+          <OtherTexts />
         </div>
       </div>
+      </TextStyleScope>
     )
   }
 

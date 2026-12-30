@@ -21,10 +21,10 @@ export interface EditorState {
   selected?: TextRef | null
 }
 
-/** Letak satu teks: bagian + jalur elemen (lihat lib/text-styles) */
+/** Teks-teks di satu bagian; letaknya berupa jalur elemen (lihat lib/text-styles) */
 export interface TextRef {
   sectionId: string
-  path: string
+  paths: string[]
 }
 
 /** Tampilan teks saat ini di undangan, sebagai nilai awal kontrol */
@@ -45,5 +45,10 @@ export interface TextInfo {
 export interface EditorTexts {
   type: typeof EDITOR_TEXTS
   sectionId: string
-  texts: { path: string; info: TextInfo }[]
+  texts: {
+    path: string
+    info: TextInfo
+    /** Isian yang mengisi teks ini, mis. "groomFullName", "accounts.0.bankName", "events.0.date" */
+    fields: string[]
+  }[]
 }

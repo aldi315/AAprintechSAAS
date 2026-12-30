@@ -32,10 +32,14 @@ describe('gaya per teks', () => {
 
   it('mengganti dan menghapus gaya satu teks tanpa menyentuh yang lain', () => {
     const list = [{ id: 'a', props: { title: 'x', textStyles: { 'p:1': { size: 20 } } } }, { id: 'b', props: {} }]
-    const added = withTextStyle(list, { sectionId: 'a', path: 'p:2' }, { bold: true })
+    const added = withTextStyle(list, 'a', ['p:2'], { bold: true })
     expect(added[0].props).toEqual({ title: 'x', textStyles: { 'p:1': { size: 20 }, 'p:2': { bold: true } } })
     expect(added[1]).toBe(list[1])
-    expect(withTextStyle(added, { sectionId: 'a', path: 'p:2' }, { bold: undefined })[0].props).toEqual(list[0].props)
+    expect(withTextStyle(added, 'a', ['p:2'], { bold: undefined })[0].props).toEqual(list[0].props)
+    // Satu isian bisa tampil sebagai beberapa teks: hanya yang diubah yang disamakan
+    const both = withTextStyle(added, 'a', ['p:1', 'p:2'], { color: '#112233' })
+    expect(both[0].props.textStyles).toEqual({ 'p:1': { size: 20, color: '#112233' }, 'p:2': { bold: true, color: '#112233' } })
+    expect(withTextStyle(both, 'a', ['p:1', 'p:2'], null)[0].props.textStyles).toEqual({})
   })
 
   it('tetap ada setelah skema undangan dibaca', () => {

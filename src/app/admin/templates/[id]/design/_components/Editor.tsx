@@ -12,7 +12,6 @@ import { templatePreviewPath } from '@/lib/template-slug'
 import { EDITOR_STATE, type EditorState } from '@/lib/editor-preview'
 import { withTextStyle } from '@/lib/text-styles'
 import { LivePreview } from '@/app/dashboard/weddings/[id]/editor/LivePreview'
-import { SectionTexts } from '@/presentation/components/text-style/SectionTexts'
 import { useTextStyle } from '@/presentation/components/text-style/useTextStyle'
 
 interface EditorProps {
@@ -181,14 +180,12 @@ export function Editor({ templateId, initialConfig, templateName }: EditorProps)
               onUpdate={updateWidget}
               onDelete={deleteWidget}
               onDuplicate={duplicateWidget}
-              renderTexts={(section) => (
-                <SectionTexts
-                  key={section.id}
-                  section={section}
-                  text={text}
-                  onChange={(ref, style) => setSections((list) => withTextStyle(list, ref, style))}
-                />
-              )}
+              textScope={{
+                text,
+                onChange: (sectionId, paths, change) => setSections((list) => withTextStyle(list, sectionId, paths, change)),
+                // Isian di dalam daftar (rekening, cerita) dan acara tidak punya label sendiri di sini
+                hasButton: (field) => !field.includes('.'),
+              }}
             />
           </div>
         </div>

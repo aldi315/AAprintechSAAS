@@ -1,5 +1,5 @@
 'use client'
-/** Pengaturan gaya untuk satu teks undangan. */
+/** Pengaturan gaya untuk satu isian atau teks undangan. */
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Italic, RotateCcw, Underline, type LucideIcon } from 'lucide-react'
 import type { TextInfo } from '@/lib/editor-preview'
 import { TEXT_LIMITS, type TextStyle } from '@/lib/text-styles'
@@ -45,11 +45,12 @@ const inputClass = 'w-full px-3 py-2 border border-slate-300 rounded-lg text-sm 
 interface Props {
   info: TextInfo
   style: TextStyle
-  onChange: (style: TextStyle) => void
+  /** Hanya yang diubah; null = kembali ke bawaan */
+  onChange: (change: TextStyle | null) => void
 }
 
 export function TextStylePanel({ info, style, onChange }: Props) {
-  const set = (change: TextStyle) => onChange({ ...style, ...change })
+  const set = onChange
 
   const toggle = (key: 'bold' | 'italic' | 'underline', label: string, Icon: LucideIcon) => {
     const on = style[key] ?? info[key]
@@ -57,7 +58,7 @@ export function TextStylePanel({ info, style, onChange }: Props) {
   }
 
   return (
-    <div role="group" aria-label={`Gaya teks ${info.text}`} className="bg-indigo-50 p-3 space-y-4">
+    <div role="group" aria-label={`Gaya teks ${info.text}`} className="rounded-lg bg-indigo-50 p-3 space-y-4">
       <label className="block space-y-1.5">
         <span className="text-xs font-medium text-slate-600">Font</span>
         <select
@@ -130,7 +131,7 @@ export function TextStylePanel({ info, style, onChange }: Props) {
 
       <button
         type="button"
-        onClick={() => onChange({})}
+        onClick={() => onChange(null)}
         disabled={!Object.values(style).some((v) => v !== undefined)}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
       >
