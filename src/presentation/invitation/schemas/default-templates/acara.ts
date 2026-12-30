@@ -8,7 +8,7 @@
 import { ACARA_PRESETS, ACARA_PRESET_IDS } from '@/presentation/invitation/templates/acara/presets'
 import { buildArtSchema, LUXURY_BASE, type Overrides } from './luxury'
 
-const U10 = (file: string) => `https://aaprintech.com/wp-content/uploads/2025/10/${file}`
+const U10 = (file: string) => `/katalog/2025/10/${file}`
 const SONG = (name: string, v = '1716177324') => `https://res.cloudinary.com/doh2yuweq/video/upload/v${v}/Audio%20Luxee/${name}.mp3`
 
 /** Teks bersama: tanpa istilah mempelai, tanpa amplop digital */
@@ -223,6 +223,6 @@ export const ACARA_TEMPLATES = ACARA_PRESET_IDS.map((id, index) => ({
   category: DEFS[id].category,
   price: 65000,
   schema: buildAcaraSchema(id),
-  previewImage: U10(DEFS[id].preview),
+  previewImage: `/katalog/2025/10/${DEFS[id].preview}`,
   demo: DEFS[id].demo,
 }))

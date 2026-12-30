@@ -70,6 +70,6 @@ export const FLORAL_TEMPLATES = FLORAL_PRESET_IDS.map((id, index) => {
     name: `Floral ${num}`,
     price: 85000,
     schema: buildFloralSchema(id),
-    previewImage: `https://aaprintech.com/wp-content/uploads/2025/10/Mockup-AAprintech-Floral-${num}.jpg`,
+    previewImage: `/katalog/2025/10/Mockup-AAprintech-Floral-${num}.jpg`,
   }
 })

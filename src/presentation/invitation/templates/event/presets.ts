@@ -1,12 +1,12 @@
 /**
  * Tema acara satu orang: Birthday 01–04, Khitanan 01–06, Aqiqah 01–02 & Bridal Shower
  * (katalog aaprintech.com). Memakai komponen section Premium (`*_premium`) dengan
- * cover 'art'; gambar diambil langsung dari aaprintech.com.
+ * cover 'art'; gambar disajikan dari /katalog (Garage).
  * File ini murni data (tanpa next/font) agar aman diimpor oleh seed.
  */
 import type { PremiumPreset, PresetArt } from '../premium/presets'
 
-const U = (path: string) => `https://aaprintech.com/wp-content/uploads/${path}`
+const U = (path: string) => `/katalog/${path}`
 const U10 = (file: string) => U(`2025/10/${file}`)
 
 const base = {

@@ -37,11 +37,11 @@ const FACELESS_MUSIC: Record<string, string> = {
 
 /** Gambar pratinjau katalog Tanpa Foto */
 const FACELESS_PREVIEW: Record<string, string> = {
-  'faceless-01': 'https://aaprintech.com/wp-content/uploads/2025/03/UNWEB.png',
-  'faceless-02': 'https://aaprintech.com/wp-content/uploads/2025/03/2-2.png',
-  'faceless-03': 'https://aaprintech.com/wp-content/uploads/2025/03/3.png',
-  'faceless-04': 'https://aaprintech.com/wp-content/uploads/2025/03/4.png',
-  'faceless-05': 'https://aaprintech.com/wp-content/uploads/2025/09/UNWEB.jpg',
+  'faceless-01': '/katalog/2025/03/UNWEB.png',
+  'faceless-02': '/katalog/2025/03/2-2.png',
+  'faceless-03': '/katalog/2025/03/3.png',
+  'faceless-04': '/katalog/2025/03/4.png',
+  'faceless-05': '/katalog/2025/09/UNWEB.jpg',
 }
 
 export function buildFacelessSchema(presetId: string) {

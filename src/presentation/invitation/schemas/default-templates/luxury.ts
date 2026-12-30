@@ -129,7 +129,7 @@ const PREVIEW_FILES: Record<string, string> = {
   'top-01': 'Luxee-premium-17.png',
 }
 export function luxuryPreviewImage(presetId: string) {
-  return `https://aaprintech.com/wp-content/uploads/2025/10/${PREVIEW_FILES[presetId]}`
+  return `/katalog/2025/10/${PREVIEW_FILES[presetId]}`
 }
 
 const asProps = (props: Record<string, unknown>) => props as SectionProps

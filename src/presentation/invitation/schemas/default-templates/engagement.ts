@@ -91,6 +91,6 @@ export const ENGAGEMENT_TEMPLATES = ENGAGEMENT_PRESET_IDS.map((id, index) => {
     category: anniversary ? 'Anniversary' : 'Engagement',
     price: anniversary ? 60000 : 65000,
     schema: buildEngagementSchema(id),
-    previewImage: `https://aaprintech.com/wp-content/uploads/2025/10/${PREVIEW[id]}`,
+    previewImage: `/katalog/2025/10/${PREVIEW[id]}`,
   }
 })

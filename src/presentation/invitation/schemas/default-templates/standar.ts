@@ -218,5 +218,5 @@ export const STANDAR_TEMPLATES = STANDAR_PRESET_IDS.map((id, index) => ({
   name: `Standar ${id.replace('standar-', '')}`,
   price: 50000,
   schema: buildStandarSchema(id),
-  previewImage: `https://aaprintech.com/wp-content/uploads/${STANDAR_PREVIEW[id]}`,
+  previewImage: `/katalog/${STANDAR_PREVIEW[id]}`,
 }))

@@ -71,6 +71,6 @@ export const MINIMALIST_TEMPLATES = MINIMALIST_PRESET_IDS.map((id, index) => {
     name: `Minimalist ${num}`,
     price: 85000,
     schema: buildMinimalistSchema(id),
-    previewImage: `https://aaprintech.com/wp-content/uploads/2025/10/AAprintech_Minimalist_${num}.png`,
+    previewImage: `/katalog/2025/10/AAprintech_Minimalist_${num}.png`,
   }
 })
